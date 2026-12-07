@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { coursePublicSlug } from '@/lib/public-course-slugs'
+
 type EnrollmentApprovedEmailInput = {
   to: string
   studentName: string
@@ -111,7 +113,7 @@ export async function sendTransferReminderEmail(input: TransferReminderEmailInpu
   const safeCourseName = escapeHtml(courseName)
   const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || 'https://nurturerunningteam.com').replace(/\/$/, '')
   const statusUrl = input.courseSlug
-    ? `${siteOrigin}/courses/${encodeURIComponent(input.courseSlug)}/register`
+    ? `${siteOrigin}/courses/${encodeURIComponent(coursePublicSlug(input.courseSlug))}/register`
     : `${siteOrigin}/payment`
 
   return sendEmail({

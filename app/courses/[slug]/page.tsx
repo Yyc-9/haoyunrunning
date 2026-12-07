@@ -1,6 +1,8 @@
+import { redirect } from 'next/navigation'
 import CourseDetailClient from './CourseDetailClient'
 import { allCourses } from '@/lib/goodluck-data'
 import { getManagedCourses } from '@/lib/managed-courses-server'
+import { coursePublicPath, coursePublicSlug, courseStorageSlug } from '@/lib/public-course-slugs'
 
 type CourseDetailPageProps = {
   params: Promise<{
@@ -16,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: CourseDetailPageProps) {
   const { slug } = await params
-  const course = (await getManagedCourses({ includeInactive: true })).find((item) => item.slug === slug)
+  const course = (await getManagedCourses({ includeInactive: true })).find((item) => item.slug === courseStorageSlug(slug))
 
   if (!course) {
     return {
@@ -30,18 +32,19 @@ export async function generateMetadata({ params }: CourseDetailPageProps) {
       ? '新竹市初階跑步班｜週二晚間｜好運跑班'
       : `${course.title} - 好運跑班`,
     description: course.slogan,
-    alternates: { canonical: `/courses/${course.slug}` },
+    alternates: { canonical: coursePublicPath(course.slug) },
     openGraph: {
       title: `${course.title} - 好運跑班`,
       description: course.slogan,
-      url: `/courses/${course.slug}`,
+      url: coursePublicPath(course.slug),
     },
   }
 }
 
 export default async function CourseDetailPage({ params }: CourseDetailPageProps) {
   const { slug } = await params
-  const course = (await getManagedCourses()).find((item) => item.slug === slug)
+  if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug))
+  const course = (await getManagedCourses()).find((item) => item.slug === courseStorageSlug(slug))
 
   return <CourseDetailClient course={course ?? null} />
 }

@@ -40,6 +40,12 @@ export default function Navigation() {
   const { brand } = useSiteContent()
   const searchParams = useSearchParams()
   const pathname = usePathname()
+  const authHref = (mode: 'login' | 'register') => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set('auth', mode)
+    const query = params.toString()
+    return query ? `${pathname}?${query}` : pathname
+  }
   const router = useRouter()
   const slide = useRef<Animation | null>(null)
   const destination = useRef<{ href: string; direction: number } | null>(null)
@@ -451,7 +457,7 @@ export default function Navigation() {
                     whileTap={{ scale: 0.95 }}
                   >
                     <Link
-                      href="/?auth=register"
+                      href={authHref('register')}
                       onClick={() => {
                         setAuthMode('register')
                         setIsAuthModalOpen(true)
@@ -636,7 +642,7 @@ export default function Navigation() {
                         whileTap={{ scale: 0.95 }}
                       >
                         <Link
-                          href="/?auth=register"
+                          href={authHref('register')}
                           onClick={() => {
                             setAuthMode('register')
                             setIsAuthModalOpen(true)

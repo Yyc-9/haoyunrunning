@@ -58,6 +58,7 @@ export default function ProfilePage() {
   const [countdownNow, setCountdownNow] = useState<Date | null>(null)
   const [isAttendanceOpen, setIsAttendanceOpen] = useState<boolean | null>(null)
   const [isRetrying, setIsRetrying] = useState(false)
+  const [authTimedOut, setAuthTimedOut] = useState(false)
 
   async function retryAccount() {
     setIsRetrying(true)
@@ -82,6 +83,12 @@ export default function ProfilePage() {
   }, [race])
 
   useEffect(() => {
+    if (!isLoading || user) return
+    const timer = window.setTimeout(() => setAuthTimedOut(true), 8000)
+    return () => window.clearTimeout(timer)
+  }, [isLoading, user])
+
+  useEffect(() => {
     const openAttendanceFromHash = () => {
       if (window.location.hash === '#attendance-overview') {
         setIsAttendanceOpen(true)
@@ -103,7 +110,7 @@ export default function ProfilePage() {
     ? [{ href: '/coach', icon: UsersRound, title: '教練工作台' }, ...accountLinks]
     : accountLinks
 
-  if ((isLoading && !user) || (user && !account && !accountError)) return <ProfileLoading />
+  if ((isLoading && !user && !authTimedOut) || (user && !account && !accountError)) return <ProfileLoading />
 
   if (!user) {
     return (

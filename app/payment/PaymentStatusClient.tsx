@@ -12,6 +12,7 @@ import {
   type PaymentOrderStatus,
 } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
+import { coursePublicPath } from '@/lib/public-course-slugs'
 
 const statusTone: Record<PaymentOrderStatus, string> = {
   pending_transfer: 'border-amber-200 bg-amber-50 text-amber-900',
@@ -164,7 +165,7 @@ export default function PaymentStatusClient() {
                     </dl>
                     {enrollment.reviewNote ? <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-900">核對說明：<span translate="no">{enrollment.reviewNote}</span></p> : null}
                     {enrollment.courseSlug ? (
-                      <Link href={`/courses/${enrollment.courseSlug}/register`} className="apple-button-outline mt-5 w-full gap-2">
+                      <Link href={coursePublicPath(enrollment.courseSlug, '/register')} className="apple-button-outline mt-5 w-full gap-2">
                         查看報名與匯款資料<ArrowRight className="h-4 w-4" />
                       </Link>
                     ) : null}

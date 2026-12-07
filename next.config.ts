@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { COURSE_SLUG_REDIRECTS } from './lib/public-course-slugs'
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: process.cwd(),
@@ -39,6 +40,12 @@ const nextConfig: NextConfig = {
         ],
       },
     ]
+  },
+  async redirects() {
+    return Object.entries(COURSE_SLUG_REDIRECTS).flatMap(([from, to]) => [
+      { source: `/courses/${from}`, destination: `/courses/${to}`, permanent: true },
+      { source: `/courses/${from}/:path*`, destination: `/courses/${to}/:path*`, permanent: true },
+    ])
   },
   images: {
     qualities: [75, 90, 95],

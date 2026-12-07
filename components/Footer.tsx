@@ -25,7 +25,7 @@ export default function Footer() {
         { name: '團隊陣容', href: '/team' },
         { name: '榮耀徽章', href: '/achievements' },
         { name: '好運商店', href: '/shop' },
-        { name: '學員見證', href: '/testimonials' },
+        { name: t.navigation.testimonials, href: '/testimonials' },
         { name: '關於我們', href: '/about' },
       ],
     },

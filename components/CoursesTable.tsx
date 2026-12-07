@@ -9,6 +9,7 @@ import { compareCourses, courseMatchesCity, displayCourseCityFilter, displayCour
 import { formatCourseWeekday } from '@/lib/course-weekday'
 import { toEnglishWebsiteText } from '@/lib/english-website'
 import { courseTimetableName } from '@/lib/course-name'
+import { coursePublicPath } from '@/lib/public-course-slugs'
 
 const weekdays = orderedWeekdays
 
@@ -130,7 +131,7 @@ export default function CoursesTable() {
               <div className="space-y-2 p-3">
                 {weekdayCourses.map((course) => {
                   return (
-                    <Link key={course.slug} href={`/courses/${course.slug}`} className={`group block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
+                    <Link key={course.slug} href={coursePublicPath(course.slug)} className={`group block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-base font-black leading-6">{localeText(courseTimetableName(course.name, course.timetableName))}</p>
@@ -141,10 +142,11 @@ export default function CoursesTable() {
                         </div>
                         <ArrowUpRight className="h-4 w-4 shrink-0 opacity-50" />
                       </div>
-                      <p className="mt-2 flex items-start gap-1.5 text-xs font-bold leading-5 opacity-70">
+                          <p className="mt-2 flex items-start gap-1.5 text-xs font-bold leading-5 opacity-70">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>{localeText(displayCourseLocation(course.location))} · {localeText(course.meetingPoint)}</span>
                       </p>
+                      {course.publicPricing ? <p className="mt-2 text-xs font-bold leading-5">{course.publicPricing.kind === 'ended' ? (language === 'en' ? 'No upcoming sessions' : '本期已無新課次') : (language === 'en' ? `${course.publicPricing.sessionCount} sessions left · new student est. ${course.publicPricing.amountText}` : `剩餘 ${course.publicPricing.sessionCount} 堂 · 新學員估算 ${course.publicPricing.amountText}`)}</p> : null}
                     </Link>
                   )
                 })}
@@ -169,7 +171,7 @@ export default function CoursesTable() {
                     {weekdayCourses.map((course) => {
                       const time = localeText(displayCourseTime(course.classTime))
                       return (
-                        <Link key={course.slug} href={`/courses/${course.slug}`} className={`course-event-card group block rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
+                        <Link key={course.slug} href={coursePublicPath(course.slug)} className={`course-event-card group block rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
                           <div className="flex items-start justify-between gap-2">
                             <p className="text-sm font-black leading-5">{localeText(courseTimetableName(course.name, course.timetableName))}</p>
                             <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />
@@ -184,6 +186,7 @@ export default function CoursesTable() {
                             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                             <span>{localeText(displayCourseLocation(course.location))} · {localeText(course.meetingPoint)}</span>
                           </p>
+                          {course.publicPricing ? <p className="mt-2 text-xs font-bold leading-4">{course.publicPricing.kind === 'ended' ? (language === 'en' ? 'No upcoming sessions' : '本期已無新課次') : (language === 'en' ? `${course.publicPricing.sessionCount} left · est. ${course.publicPricing.amountText}` : `剩餘 ${course.publicPricing.sessionCount} 堂 · 估算 ${course.publicPricing.amountText}`)}</p> : null}
                         </Link>
                       )
                     })}

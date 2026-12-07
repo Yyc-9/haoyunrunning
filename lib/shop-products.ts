@@ -42,7 +42,7 @@ type ProductIntroSource = Pick<
 >
 
 export function getProductIntro(product: ProductIntroSource, { includeSpecifications = true } = {}) {
-  const base = (product.description || product.summary).trim()
+  const base = publicProductDescription((product.description || product.summary).trim())
   const sections: string[] = base ? [base] : []
 
   const appendUnseen = (title: string, lines: string[]) => {
@@ -279,6 +279,24 @@ export function shopProductFromRow(row: ShopProductRow): ShopProduct {
 export function getCartProductId(cartId: string) {
   return cartId.split(':')[0] || cartId
 }
+
+export function productIsSoldOut(product: Pick<ShopProduct, 'stockQuantity' | 'stockBySize' | 'sizes' | 'isPreorder'>) {
+  if (product.isPreorder) return false
+  if (product.stockBySize) {
+    const sizes = product.sizes?.length ? product.sizes : Object.keys(product.stockBySize)
+    if (!sizes.length) return product.stockQuantity <= 0
+    return sizes.every((size) => (product.stockBySize?.[size] ?? 0) <= 0)
+  }
+  return product.stockQuantity <= 0
+}
+
+const NO_RETURN_SENTENCE = /訂購後，如非產品嚴重瑕疵，不可退款、退貨與換貨。?/gu
+
+export function publicProductDescription(description: string) {
+  return description.replace(NO_RETURN_SENTENCE, '商品退換依退費政策：須保持未使用、完整包裝。這段不適用課程費用退費。').trim()
+}
+
+export const SHOP_PICKUP_NOTICE = '本店不提供宅配。商品到貨後會在跑班群組通知，請於上課時向該班教練領取。若你不是上課學員，可能無法到現場領取，下單前請先確認。'
 
 export function availableProductQuantity(product: Pick<ShopProduct, 'stockQuantity' | 'stockBySize' | 'isPreorder'>, cartQuantity = 0, size?: string) {
   const stock = product.stockBySize != null

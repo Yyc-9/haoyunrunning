@@ -1,4 +1,6 @@
+import { supplementalCourseTemplates } from '@/lib/course-template-supplements'
 import { allCourses, coachProfiles } from '@/lib/goodluck-data'
+import { isRetiredSignupUrl, officialSignupUrl } from '@/lib/public-course-presentation'
 import { coachPublicProfileToCoach, getStaticCoachKey, type CoachPublicProfileMap } from '@/lib/coach-profiles'
 import { compareCourses, normalizeCourseLocation } from '@/lib/course-sort'
 import type { CourseOverride } from '@/lib/site-content'
@@ -29,6 +31,8 @@ export function applyCourseOverrides(
       const override = courseOverrides[slug]
       const course = allCourses.find((item) => item.slug === slug)
         ?? allCourses.find((item) => item.slug === override?.templateSlug)
+        ?? supplementalCourseTemplates[override?.templateSlug || '']
+        ?? supplementalCourseTemplates[slug]
         ?? allCourses[0]
       if (!course) return null
 
@@ -66,7 +70,8 @@ export function applyCourseOverrides(
       const targetAudience = override.targetAudience && !isLegacyCourseTargetAudience(override.targetAudience)
         ? override.targetAudience
         : course.targetAudience
-      const signupUrl = override.signupUrl || (slug === course.slug ? course.signupUrl : `/courses/${slug}/register`)
+      const rawSignupUrl = override.signupUrl || (slug === course.slug ? course.signupUrl : '')
+      const signupUrl = !rawSignupUrl || isRetiredSignupUrl(rawSignupUrl) ? officialSignupUrl(slug) : rawSignupUrl
 
       return {
         ...course,
