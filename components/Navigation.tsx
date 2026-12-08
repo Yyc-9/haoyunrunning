@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
-import { ChevronDown, CircleUserRound, ClipboardList, Globe2, Menu, X, User, LogOut, LogIn, ShieldCheck, ShoppingBag } from 'lucide-react'
+import { ChevronDown, CircleUserRound, ClipboardList, Globe2, Menu, X, User, LogOut, ShieldCheck, ShoppingBag } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import clsx from 'clsx'
 import Link, { useLinkStatus } from 'next/link'
@@ -441,33 +441,18 @@ export default function Navigation() {
                   {renderAccountMenu()}
                 </div>
               ) : (
-                <>
-                  <motion.button
-                    whileTap={{ scale: 0.95 }}
+                <motion.div whileTap={{ scale: 0.95 }}>
+                  <Link
+                    href={authHref('register')}
                     onClick={() => {
-                      setAuthMode('login')
+                      setAuthMode('register')
                       setIsAuthModalOpen(true)
                     }}
-                    className="apple-button-outline text-sm px-4 py-2"
+                    className="apple-button-primary text-sm px-6 py-2"
                   >
-                    <LogIn className="h-4 w-4 inline-block mr-1" />
-                    {t.common.login}
-                  </motion.button>
-                  <motion.div
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    <Link
-                      href={authHref('register')}
-                      onClick={() => {
-                        setAuthMode('register')
-                        setIsAuthModalOpen(true)
-                      }}
-                      className="apple-button-primary text-sm px-6 py-2"
-                    >
-                      {t.common.joinNow}
-                    </Link>
-                  </motion.div>
-                </>
+                    {t.common.joinNow}
+                  </Link>
+                </motion.div>
               )}
             </div>
 
@@ -498,14 +483,13 @@ export default function Navigation() {
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   onClick={() => {
-                    setAuthMode('login')
+                    setAuthMode('register')
                     setIsAuthModalOpen(true)
                     setIsMenuOpen(false)
                   }}
                   className="mobile-account-control inline-flex h-11 items-center justify-center rounded-full border border-black/10 bg-white px-3 text-sm font-bold text-apple-gray-950 shadow-sm transition-colors duration-200 hover:text-apple-blue sm:px-4"
                 >
-                  <LogIn className="mr-1.5 h-4 w-4" />
-                  {t.common.login}
+                  {t.common.joinNow}
                 </motion.button>
               )}
               <motion.button
@@ -626,34 +610,19 @@ export default function Navigation() {
                       </motion.button>
                     </>
                   ) : (
-                    <>
-                      <motion.button
-                        whileTap={{ scale: 0.95 }}
+                    <motion.div whileTap={{ scale: 0.95 }}>
+                      <Link
+                        href={authHref('register')}
                         onClick={() => {
-                          setAuthMode('login')
+                          setAuthMode('register')
                           setIsAuthModalOpen(true)
                           setIsMenuOpen(false)
                         }}
-                        className="w-full apple-button-outline"
+                        className="w-full apple-button-primary"
                       >
-                        {t.common.login}
-                      </motion.button>
-                      <motion.div
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <Link
-                          href={authHref('register')}
-                          onClick={() => {
-                            setAuthMode('register')
-                            setIsAuthModalOpen(true)
-                            setIsMenuOpen(false)
-                          }}
-                          className="w-full apple-button-primary"
-                        >
-                          {t.common.joinNow}
-                        </Link>
-                      </motion.div>
-                    </>
+                        {t.common.joinNow}
+                      </Link>
+                    </motion.div>
                   )}
                 </div>
               </div>

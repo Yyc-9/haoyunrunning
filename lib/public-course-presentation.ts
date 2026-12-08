@@ -257,11 +257,15 @@ function presentHome(home: SiteContent['home']): SiteContent['home'] {
     }
     return { title, description }
   }
+  const legacyGroupTitle = home.activitiesTitle === '近期報名入口' || home.activitiesTitle === '週末團練說明'
+  const legacyGroupDescription = home.activitiesDescription.includes('快速完成報名')
+    || home.activitiesDescription.includes('週末免費團練的說明')
   return {
     ...home,
-    activitiesTitle: home.activitiesTitle === '近期報名入口' ? '週末團練說明' : home.activitiesTitle,
-    activitiesDescription: home.activitiesDescription.includes('快速完成報名')
-      ? '週末免費團練的說明在這裡。付費課程請改看課表，不要把團練當成報名入口。'
+    activitiesLabel: home.activitiesLabel === '近期更新' ? '活動公告' : home.activitiesLabel,
+    activitiesTitle: legacyGroupTitle ? '最新活動' : home.activitiesTitle,
+    activitiesDescription: legacyGroupDescription
+      ? '活動與公告整理在這裡，方便你先了解內容。'
       : home.activitiesDescription,
     features: home.features.map((feature) => replaceCard(feature.title, feature.description)),
   }

@@ -562,6 +562,17 @@ html[lang="en"] .home-hero-copy h1 {
   }
 }
 
+/* The homepage offsets the hero by the fixed header (md:pt-24 = 6rem).
+   Size the hero to the space under that header so the headline and stamp
+   stay inside a typical laptop viewport instead of continuing past the fold. */
+@media (min-width: 768px) {
+  .home-page .home-hero {
+    height: min(920px, calc(100dvh - 6rem));
+    max-height: calc(100dvh - 6rem);
+    min-height: 0;
+  }
+}
+
 @media (max-width: 767px) {
   .home-hero {
     height: max(760px, 100svh);
@@ -1527,6 +1538,15 @@ html[lang="en"] .home-hero-copy h1 {
   }
 }
 
+
+/* Public header stays fixed to the viewport while the page scrolls. */
+.site-navigation {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 50;
+}
 
 /* Mobile frontend system: reserved bars, focused page actions, and touch-first cards. */
 .mobile-bottom-nav,
