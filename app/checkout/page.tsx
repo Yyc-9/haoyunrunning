@@ -325,7 +325,7 @@ export default function CheckoutPage() {
 
               <div className="mb-5 flex items-start gap-3 rounded-lg border border-black/10 bg-apple-gray-50 p-4 text-sm leading-6 text-apple-gray-700">
                 <Store className="mt-0.5 h-5 w-5 shrink-0" />
-	                <span>付款方式為銀行匯款，商品維持跑班自取；完成入帳核對後，團隊會另行通知取貨安排。</span>
+	                <span>付款方式為銀行匯款。本店不提供宅配；到貨後在跑班群組通知，請於上課時向該班教練領取。若你不是上課學員，可能無法取貨。商品退換依退費政策，須未使用且包裝完整，與課程費用退費分開。</span>
               </div>
 
               {error ? <div ref={errorRef} role="alert" tabIndex={-1} className="mb-4 rounded-lg bg-red-50 p-4 text-sm font-semibold leading-6 text-red-700">{error}</div> : null}

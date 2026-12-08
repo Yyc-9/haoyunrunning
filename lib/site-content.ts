@@ -1,5 +1,6 @@
 import { GROUP_DESCRIPTION, GROUP_PRACTICE_PATH } from '@/lib/group-practice'
 import { normalizeRegistrationQuestion } from '@/lib/course-registration-question'
+import { isRetiredSignupUrl, officialSignupUrl } from '@/lib/public-course-presentation'
 
 export type HomeActivity = {
   title: string
@@ -40,10 +41,14 @@ export type CourseOverride = {
   benefits?: string[]
   trainingItems?: string[]
   suitableFor?: string[]
+  notSuitableFor?: string[]
   enrollmentNote?: string
   registrationQuestion?: import('./course-registration-question').CourseRegistrationQuestion
   signupUrl?: string
   coachKeys?: string[]
+  meetingPointNote?: string
+  publicPricing?: import('./public-course-presentation').PublicPricingSummary
+  publicSeats?: import('./public-course-presentation').PublicSeatSummary
 }
 
 export type ContentCard = {
@@ -488,17 +493,17 @@ export const defaultAchievementsContent: AchievementsContent = {
 export const defaultAnniversaryContent: AnniversaryContent = {
   label: '四週年活動',
   title: '好運跑班 4 週年活動',
-  status: '活動意向登記中',
-  subtitle: '這裡先收集 4 週年活動參加意向，方便我們掌握大致人數與聯絡方式；填寫內容只作為現場準備參考，不會影響能不能參加。',
+  status: '日期與地點尚未公告',
+  subtitle: '這不是已排定、正在開放報到的活動。日期、時間與地點都還沒有公布，所以這一頁不能當成活動場次。徽章頁提到的 6 月週年慶，是 2025 年徽章首發，不是這一頁的場次。',
   noticeTitle: '目前狀態',
-  noticeDescription: '此頁目前只用於活動意向收集，不接入付款功能；後續如有活動時間、地點或流程變動，我們會再聯絡。',
-  highlights: ['填寫意向即可', '方便掌握現場人數', '活動變動會再聯絡'],
+  noticeDescription: '若你想留下聯絡方式，下面的表單只收集意向，不代表已報名、也不會向你收費。活動若要舉行，會再公告日期與地點。這也不是週末免費團練。',
+  highlights: ['日期地點尚未公告', '不是週末團練', '表單只留下意向'],
   secondaryCta: '回到首頁',
   contactCta: 'Instagram 諮詢',
-  formCta: '查看團練',
-  formLabel: '活動表單',
-  formTitle: '留下 4 週年活動意向',
-  formDescription: '填寫意向，方便教練掌握現場人數。送出後也可以同時關注或私訊 Instagram，活動若有調整會再通知。',
+  formCta: '留下參加意向',
+  formLabel: '意向表單',
+  formTitle: '日期未定，只能先留下意向',
+  formDescription: '沒有日期與地點之前，這份表單不是活動報名。若你不想留資料，可以直接透過 Instagram 詢問。',
   companionLabel: '預計同行人數',
   companionOptions: ['只有我自己', '2 人', '3 人', '4 人以上', '還不確定'],
 }
@@ -643,16 +648,18 @@ export function normalizeCourseOverrides(value: unknown): Record<string, CourseO
   Object.entries(value as Record<string, unknown>).slice(0, 100).forEach(([slug, rawOverride]) => {
     if (!/^[a-z0-9-]{1,120}$/.test(slug) || !rawOverride || typeof rawOverride !== 'object') return
     const override = rawOverride as CourseOverride
-    const signupUrl = cleanString(override.signupUrl, 2000)
+    const rawSignupUrl = cleanString(override.signupUrl, 2000)
+    const signupUrl = !rawSignupUrl || isRetiredSignupUrl(rawSignupUrl) ? officialSignupUrl(slug) : rawSignupUrl
     const templateSlug = cleanString(override.templateSlug, 120)
     const coachKeys = Array.isArray(override.coachKeys)
       ? [...new Set(override.coachKeys.map((item) => cleanString(item, 80)).filter((item) => /^[A-Za-z0-9-]+$/.test(item)))].slice(0, 20)
       : undefined
     const benefits = cleanStringList(override.benefits, 8, 240)
     const suitableFor = cleanStringList(override.suitableFor, 8, 240)
-    result[slug] = {
+    const rawQuestion = override.registrationQuestion as unknown
+    const registrationQuestion = normalizeRegistrationQuestion(rawQuestion === '$undefined' ? undefined : rawQuestion)
+    const normalized: CourseOverride = {
       active: override.active !== false,
-      templateSlug: /^[a-z0-9-]{1,120}$/.test(templateSlug) ? templateSlug : undefined,
       name: cleanString(override.name, 180),
       timetableName: cleanString(override.timetableName, 180),
       includeSeasonInName: override.includeSeasonInName !== false,
@@ -669,14 +676,16 @@ export function normalizeCourseOverrides(value: unknown): Record<string, CourseO
       slogan: cleanString(override.slogan, 300),
       targetAudience: cleanString(override.targetAudience, 500),
       focus: cleanString(override.focus, 300),
-      benefits: benefits.length ? benefits : undefined,
-      trainingItems: Array.isArray(override.trainingItems) ? cleanStringList(override.trainingItems, 3, 240) : undefined,
-      suitableFor: suitableFor.length ? suitableFor : undefined,
-      enrollmentNote: typeof override.enrollmentNote === 'string' ? cleanString(override.enrollmentNote, 300) : undefined,
-      signupUrl: signupUrl && isSafePublicUrl(signupUrl) ? signupUrl : '',
-      registrationQuestion: normalizeRegistrationQuestion(override.registrationQuestion),
-      coachKeys,
+      signupUrl: signupUrl && isSafePublicUrl(signupUrl) ? signupUrl : officialSignupUrl(slug),
     }
+    if (/^[a-z0-9-]{1,120}$/.test(templateSlug)) normalized.templateSlug = templateSlug
+    if (benefits.length) normalized.benefits = benefits
+    if (Array.isArray(override.trainingItems)) normalized.trainingItems = cleanStringList(override.trainingItems, 3, 240)
+    if (suitableFor.length) normalized.suitableFor = suitableFor
+    if (typeof override.enrollmentNote === 'string') normalized.enrollmentNote = cleanString(override.enrollmentNote, 300)
+    if (registrationQuestion) normalized.registrationQuestion = registrationQuestion
+    if (coachKeys?.length) normalized.coachKeys = coachKeys
+    result[slug] = normalized
   })
   return result
 }

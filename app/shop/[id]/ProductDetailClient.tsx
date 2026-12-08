@@ -13,7 +13,7 @@ import { useToast } from '@/app/toast-provider'
 import ShopCartDrawer from '@/components/ShopCartDrawer'
 import MobileContextHeader from '@/components/MobileContextHeader'
 import OnDemandVideo from '@/components/OnDemandVideo'
-import { availableProductQuantity, sharesProductStock, getProductIntro, type ProductSpecification, type ProductVariant, type ShopProduct } from '@/lib/shop-products'
+import { availableProductQuantity, sharesProductStock, getProductIntro, SHOP_PICKUP_NOTICE, type ProductSpecification, type ProductVariant, type ShopProduct } from '@/lib/shop-products'
 import { getSpecificationGroups, productCartItemId, specificationSelectionError } from '@/lib/product-specifications'
 
 type ProductDetailClientProps = {
@@ -51,7 +51,9 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
 
   useEffect(() => {
     let isActive = true
-    fetch('/api/shop/products', { cache: 'no-store' })
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 15000)
+    fetch('/api/shop/products', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         const payload = (await response.json().catch(() => ({}))) as { products?: ShopProduct[] }
         if (!response.ok) throw new Error('商品資料載入失敗。')
@@ -60,8 +62,8 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
         setProduct(payload.products.find((item) => item.id === productId) ?? null)
       })
       .catch((error) => console.error('Load product detail failed:', error))
-      .finally(() => { if (isActive) setIsLoading(false) })
-    return () => { isActive = false }
+      .finally(() => { window.clearTimeout(timeout); if (isActive) setIsLoading(false) })
+    return () => { isActive = false; window.clearTimeout(timeout); controller.abort() }
   }, [productId])
 
   useEffect(() => {
@@ -202,6 +204,7 @@ export default function ProductDetailClient({ productId }: ProductDetailClientPr
             <h1 className="mt-2 text-3xl font-black leading-tight text-apple-gray-950 sm:text-4xl">{product.name}</h1>
             {product.summary ? <p className="mt-4 text-base leading-7 text-apple-gray-600">{product.summary}</p> : null}
             <p className="mt-6 border-y border-black/10 py-5 text-3xl font-black text-apple-gray-950">{formatPrice(product)}</p>
+            <p className="mt-4 rounded-lg bg-apple-gray-50 p-4 text-sm leading-7 text-apple-gray-700">{english ? 'No shipping. After the item arrives, the running group is notified and you collect it from the coach in class. If you are not in a class, you may not be able to pick it up. Returns follow the refund policy: unused items in original packaging. That rule is separate from class-fee refunds.' : SHOP_PICKUP_NOTICE}</p>
 
             {product.variants?.length ? (
               <fieldset className="mt-6">

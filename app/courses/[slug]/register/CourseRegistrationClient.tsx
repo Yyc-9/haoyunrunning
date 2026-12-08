@@ -12,6 +12,8 @@ import { COURSE_CAPACITY, type CourseAvailability, type LegacyStudentStatus, typ
 import type { CoursePricingOptions } from '@/lib/course-pricing'
 import { formatCourseWeekday } from '@/lib/course-weekday'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
+import { formatPublicPricing, formatPublicSeats } from '@/lib/public-course-presentation'
+import { coursePublicPath } from '@/lib/public-course-slugs'
 import { paymentOrderStatusDescriptions, paymentOrderStatusLabels } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
 import DirectCourseRegistrationForm from './DirectCourseRegistrationForm'
@@ -150,13 +152,14 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
       <MobileContextHeader backHref={'/courses/' + course.slug} backLabel="課程" title={formatCourseWeekday(course.name) + '報名'} />
       <header className="registration-native-header border-b border-black/10 bg-white px-4 py-8 sm:px-6">
         <div className="mx-auto max-w-5xl">
-          <Link href={`/courses/${course.slug}`} className="-ml-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-apple-blue transition-colors hover:bg-blue-50 active:bg-blue-100">返回課程詳情</Link>
+          <Link href={coursePublicPath(course.slug)} className="-ml-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-apple-blue transition-colors hover:bg-blue-50 active:bg-blue-100">返回課程詳情</Link>
           <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-sm font-bold leading-6 text-apple-gray-500">{formatCourseWeekday(course.weekday)} · {displayCourseTime(course.classTime)} · {displayCourseLocation(course.location)}{course.meetingPoint ? ` · ${course.meetingPoint}` : ''} · {course.period}</p>
               <h1 className="mt-2 text-2xl font-black text-apple-gray-950 sm:text-4xl">{formatCourseWeekday(course.name)}報名</h1>
               <div className="mt-3 grid max-w-2xl gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                <p className="font-semibold leading-6 text-apple-gray-600"><span className="text-apple-gray-400">費用：</span>系統依學員身分與本期計費起始課次自動核算</p>
+                <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2"><span className="text-apple-gray-400">費用：</span>{course.publicPricing ? formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : (language === 'en' ? 'Sign in to see the exact fee.' : '登入後才會顯示你的實際費用。')}</p>
+                {course.publicSeats ? <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2">{formatPublicSeats(course.publicSeats, language === 'en' ? 'en' : 'zh-TW')}</p> : null}
                 <p className="font-semibold leading-6 text-apple-gray-600"><span className="text-apple-gray-400">訓練重點：</span>{course.focus}</p>
                 <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2"><span className="text-apple-gray-400">適合對象：</span>{course.targetAudience}</p>
               </div>
@@ -181,9 +184,10 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
           ) : !isLoggedIn ? (
             <div className="px-6 py-12 text-center sm:px-10">
               <ShieldCheck className="mx-auto h-10 w-10 text-apple-blue" />
-              <h2 className="mt-5 text-2xl font-black">登入或註冊後填寫報名表</h2>
-              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-apple-gray-600">已有帳戶可直接登入；第一次使用可在下一個視窗切換到註冊。網站會使用登入信箱建立報名記錄，避免重複報名，並讓你隨時查看匯款核對狀態。</p>
-              <Link href={`/courses/${course.slug}/register?auth=login`} className="apple-button-primary mt-6 w-full sm:w-fit">登入或註冊後開始填寫</Link>
+              <h2 className="mt-5 text-2xl font-black">登入或註冊後才完成報名</h2>
+              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-apple-gray-600">{course.publicPricing ? formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : '登入後才看得到你的實際費用。還沒登入時，不能只按「立即報名」就完成報名。'}</p>
+              <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-apple-gray-600">已有帳戶可直接登入；第一次使用可在下一個視窗切換到註冊。網站會使用登入信箱建立報名記錄。</p>
+              <Link href={`${coursePublicPath(course.slug, '/register')}?auth=login`} className="apple-button-primary mt-6 w-full sm:w-fit">登入或註冊後確認費用</Link>
             </div>
           ) : enrollment ? (
             <div className="px-6 py-10 sm:px-10 sm:py-12">
@@ -234,7 +238,7 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
             ) : !isLoggedIn ? (
               <div className="mt-5">
                 <p className="text-sm leading-6 text-apple-gray-600">請先登入；第一次使用可在登入視窗切換到註冊，再於網站內填寫報名與匯款資料。</p>
-                <Link href={`/courses/${course.slug}/register?auth=login`} className="apple-button-primary mt-4 w-full">登入或註冊查看狀態</Link>
+                <Link href={`${coursePublicPath(course.slug, '/register')}?auth=login`} className="apple-button-primary mt-4 w-full">登入或註冊查看狀態</Link>
               </div>
             ) : !enrollment ? (
               <div className="mt-5">

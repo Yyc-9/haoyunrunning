@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { getManagedCourses } from '@/lib/managed-courses-server'
+import { coursePublicSlug } from '@/lib/public-course-slugs'
 
 const origin = 'https://nurturerunningteam.com'
 
@@ -13,7 +14,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/about', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/testimonials', priority: 0.7, changeFrequency: 'monthly' as const },
     { path: '/shop', priority: 0.7, changeFrequency: 'weekly' as const },
-    { path: '/anniversary', priority: 0.5, changeFrequency: 'monthly' as const },
+    { path: '/group-signup', priority: 0.6, changeFrequency: 'weekly' as const },
+    { path: '/anniversary', priority: 0.4, changeFrequency: 'monthly' as const },
     { path: '/privacy', priority: 0.4, changeFrequency: 'monthly' as const },
     { path: '/terms', priority: 0.4, changeFrequency: 'monthly' as const },
     { path: '/refund-policy', priority: 0.4, changeFrequency: 'monthly' as const },
@@ -38,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: route.priority,
     })),
     ...courses.map((course) => ({
-      url: `${origin}/courses/${course.slug}`,
+      url: `${origin}/courses/${coursePublicSlug(course.slug)}`,
       lastModified: now,
       changeFrequency: 'weekly' as const,
       priority: 0.8,

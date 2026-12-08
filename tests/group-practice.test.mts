@@ -3,9 +3,9 @@ import test from 'node:test'
 import { GROUP_PRACTICE_PATH, publicActivityHref, isGroupPractice } from '../lib/group-practice.ts'
 
 const group = { title: '好運跑班 X 週末團練', description: '已發布說明', action: '', href: '' }
-test('clearing a group link in the CMS leaves an announcement with no navigation', () => {
+test('an empty weekend group-run link opens the explainer instead of a dead announcement', () => {
   assert.equal(isGroupPractice(group), true)
-  assert.equal(publicActivityHref(group), '')
+  assert.equal(publicActivityHref(group), GROUP_PRACTICE_PATH)
 })
 test('custom activity destinations are respected while public group invitations remain closed', () => {
   assert.equal(publicActivityHref({ ...group, href: '/courses' }), '/courses')

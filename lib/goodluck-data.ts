@@ -56,6 +56,9 @@ export type Course = {
   faq?: Array<{ question: string; answer: string }>
   signupUrl?: string
   instagramUrl?: string
+  meetingPointNote?: string
+  publicPricing?: import('./public-course-presentation').PublicPricingSummary
+  publicSeats?: import('./public-course-presentation').PublicSeatSummary
   targetAudience?: string
   coach?: Coach
   coaches?: Coach[]
@@ -96,7 +99,7 @@ export const courseGroups: CourseGroup[] = [
         location: '新竹市',
         period: '7/14 - 9/29',
         focus: '零基礎走跑入門、呼吸節奏、跑姿觀念與運動習慣建立',
-        signupUrl: 'https://forms.gle/nFGgHrLcQmKdYZoN9',
+        signupUrl: '/courses/hsinchu-beginner-tuesday/register',
       },
     ],
   },
@@ -111,8 +114,8 @@ export const courseGroups: CourseGroup[] = [
         weekday: '週一',
         location: '竹北',
         period: '7/13 - 9/21',
-        focus: '夜間團練、耐力與節奏訓練',
-        signupUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSe_6ORIFzEAIEkZ8C3Psr29vcdpGFuJsqh1yuAmEPuKYWrFHw/viewform?pli=1',
+        focus: '夜間課程、耐力與節奏訓練',
+        signupUrl: '/courses/zhubei-night-run-monday/register',
       },
       {
         slug: 'taipei-night-run-wednesday',
@@ -120,8 +123,8 @@ export const courseGroups: CourseGroup[] = [
         weekday: '週三',
         location: '台北',
         period: '7/15 - 9/30',
-        focus: '夜間團練、基礎跑力與配速控制',
-        signupUrl: 'https://forms.gle/1CtsF16FF1Q1CSwa9',
+        focus: '夜間課程、基礎跑力與配速控制',
+        signupUrl: '/courses/taipei-night-run-wednesday/register',
       },
       {
         slug: 'taipei-pb-tuesday',
@@ -130,7 +133,7 @@ export const courseGroups: CourseGroup[] = [
         location: '台北',
         period: '7/14 - 9/29',
         focus: '速度能力、間歇訓練、賽事 PB 目標',
-        signupUrl: 'https://forms.gle/eFuNCUoB7AgXYuNK6',
+        signupUrl: '/courses/taipei-pb-tuesday/register',
       },
       {
         slug: 'hsinchu-morning-run-wednesday',
@@ -139,7 +142,7 @@ export const courseGroups: CourseGroup[] = [
         location: '新竹',
         period: '7/8 - 9/30',
         focus: '晨間訓練、耐力建立、穩定輸出',
-        signupUrl: 'https://forms.gle/8KdmTRMhdKKoVfPq7',
+        signupUrl: '/courses/hsinchu-morning-run-wednesday/register',
       },
       {
         slug: 'zhubei-night-run-wednesday',
@@ -147,8 +150,8 @@ export const courseGroups: CourseGroup[] = [
         weekday: '週三',
         location: '竹北',
         period: '7/15 - 9/30',
-        focus: '夜間團練、跑姿與肌耐力整合',
-        signupUrl: 'https://forms.gle/8eNwbYgNZZhRTfJB6',
+        focus: '夜間課程、跑姿與肌耐力整合',
+        signupUrl: '/courses/zhubei-night-run-wednesday/register',
       },
       {
         slug: 'hsinchu-night-run-thursday',
@@ -156,8 +159,8 @@ export const courseGroups: CourseGroup[] = [
         weekday: '週四',
         location: '新竹市',
         period: '7/9 - 9/24',
-        focus: '夜間團練、配速感與有氧能力',
-        signupUrl: 'https://forms.gle/ASZgZa8vYJiwM9FFA',
+        focus: '夜間課程、配速感與有氧能力',
+        signupUrl: '/courses/hsinchu-night-run-thursday/register',
       },
       {
         slug: 'zhunan-beginner-thursday',
@@ -166,7 +169,7 @@ export const courseGroups: CourseGroup[] = [
         location: '竹南',
         period: '7/9 - 9/24',
         focus: '初階跑班、基礎體能與穩定訓練',
-        signupUrl: 'https://forms.gle/27DdkMRjqir2KGfAA',
+        signupUrl: '/courses/zhunan-beginner-thursday/register',
       },
       {
         slug: 'taipei-morning-run-saturday',
@@ -174,8 +177,8 @@ export const courseGroups: CourseGroup[] = [
         weekday: '週六',
         location: '台北',
         period: '7/11 - 9/19',
-        focus: '晨間團練、長距離基礎與賽事準備',
-        signupUrl: 'https://forms.gle/vpSJXxaAS8BPWuPX8',
+        focus: '晨間課程、長距離基礎與賽事準備',
+        signupUrl: '/courses/taipei-morning-run-saturday/register',
       },
     ],
   },
@@ -643,9 +646,9 @@ export const allCourses = courseGroups.flatMap((group) =>
       meetingPoint: course.meetingPoint || getDefaultMeetingPoint(course),
       beginnerFriendly,
       isBeginnerFriendly: beginnerFriendly,
-      priceNote: course.priceNote || course.feeNote || '費用與名額請透過 Instagram 諮詢',
-      feeNote: course.feeNote || course.priceNote || '費用與名額請透過 Instagram 諮詢',
-      signupMethod: '請透過 Instagram 私訊報名或諮詢名額',
+      priceNote: course.priceNote || course.feeNote || '費用依剩餘課次計算，請在本站報名頁確認',
+      feeNote: course.feeNote || course.priceNote || '費用依剩餘課次計算，請在本站報名頁確認',
+      signupMethod: '請在本站課程頁報名；有問題再問 Instagram',
       trialPolicy: course.trialPolicy || '是否可試上請透過 Instagram 諮詢當期名額',
       absencePolicy: course.absencePolicy || '請假與補課規則以當期課程通知為準',
       campaignLabel: course.campaignLabel || websiteCopy?.campaignLabel || '',

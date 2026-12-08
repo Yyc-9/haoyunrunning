@@ -17,6 +17,8 @@ import type { ManagedCourse } from '@/lib/managed-courses'
 import { useSiteContent } from '@/app/site-content-provider'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
 import { formatCourseWeekday } from '@/lib/course-weekday'
+import { formatPublicPricing, formatPublicSeats } from '@/lib/public-course-presentation'
+import { coursePublicPath } from '@/lib/public-course-slugs'
 
 type CourseDetail = ManagedCourse
 
@@ -73,6 +75,10 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
   const courseText = (value: string) => formatCourseWeekday(text(value))
   const instagramUrl = brand.instagramUrl || course.instagramUrl || 'https://www.instagram.com/nurture.running.team/'
   const courseCoaches = course.coaches ?? (course.coach ? [course.coach] : [])
+  const registerHref = coursePublicPath(course.slug, '/register')
+  const pricingText = course.publicPricing ? formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : ''
+  const enrollmentOpen = course.publicPricing?.kind !== 'ended'
+  const primaryLabel = enrollmentOpen ? (language === 'en' ? 'Sign in to confirm the fee and register' : '登入後確認費用並報名') : (language === 'en' ? 'Ask about a late join' : '詢問插班或下一季')
 
   return (
     <div className="mobile-focused-main kinetic-page min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-20 sm:pt-24">
@@ -133,6 +139,9 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
                     {text(course.meetingPoint)}
                   </p>
                   <p className="mt-4 text-sm leading-6 text-white/80">{text(course.focus)}</p>
+                  <p className="mt-3 text-sm leading-6 text-white/70">{language === 'en' ? 'Paid classes are called 課程／班級. 團練 on this site means the free weekend run, which is separate.' : '這裡的付費班稱為課程／班級。網站上的「團練」只指免費週末團練，兩者不是同一件事。'}</p>
+                  {course.meetingPointNote ? <p className="mt-3 text-sm leading-6 text-white/80">{text(course.meetingPointNote)}</p> : null}
+                  {pricingText ? <p className="mt-4 text-sm font-semibold leading-6 text-white">{pricingText}</p> : null}
 
                   <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/20 pt-5 min-[420px]:grid-cols-3">
                     {[
@@ -155,14 +164,28 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
                   {course.enrollmentNote ? (
                     <p className="mt-5 text-sm font-bold leading-6 text-amber-100">開班提醒：{text(course.enrollmentNote)}</p>
                   ) : null}
+                  {course.publicSeats ? (
+                    <p className="mt-3 text-sm font-bold leading-6 text-amber-100">{formatPublicSeats(course.publicSeats, language === 'en' ? 'en' : 'zh-TW')}</p>
+                  ) : null}
+                  {course.notSuitableFor?.length ? (
+                    <p className="mt-3 text-sm leading-6 text-white/80">{language === 'en' ? 'Less suitable' : '較不適合'}：{course.notSuitableFor.map((item) => text(item)).join('、')}</p>
+                  ) : null}
                 </div>
                 <div className="flex flex-col gap-3">
-                  <Link href={`/courses/${course.slug}/register`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-apple-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                    立即報名<ChevronRight aria-hidden="true" className="h-5 w-5" />
-                  </Link>
-                  <a href={instagramUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                    <Instagram aria-hidden="true" className="h-5 w-5" />{t.courseDetail.contactInstagram}
-                  </a>
+                  {enrollmentOpen ? (
+                    <Link href={registerHref} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-apple-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                      {primaryLabel}<ChevronRight aria-hidden="true" className="h-5 w-5" />
+                    </Link>
+                  ) : (
+                    <a href={instagramUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black transition-colors hover:bg-apple-gray-200">
+                      {primaryLabel}<ChevronRight aria-hidden="true" className="h-5 w-5" />
+                    </a>
+                  )}
+                  {enrollmentOpen ? (
+                    <a href={instagramUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+                      <Instagram aria-hidden="true" className="h-5 w-5" />{language === 'en' ? 'Questions? Ask on Instagram' : '有問題再問 IG'}
+                    </a>
+                  ) : null}
                 </div>
               </div>
             </section>
@@ -206,8 +229,8 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
       </div>
 
       <div className="mobile-fixed-action-bar mobile-course-detail-actions" aria-label="課程操作">
-        <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-outline gap-2"><Instagram aria-hidden="true" className="h-4 w-4" />IG 諮詢</a>
-        <Link href={'/courses/' + course.slug + '/register'} className="apple-button-primary gap-2">立即報名<ChevronRight aria-hidden="true" className="h-5 w-5" /></Link>
+        {enrollmentOpen ? <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-outline gap-2"><Instagram aria-hidden="true" className="h-4 w-4" />{language === 'en' ? 'Ask IG' : '有問題再問 IG'}</a> : null}
+        {enrollmentOpen ? <Link href={registerHref} className="apple-button-primary gap-2">{language === 'en' ? 'Confirm fee' : '確認費用並報名'}<ChevronRight aria-hidden="true" className="h-5 w-5" /></Link> : <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-primary col-span-2 gap-2">{primaryLabel}</a>}
       </div>
     </div>
   )

@@ -12,6 +12,7 @@ import { useSiteContent } from '@/app/site-content-provider'
 import { formatCourseWeekday } from '@/lib/course-weekday'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
 import type { ManagedCourse } from '@/lib/managed-courses'
+import { coursePublicPath } from '@/lib/public-course-slugs'
 import { toSimplifiedWebsiteText, toTraditionalWebsiteText } from '@/lib/traditional-chinese'
 
 type CoursesSectionProps = {
@@ -181,7 +182,7 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
                   {localeText(selectedCourse.focus)}
                 </p>
                 <Link
-                  href={`/courses/${selectedCourse.slug}`}
+                  href={coursePublicPath(selectedCourse.slug)}
                   onClick={closeCoursePreview}
                   className="apple-button-primary mt-7 inline-flex items-center gap-2 px-6 py-3"
                 >

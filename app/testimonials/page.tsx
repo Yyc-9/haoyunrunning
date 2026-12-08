@@ -7,7 +7,7 @@ import { getYouTubeEmbedUrl } from '@/lib/youtube'
 import OnDemandVideo from '@/components/OnDemandVideo'
 
 export default function TestimonialsPage() {
-  const { pageMedia, testimonials } = useSiteContent()
+  const { pageMedia, testimonials, brand } = useSiteContent()
   const youtubeEmbedUrl = getYouTubeEmbedUrl(testimonials.videoUrl)
   return (
     <div className="mobile-brand-page kinetic-page bg-white pt-24">
@@ -69,6 +69,14 @@ export default function TestimonialsPage() {
           </div>
         </section>
       ) : null}
+
+      <section className="border-b border-black/10 bg-apple-gray-50 px-4 py-12 sm:px-6 lg:px-8">
+        <div className="container mx-auto max-w-3xl">
+          <h2 className="text-2xl font-black text-apple-gray-950">目前沒有收錄學員引言</h2>
+          <p className="mt-4 text-base leading-8 text-apple-gray-700">這一頁沒有學員證言或評價可以引用。下面是訓練路徑的說明，不是學員故事集。最新的訓練現場在官方 Instagram。</p>
+          <a href={brand.instagramUrl} target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-11 items-center text-sm font-bold text-apple-blue">{testimonials.ctaTitle}</a>
+        </div>
+      </section>
 
       <section className="kinetic-hero kinetic-reveal relative isolate flex min-h-[680px] overflow-hidden border-b border-black/10 bg-black text-white">
           <Image

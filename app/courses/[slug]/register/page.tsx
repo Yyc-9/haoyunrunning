@@ -1,7 +1,9 @@
+import { redirect } from 'next/navigation'
 import { allCourses } from '@/lib/goodluck-data'
 import { getManagedCourses } from '@/lib/managed-courses-server'
 import CourseRegistrationClient from './CourseRegistrationClient'
 import { formatCourseWeekday } from '@/lib/course-weekday'
+import { coursePublicPath, coursePublicSlug, courseStorageSlug } from '@/lib/public-course-slugs'
 
 type CourseRegistrationPageProps = {
   params: Promise<{ slug: string }>
@@ -13,7 +15,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: CourseRegistrationPageProps) {
   const { slug } = await params
-  const course = (await getManagedCourses({ includeInactive: true })).find((item) => item.slug === slug)
+  const course = (await getManagedCourses({ includeInactive: true })).find((item) => item.slug === courseStorageSlug(slug))
   const courseName = course ? formatCourseWeekday(course.name) : ''
   return {
     title: course ? `${courseName}報名 - 好運跑班` : '課程報名 - 好運跑班',
@@ -27,5 +29,6 @@ export async function generateMetadata({ params }: CourseRegistrationPageProps) 
 
 export default async function CourseRegistrationPage({ params }: CourseRegistrationPageProps) {
   const { slug } = await params
-  return <CourseRegistrationClient slug={slug} />
+  if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug, '/register'))
+  return <CourseRegistrationClient slug={courseStorageSlug(slug)} />
 }

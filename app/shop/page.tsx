@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, ChevronDown, Package, Search } from 'lucide-react'
 import ShopCartDrawer from '@/components/ShopCartDrawer'
-import type { ShopProduct } from '@/lib/shop-products'
+import { productIsSoldOut, type ShopProduct } from '@/lib/shop-products'
 import { useSiteContent } from '@/app/site-content-provider'
 import { useLanguage } from '@/app/language-context'
 import { toEnglishWebsiteText } from '@/lib/english-website'
@@ -149,7 +149,7 @@ export default function ShopPage() {
                     ) : (
                       <div className="flex h-full items-center justify-center"><Package className="h-10 w-10 text-apple-gray-300" /></div>
                     )}
-                    {product.isPreorder || product.stockQuantity <= 0 ? <span className="absolute left-2 top-2 rounded bg-black px-2 py-1 text-xs font-bold text-white">{product.isPreorder ? (language === 'en' ? 'Pre-order' : '預購') : '售完'}</span> : null}
+                    {product.isPreorder || productIsSoldOut(product) ? <span className="absolute left-2 top-2 rounded bg-black px-2 py-1 text-xs font-bold text-white">{product.isPreorder ? (language === 'en' ? 'Pre-order' : '預購') : '售完'}</span> : null}
                   </div>
                   <div className="shop-product-info pt-3">
                     <p className="shop-product-category text-xs text-apple-gray-500">{product.category}</p>

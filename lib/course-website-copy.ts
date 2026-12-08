@@ -11,7 +11,7 @@ const campaignLabel = 'S3 | 2026 RUNNING CAMP'
 
 export const courseMemberPerks = [
   '賽前專業建議與訓練規劃',
-  '不定期團練活動',
+  '不定期免費週末團練（與付費課程分開）',
   '裝備＆補給優惠',
 ]
 
@@ -39,22 +39,22 @@ export const courseWebsiteCopyBySlug: Record<string, CourseWebsiteCopy> = {
       '掌握節奏，提升跑步效率',
       '專業指導，避免訓練迷惘',
     ],
-    targetAudience: '有固定跑步習慣、追求突破 PB，下半年已有目標賽事，並具半馬完賽能力的跑者。',
+    targetAudience: '有固定跑步習慣、追求突破 PB，本季想維持規律訓練，並具半馬完賽能力的跑者。',
     suitableFor: [
       '有固定跑步習慣，追求突破 PB',
-      '下半年已有目標賽事，需規律訓練',
+      '本季想維持規律訓練',
       '具半馬完賽能力（21KM）',
     ],
   },
   'hsinchu-beginner-tuesday': {
     campaignLabel,
-    slogan: '我們陪你踏出第一步 ─ 在本季穩定成長，邁向進步',
+    slogan: '我們陪你把底打穩 — 以初階訓練穩定累積',
     introPoints: [
-      '從零開始，建立跑步習慣',
-      '循序訓練，培養穩定能力',
-      '專業課表，帶你安全入門',
+      '以初階／打底建立穩定跑步習慣',
+      '循序訓練，培養能持續的能力',
+      '專業課表，依 5–10KM 的起點往上累積',
     ],
-    targetAudience: '想建立跑步習慣、循序漸進避免受傷，並已能完成 5-10KM 的跑步新手。',
+    targetAudience: '想建立跑步習慣、循序漸進避免受傷，並已能完成 5–10KM 的初階跑者。這是初階／打底，不是零基礎入門。',
     suitableFor: [
       '跑步新手，想建立習慣',
       '希望循序漸進，避免受傷',
@@ -84,11 +84,10 @@ export const courseWebsiteCopyBySlug: Record<string, CourseWebsiteCopy> = {
       '強化速度與耐力，打造基礎',
       '專業指導，避免過度訓練',
     ],
-    targetAudience: '剛開始跑步、想培養穩定習慣，並希望提升路跑成績、突破 PB 的跑者。',
+    targetAudience: '已能完成 5KM、想把跑步練成穩定習慣，並逐步提升路跑成績的跑者。',
     suitableFor: [
-      '剛開始跑步，想培養穩定習慣',
-      '想提升路跑成績、突破 PB',
-      '已能完成 5KM，並想更進一步',
+      '已能完成 5KM，想培養穩定習慣',
+      '希望在教練安排下慢慢提升路跑成績',
     ],
   },
   'zhubei-night-run-wednesday': {
@@ -114,10 +113,10 @@ export const courseWebsiteCopyBySlug: Record<string, CourseWebsiteCopy> = {
       '強化有氧能力與配速掌控',
       '專業指導，協助穩定進步',
     ],
-    targetAudience: '已有跑步習慣、想更進階，下半年有賽事目標，並已能完成 5-10KM 的跑者。',
+    targetAudience: '已有跑步習慣、想更進階，本季想維持規律訓練，並已能完成 5-10KM 的跑者。',
     suitableFor: [
       '已有跑步習慣，想更進階',
-      '下半年有賽事目標',
+      '本季想維持規律訓練',
       '已能完成 5-10KM',
     ],
   },
@@ -125,11 +124,11 @@ export const courseWebsiteCopyBySlug: Record<string, CourseWebsiteCopy> = {
     campaignLabel,
     slogan: '我們陪你一步一步前進 ─ 讓跑步成為生活的一部分',
     introPoints: [
-      '建立運動習慣，培養跑步基礎',
+      '以初階／打底建立穩定跑步習慣',
       '循序提升體能，累積自信與耐力',
-      '專業教練帶領，安心開始訓練',
+      '專業教練帶領，依 5–10KM 的起點訓練',
     ],
-    targetAudience: '想建立跑步習慣、循序漸進避免受傷，並已能完成 5-10KM 的跑步新手。',
+    targetAudience: '想建立跑步習慣、循序漸進避免受傷，並已能完成 5–10KM 的初階跑者。這是初階／打底，不是零基礎入門。',
     suitableFor: [
       '跑步新手，想建立習慣',
       '希望循序漸進，避免受傷',

@@ -3,6 +3,8 @@ import { cache } from 'react'
 import { coachPublicProfilesFromRows, type CoachPublicProfileRow } from '@/lib/coach-profiles'
 import { applyCourseSeasonToContent } from '@/lib/course-seasons'
 import { getCurrentCourseSeason } from '@/lib/course-seasons-server'
+import { loadPublicSeatCounts } from '@/lib/managed-courses-server'
+import { presentPublicContent } from '@/lib/public-course-presentation'
 import { siteContentFromRows } from '@/lib/site-content'
 import { supabaseAdmin } from '@/lib/supabase-server'
 
@@ -21,9 +23,14 @@ export const getPublicSiteContent = cache(async () => {
   if (error) throw error
   if (coachError) throw coachError
   if (!data?.length || !coachRows?.length) throw new Error('Published content is incomplete')
+  const seatCounts = currentSeason ? await loadPublicSeatCounts(currentSeason.id) : {}
+  const published = applyCourseSeasonToContent(siteContentFromRows(data), currentSeason)
+  const content = currentSeason
+    ? presentPublicContent(published, currentSeason.courseBillingConfigs, currentSeason.courseCapacities, seatCounts)
+    : published
   return {
     content: {
-      ...applyCourseSeasonToContent(siteContentFromRows(data), currentSeason),
+      ...content,
       coachProfiles: coachPublicProfilesFromRows(coachRows as CoachPublicProfileRow[]),
     },
     currentSeason: currentSeason ? { id: currentSeason.id, code: currentSeason.code, name: currentSeason.name } : null,

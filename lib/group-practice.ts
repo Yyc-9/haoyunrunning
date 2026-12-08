@@ -8,14 +8,19 @@ export function isGroupPractice(activity: HomeActivity) {
   return activity.href === GROUP_PRACTICE_PATH || /團練|团练/.test(activity.title)
 }
 
-/** Respect saved announcement/link settings; never expose a group invitation from a public card. */
+/** Weekend group runs always open the explainer. Never expose a LINE invite from a public card. */
 export function publicActivityHref(activity: HomeActivity) {
-  if (!activity.href) return ''
   if (isGroupPractice(activity)) {
+    if (!activity.href) return GROUP_PRACTICE_PATH
     try {
       const url = new URL(activity.href)
       if (['line.me', 'lin.ee'].includes(url.hostname)) return GROUP_PRACTICE_PATH
-    } catch { /* Internal activity destinations remain unchanged. */ }
+    } catch { /* Internal paths stay as written, including /group-signup. */ }
+    return activity.href
   }
-  return activity.href
+  return activity.href || ''
+}
+
+export function publicActivityAction(activity: HomeActivity) {
+  return isGroupPractice(activity) ? '團練說明' : activity.action
 }

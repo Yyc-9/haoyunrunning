@@ -10,6 +10,7 @@ import { useSiteContent } from '@/app/site-content-provider'
 import { useLanguage } from '@/app/language-context'
 import { getDefaultCourseCoachKeys } from '@/lib/coach-profiles'
 import { formatCourseWeekday } from '@/lib/course-weekday'
+import { coursePublicPath } from '@/lib/public-course-slugs'
 
 function compactCourseName(name: string) {
   return name
@@ -296,7 +297,7 @@ export default function TeamRosterClient() {
                       <p className="mt-3 text-sm font-black leading-6 text-apple-gray-700">{coach.role}</p>
                     </div>
 
-                  <p className="team-coach-card-desktop-detail mt-5 text-sm leading-7 text-apple-gray-600">{coach.bio}</p>
+                  <p className="team-coach-card-desktop-detail mt-5 text-sm leading-7 text-apple-gray-600">{coach.bio || '公開介紹尚未補上。'}</p>
 
                   {coachAssignments.length ? (
                     <div className="team-coach-card-desktop-detail mt-5 border-t border-black/10 pt-4">
@@ -308,7 +309,7 @@ export default function TeamRosterClient() {
                         {coachAssignments.map((assignment) => (
                           <Link
                             key={assignment.slug}
-                            href={`/courses/${assignment.slug}`}
+                            href={coursePublicPath(assignment.slug)}
                             className="group/class inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 ring-1 ring-emerald-900/10 transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-emerald-100 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 active:translate-y-0 active:scale-[0.98]"
                             aria-label={`查看${assignment.name}課程`}
                           >
@@ -375,7 +376,7 @@ export default function TeamRosterClient() {
             </div>
             <div className="team-coach-sheet-content">
               <h3 className="text-lg font-black text-apple-gray-950">教練介紹</h3>
-              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-apple-gray-700">{selectedCoach.bio}</p>
+              <p className="mt-3 whitespace-pre-line text-sm leading-7 text-apple-gray-700">{selectedCoach.bio || '公開介紹尚未補上。'}</p>
               {assignments.get(selectedCoach.coachKey)?.length ? (
                 <div className="mt-7">
                   <h3 className="text-lg font-black text-apple-gray-950">本季度負責班級</h3>
