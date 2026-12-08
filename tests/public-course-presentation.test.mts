@@ -6,7 +6,7 @@ registerHooks({ resolve(specifier, context, next) {
   return specifier.startsWith('@/') ? next(new URL('../' + specifier.slice(2) + '.ts', import.meta.url).href, context) : next(specifier, context)
 } })
 
-const { alignVisiblePeriod, formatPublicPricing, isRetiredSignupUrl, presentCourseOverrides, presentSeasonalUpdate, publicPricingSummary } = await import('../lib/public-course-presentation.ts')
+const { alignVisiblePeriod, formatPublicPricing, isRetiredSignupUrl, presentCourseOverrides, publicPricingSummary, publicSeasonalPayload } = await import('../lib/public-course-presentation.ts')
 const { COURSE_SLUG_REDIRECTS, coursePublicSlug, courseStorageSlug } = await import('../lib/public-course-slugs.ts')
 const { normalizeCourseOverrides } = await import('../lib/site-content.ts')
 const { productIsSoldOut, publicProductDescription } = await import('../lib/shop-products.ts')
@@ -94,19 +94,12 @@ test('logged-out pricing uses remaining December sessions without hiding the est
   assert.match(formatPublicPricing(summary!, 'zh-TW'), /登入後/)
 })
 
-test('stale Q3 summer banner becomes the Q4 mid-season note', () => {
-  const update = presentSeasonalUpdate({
-    active: true,
-    period: '2026第三季 招生中',
-    title: '• 開 • 始 • 報 • 名 •',
-    summary: '在夏日裡保持頻率，耐熱 • 抗暑',
-    body: '',
-    href: '',
-    linkLabel: '了解更多',
-  })
-  assert.match(update.period, /第四季/)
-  assert.doesNotMatch(update.summary, /夏日|耐熱/)
-  assert.equal(update.href, '/courses')
+test('public pages do not receive the unused seasonal banner', () => {
+  const update = publicSeasonalPayload()
+  const text = `${update.period}${update.title}${update.summary}${update.body}`
+  assert.equal(update.active, false)
+  assert.equal(text, '')
+  assert.doesNotMatch(text, /第三季|夏日|耐熱|第四季/)
 })
 
 test('google form signup urls are retired and registration questions do not serialize undefined', () => {

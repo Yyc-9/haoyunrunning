@@ -6,7 +6,7 @@ import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-moti
 import { ArrowUpRight, CalendarDays, PartyPopper, UsersRound, type LucideIcon } from 'lucide-react'
 import { useSiteContent } from '@/app/site-content-provider'
 import type { HomeActivity } from '@/lib/site-content'
-import { publicActivityHref } from '@/lib/group-practice'
+import { GROUP_PRACTICE_PATH, isGroupPractice, publicActivityAction, publicActivityHref } from '@/lib/group-practice'
 
 const icons = [PartyPopper, UsersRound]
 const ENTRANCE_EASE = [0.16, 1, 0.3, 1] as const
@@ -25,8 +25,26 @@ function ActivityCard({ activity, sourceActivity, icon: Icon, index }: ActivityC
   const springRotateX = useSpring(rotateX, { stiffness: 180, damping: 22, mass: 0.8 })
   const springRotateY = useSpring(rotateY, { stiffness: 180, damping: 22, mass: 0.8 })
   const href = publicActivityHref(sourceActivity)
-  const action = activity.action || '閱讀公告'
+  const action = activity.action || publicActivityAction(sourceActivity) || '閱讀公告'
   const isExternal = href.startsWith('http')
+
+  if (isGroupPractice(sourceActivity)) {
+    const explainerHref = href || GROUP_PRACTICE_PATH
+    return (
+      <article className="rounded-2xl border border-apple-gray-200 bg-white px-5 py-2 shadow-sm">
+        <div className="flex items-start justify-between gap-4">
+          <details className="announcement-details min-w-0 flex-1">
+            <summary className="min-h-11 cursor-pointer py-2 text-base font-bold text-apple-gray-900">{activity.title}</summary>
+            <p className="announcement-copy group-practice-summary whitespace-pre-wrap break-words pb-3 text-base leading-7 text-apple-gray-600">{activity.description}</p>
+          </details>
+          <Link href={explainerHref} className="mt-2 inline-flex shrink-0 items-center text-sm font-semibold text-apple-blue">
+            {action}
+            <ArrowUpRight className="ml-1 h-4 w-4" />
+          </Link>
+        </div>
+      </article>
+    )
+  }
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     if (prefersReducedMotion || event.pointerType !== 'mouse') return
@@ -116,10 +134,12 @@ export default function UpcomingActivitiesSection() {
 
   if (recentActivities.length === 0) return null
 
+  const foldedOnly = sourceActivities.length > 0 && sourceActivities.every(isGroupPractice)
+
   return (
-    <section id="updates" className="bg-apple-gray-100 py-20">
+    <section id="updates" className={foldedOnly ? 'bg-apple-gray-100 py-8' : 'bg-apple-gray-100 py-20'}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        {foldedOnly ? null : <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -142,9 +162,9 @@ export default function UpcomingActivitiesSection() {
           >
             {home.activitiesDescription}
           </motion.p>
-        </div>
+        </div>}
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className={foldedOnly ? 'max-w-3xl' : 'grid gap-6 md:grid-cols-2'}>
           {recentActivities.map((activity, index) => {
             const Icon = icons[index] ?? CalendarDays
             return <ActivityCard key={`${activity.title}-${activity.href}`} activity={activity} sourceActivity={sourceActivities[index] ?? activity} icon={Icon} index={index} />

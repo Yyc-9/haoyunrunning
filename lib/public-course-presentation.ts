@@ -5,7 +5,7 @@ import {
   type CourseBillingConfig,
 } from '@/lib/course-pricing'
 import { coursePublicPath, coursePublicSlug } from '@/lib/public-course-slugs'
-import type { CourseOverride, HomeActivity, SeasonalUpdate, SiteContent } from '@/lib/site-content'
+import type { CourseOverride, HomeActivity, SiteContent } from '@/lib/site-content'
 
 export type PublicPricingSummary = {
   kind: 'remaining' | 'ended'
@@ -231,20 +231,9 @@ export function presentCourseOverrides(
   ]))
 }
 
-const STALE_SEASON = /2026第三季|夏日|耐熱|抗暑/
-
-export function presentSeasonalUpdate(update: SeasonalUpdate): SeasonalUpdate {
-  const source = `${update.period}\n${update.title}\n${update.summary}`
-  if (!update.active || !STALE_SEASON.test(source)) return update
-  return {
-    active: true,
-    period: '2026 第四季進行中',
-    title: '本期課程已進行到後段',
-    summary: '目前課表是 2026 第四季（約 10 月至 12 月）。這一季不是新開招生，多數班級已近期末；課程頁會顯示剩餘課次與新學員估算。下一季課表尚未在本站公告。',
-    body: '',
-    href: '/courses',
-    linkLabel: '查看本期課表',
-  }
+/** Homepage does not render a seasonal banner. Keep the CMS record in admin APIs, but do not ship it to public pages. */
+export function publicSeasonalPayload(): SiteContent['seasonalUpdate'] {
+  return { active: false, period: '', title: '', summary: '', body: '', href: '', linkLabel: '' }
 }
 
 export function presentActivities(activities: HomeActivity[]): HomeActivity[] {
@@ -300,7 +289,7 @@ export function presentPublicContent(
 ): SiteContent {
   return {
     ...content,
-    seasonalUpdate: presentSeasonalUpdate(content.seasonalUpdate),
+    seasonalUpdate: publicSeasonalPayload(),
     activities: presentActivities(content.activities),
     home: presentHome(content.home),
     coursesPage: presentCoursesPage(content.coursesPage),
