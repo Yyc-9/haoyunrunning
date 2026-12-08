@@ -6,7 +6,8 @@ registerHooks({ resolve(specifier, context, next) {
   return specifier.startsWith('@/') ? next(new URL('../' + specifier.slice(2) + '.ts', import.meta.url).href, context) : next(specifier, context)
 } })
 
-const { alignVisiblePeriod, formatPublicPricing, isRetiredSignupUrl, presentCourseOverrides, publicPricingSummary, publicSeasonalPayload } = await import('../lib/public-course-presentation.ts')
+const { alignVisiblePeriod, formatPublicPricing, isRetiredSignupUrl, presentCourseOverrides, presentPublicContent, publicPricingSummary, publicSeasonalPayload } = await import('../lib/public-course-presentation.ts')
+const { defaultSiteContent } = await import('../lib/site-content.ts')
 const { COURSE_SLUG_REDIRECTS, coursePublicSlug, courseStorageSlug } = await import('../lib/public-course-slugs.ts')
 const { normalizeCourseOverrides } = await import('../lib/site-content.ts')
 const { productIsSoldOut, publicProductDescription } = await import('../lib/shop-products.ts')
@@ -119,6 +120,47 @@ test('google form signup urls are retired and registration questions do not seri
   assert.equal(Object.hasOwn(normalized['zhubei-night-run-monday'], 'registrationQuestion'), false)
   assert.equal(JSON.stringify(normalized).includes('$undefined'), false)
   assert.equal(normalized.mixed.registrationQuestion?.title, '您是如何得知這門課程？')
+})
+
+test('homepage activity heading uses the general activity copy unless an admin wrote their own', () => {
+  const legacy = presentPublicContent({
+    ...defaultSiteContent,
+    home: {
+      ...defaultSiteContent.home,
+      activitiesLabel: '近期更新',
+      activitiesTitle: '近期報名入口',
+      activitiesDescription: '活動與團練資訊整理在這裡，方便你快速完成報名。',
+    },
+  }, {}, {}, {})
+  assert.equal(legacy.home.activitiesLabel, '活動公告')
+  assert.equal(legacy.home.activitiesTitle, '最新活動')
+  assert.equal(legacy.home.activitiesDescription, '活動與公告整理在這裡，方便你先了解內容。')
+  assert.doesNotMatch(`${legacy.home.activitiesTitle} ${legacy.home.activitiesDescription}`, /週末團練說明|週末免費團練/)
+
+  const forced = presentPublicContent({
+    ...defaultSiteContent,
+    home: {
+      ...defaultSiteContent.home,
+      activitiesTitle: '週末團練說明',
+      activitiesDescription: '週末免費團練的說明在這裡。付費課程請改看課表，不要把團練當成報名入口。',
+    },
+  }, {}, {}, {})
+  assert.equal(forced.home.activitiesTitle, '最新活動')
+  assert.equal(forced.home.activitiesDescription, '活動與公告整理在這裡，方便你先了解內容。')
+
+  const custom = presentPublicContent({
+    ...defaultSiteContent,
+    home: {
+      ...defaultSiteContent.home,
+      activitiesLabel: '本週公告',
+      activitiesTitle: '四月集合',
+      activitiesDescription: '請先看活動頁再決定。',
+    },
+  }, {}, {}, {})
+  assert.equal(custom.home.activitiesLabel, '本週公告')
+  assert.equal(custom.home.activitiesTitle, '四月集合')
+  assert.equal(custom.home.activitiesDescription, '請先看活動頁再決定。')
+  assert.equal(custom.activities.find((activity) => activity.href === '/group-signup')?.href, '/group-signup')
 })
 
 test('shop sold-out state follows every size, and product copy follows the refund policy', () => {

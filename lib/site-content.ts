@@ -292,9 +292,9 @@ export const defaultBrandContent: BrandContent = {
 }
 
 export const defaultHomeContent: HomeContent = {
-  activitiesLabel: '近期更新',
-  activitiesTitle: '近期報名入口',
-  activitiesDescription: '活動與團練資訊整理在這裡，方便你快速完成報名。',
+  activitiesLabel: '活動公告',
+  activitiesTitle: '最新活動',
+  activitiesDescription: '活動與公告整理在這裡，方便你先了解內容。',
   featuresTitle: '好運跑班如何陪你進步？',
   featuresSubtitle: '從第一次規律跑步到站上賽道，我們把課表、團練、回饋與社群放在同一個訓練節奏裡',
   features: [

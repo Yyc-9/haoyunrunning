@@ -34,7 +34,7 @@ function ActivityCard({ activity, sourceActivity, icon: Icon, index }: ActivityC
       <article className="rounded-2xl border border-apple-gray-200 bg-white px-5 py-2 shadow-sm">
         <div className="flex items-start justify-between gap-4">
           <details className="announcement-details min-w-0 flex-1">
-            <summary className="min-h-11 cursor-pointer py-2 text-base font-bold text-apple-gray-900">{activity.title}</summary>
+            <summary className="min-h-11 cursor-pointer py-2 text-base font-bold text-apple-blue">{activity.title}</summary>
             <p className="announcement-copy group-practice-summary whitespace-pre-wrap break-words pb-3 text-base leading-7 text-apple-gray-600">{activity.description}</p>
           </details>
           <Link href={explainerHref} className="mt-2 inline-flex shrink-0 items-center text-sm font-semibold text-apple-blue">
@@ -137,9 +137,9 @@ export default function UpcomingActivitiesSection() {
   const foldedOnly = sourceActivities.length > 0 && sourceActivities.every(isGroupPractice)
 
   return (
-    <section id="updates" className={foldedOnly ? 'bg-apple-gray-100 py-8' : 'bg-apple-gray-100 py-20'}>
+    <section id="updates" className={foldedOnly ? 'bg-apple-gray-100 py-10' : 'bg-apple-gray-100 py-20'}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {foldedOnly ? null : <div className="mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className={foldedOnly ? 'mb-6 max-w-3xl' : 'mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'}>
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -149,7 +149,7 @@ export default function UpcomingActivitiesSection() {
             <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-apple-blue">
               {home.activitiesLabel}
             </p>
-            <h2 className="text-3xl font-bold text-apple-gray-900 md:text-4xl">
+            <h2 className="text-3xl font-bold text-apple-blue md:text-4xl">
               {home.activitiesTitle}
             </h2>
           </motion.div>
@@ -162,7 +162,7 @@ export default function UpcomingActivitiesSection() {
           >
             {home.activitiesDescription}
           </motion.p>
-        </div>}
+        </div>
 
         <div className={foldedOnly ? 'max-w-3xl' : 'grid gap-6 md:grid-cols-2'}>
           {recentActivities.map((activity, index) => {
