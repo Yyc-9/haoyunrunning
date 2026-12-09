@@ -1,25 +1,56 @@
-import type { CoachRosterPayload } from '@/lib/coach-roster'
+import type { CoachRosterCourse, CoachRosterPayload, OwnRosterStudent } from '@/lib/coach-roster'
 import type { CoachEmergencyContact } from '@/lib/coach-emergency-contacts'
 
 export function taipeiToday() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 }
 
-export const sampleRoster: CoachRosterPayload = {
+function sampleStudent(id: string, name: string, phone: string, emergencyName: string, emergencyPhone: string): OwnRosterStudent {
+  return {
+    id, name, visibility: 'own', status: 'approved', email: `${id}@example.invalid`, goal: '建立每週跑步習慣', pb: '',
+    registrationStatus: 'active', hasFormalAccess: false, recentFeedback: [],
+    fields: [
+      { label: '電話', value: phone },
+      { label: '緊急聯絡人', value: emergencyName },
+      { label: '緊急聯絡電話', value: emergencyPhone },
+    ],
+  }
+}
+
+function sampleCourse(id: string, name: string, students: OwnRosterStudent[]): CoachRosterCourse {
+  return {
+    id, slug: id, name, isOwn: true, registeredCount: students.length, students,
+    paymentCounts: { approved: students.length, pending_review: 0, pending_transfer: 0, rejected: 0 },
+  }
+}
+
+const coachCourses = [
+  sampleCourse('early', '2026Q4週三新竹早鳥班', [
+    sampleStudent('sample-1', '範例學員甲', '0912-000-001', '範例聯絡人', '0922-000-001'),
+    sampleStudent('sample-2', '範例學員乙', '0912-000-002', '範例家屬', '0922-000-002'),
+  ]),
+]
+
+export const sampleCoachRoster: CoachRosterPayload = {
+  access: 'coach',
   seasons: [{ id: 'q4', code: '2026-Q4', name: '2026 第四季', status: 'enrolling', isCurrent: true }],
   selectedSeasonId: 'q4',
-  courses: [{
-    id: 'early',
-    slug: 'hsinchu-morning-run-wednesday',
-    name: '2026Q4週三新竹早鳥班',
-    isOwn: false,
-    registeredCount: 2,
-    students: [
-      { id: 'sample-1', name: '範例學員甲', visibility: 'name_only' },
-      { id: 'sample-2', name: '範例學員乙', visibility: 'name_only' },
-    ],
-  }],
+  courses: coachCourses,
 }
+
+export const sampleAdminRoster: CoachRosterPayload = {
+  access: 'admin',
+  seasons: [{ id: 'q4', code: '2026-Q4', name: '2026 第四季', status: 'enrolling', isCurrent: true }],
+  selectedSeasonId: 'q4',
+  courses: [
+    ...coachCourses,
+    sampleCourse('taipei', '2026Q4週三台北夜跑班', [
+      sampleStudent('sample-3', '範例學員丙', '0912-000-003', '範例緊急聯絡人', '0922-000-003'),
+    ]),
+  ],
+}
+
+export const sampleRoster = sampleCoachRoster
 
 export function sampleDuty(today: string) {
   return {
@@ -147,23 +178,23 @@ export function sampleAttendance(today: string) {
   }
 }
 
-export const sampleContacts: CoachEmergencyContact[] = [
-  {
-    id: 'sample-1',
-    name: '範例學員甲',
-    phone: '0912-000-001',
-    email: 'sample-a@example.invalid',
-    emergency_contact_name: '範例聯絡人',
-    emergency_contact_phone: '0922-000-001',
-    line_id: 'sample-line',
-  },
-  {
-    id: 'sample-2',
-    name: '範例學員乙',
-    phone: '0912-000-002',
-    email: 'sample-b@example.invalid',
-    emergency_contact_name: '範例家屬',
-    emergency_contact_phone: '0922-000-002',
-    line_id: '',
-  },
+function sampleContact(id: string, name: string, phone: string, courseName: string, seasonName: string, registeredOn: string): CoachEmergencyContact {
+  return {
+    id, name, phone, email: `${id}@example.invalid`, course_name: courseName, season_name: seasonName, registered_on: registeredOn,
+    emergency_contact_name: '範例聯絡人', emergency_contact_phone: '0922-000-001', line_id: id === 'sample-1' ? 'sample-line' : '', record_state: 'active',
+  }
+}
+
+export const sampleCoachContacts: CoachEmergencyContact[] = [
+  sampleContact('sample-1', '範例學員甲', '0912-000-001', '2026Q4週三新竹早鳥班', '2026 第四季', '2026-10-02'),
+  sampleContact('sample-2', '範例學員乙', '0912-000-002', '2026Q4週三新竹早鳥班', '2026 第四季', '2026-10-03'),
 ]
+
+export const sampleAdminContacts: CoachEmergencyContact[] = [
+  sampleContact('sample-1', '範例學員甲', '0912-000-001', '2026Q4週三新竹早鳥班', '2026 第四季', '2026-10-02'),
+  sampleContact('sample-1b', '範例學員甲', '0912-000-009', '2026Q3週三新竹早鳥班', '2026 第三季', '2026-06-18'),
+  sampleContact('sample-2', '範例學員乙', '', '2026Q4週一竹北夜跑班', '2026 第四季', '2026-09-21'),
+  sampleContact('sample-3', '範例學員丙', '0912-000-003', '2026Q4週三台北夜跑班', '2026 第四季', '2026-11-02'),
+]
+
+export const sampleContacts = sampleCoachContacts

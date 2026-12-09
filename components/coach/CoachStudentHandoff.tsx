@@ -4,7 +4,7 @@ import { ArrowRight, CalendarCheck2, ClipboardList, LayoutDashboard, UsersRound 
 const entries = [
   { href: '/coach', icon: LayoutDashboard, title: '今日工作台', description: '先看今天有沒有你要上的課、要不要簽到或回覆代班。' },
   { href: '/coach/attendance', icon: CalendarCheck2, title: '課程點名', description: '直接進入目前招生季度。草稿與已封存季度不會被當成預設。' },
-  { href: '/coach/students', icon: UsersRound, title: '學員列表', description: '看這一季指派給你的班，以及其他班的姓名名單。' },
+  { href: '/coach/students', icon: UsersRound, title: '學員列表', description: '只列出指派給你的班級與學員聯絡資料。超級管理員可查看全部班級。' },
   { href: '/coach/signups', icon: ClipboardList, title: '緊急聯絡人', description: '查出勤當下要打的電話。窄螢幕以通話按鈕為主。' },
 ]
 

@@ -14,15 +14,24 @@ import type { PaymentOrderStatus } from '@/lib/payment'
 const statusLabels = { approved: '已入帳', pending_review: '待核對', pending_transfer: '待匯款', rejected: '待補件' }
 const statusLabelsEn = { approved: 'Payment confirmed', pending_review: 'Pending review', pending_transfer: 'Awaiting transfer', rejected: 'Needs information' }
 
+function registrationValue(student: OwnRosterStudent, label: string) {
+  return student.fields.find(field => field.label === label)?.value ?? ''
+}
+
 function OwnStudentCard({ student, compact, english }: { student: OwnRosterStudent; compact: boolean; english: boolean }) {
   const statusClass = student.status === 'approved' ? 'bg-green-50 text-green-700'
     : student.status === 'rejected' ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-800'
+  const phone = registrationValue(student, '電話')
+  const emergencyName = registrationValue(student, '緊急聯絡人')
+  const emergencyPhone = registrationValue(student, '緊急聯絡電話')
   return (
     <article className={`min-w-0 rounded-xl border border-black/10 bg-white ${compact ? 'px-3 py-2.5 sm:grid sm:grid-cols-[minmax(180px,1fr)_2fr] sm:gap-x-4' : 'p-5 sm:p-6'}`}>
       <div className={`flex items-start justify-between gap-3 ${compact ? '' : 'mb-4'}`}>
         <div className="min-w-0">
           <h3 className={`${compact ? 'text-base' : 'text-xl'} break-words font-black text-apple-gray-900`}>{student.name}</h3>
           {student.email && <p className="mt-1 flex items-center gap-2 break-all text-xs text-apple-gray-500"><Mail aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />{student.email}</p>}
+          {phone && <p className="mt-1 text-xs text-apple-gray-500">{english ? 'Phone' : '電話'} {phone}</p>}
+          {(emergencyName || emergencyPhone) && <p className="mt-1 text-xs text-apple-gray-500">{english ? 'Emergency contact' : '緊急聯絡人'} {[emergencyName, emergencyPhone].filter(Boolean).join(' · ')}</p>}
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${statusClass}`}>{student.registrationStatus === 'cancelled' ? (english ? 'Cancelled' : '已取消') : student.registrationStatus === 'duplicate' ? (english ? 'Duplicate' : '重複報名') : (english ? statusLabelsEn : statusLabels)[student.status]}</span>
       </div>
@@ -51,7 +60,6 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
   const compact = display === 'compact'
   const [roster, setRoster] = useState<CoachRosterPayload | null>(previewRoster ?? null)
   const [requestedSeasonId, setRequestedSeasonId] = useState(initialSeasonId)
-  const [scope, setScope] = useState<'all' | 'own' | 'other'>('all')
   const [courseId, setCourseId] = useState(initialCourseId)
   const [status, setStatus] = useState<'all' | 'inactive' | PaymentOrderStatus>('all')
   const [query, setQuery] = useState('')
@@ -79,9 +87,8 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [previewRoster])
 
-  const courses = useMemo(() => (roster?.courses ?? [])
-    .filter(course => scope === 'all' || course.isOwn === (scope === 'own'))
-    .sort((a, b) => Number(b.isOwn) - Number(a.isOwn)), [roster, scope])
+  const adminView = roster?.access === 'admin'
+  const courses = useMemo(() => (roster?.courses ?? []).filter(course => adminView || course.isOwn), [adminView, roster])
   const selected = courses.find(course => course.id === courseId)
   const visibleCourses = useMemo(() => selected ? [selected] : courses, [selected, courses])
   const canFilterPayment = visibleCourses.length > 0 && visibleCourses.every(course => course.isOwn)
@@ -108,8 +115,6 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
   }, [visibleCourses, query, status, canFilterPayment])
   const resultCount = filteredGroups.reduce((sum, course) => sum + course.students.length, 0)
 
-  function changeScope(next: 'all' | 'own' | 'other') { setScope(next); setCourseId(''); setStatus('all'); setQuery('') }
-
   return (
     <div className="min-h-screen bg-apple-gray-50 pt-24">
       <section className="px-4 py-6 sm:px-6 sm:py-10 lg:px-8"><div className="container mx-auto max-w-7xl">
@@ -128,13 +133,7 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
             </select>
           </label>
         </header>
-        <div role="group" aria-label={english ? 'Class scope' : '班級範圍'} className="mb-5 grid grid-cols-3 gap-1 rounded-lg border border-black/10 bg-white p-1 md:inline-flex">
-          {(['all', 'own', 'other'] as const).map(value => <button key={value} type="button" aria-pressed={scope === value} disabled={isLoading} onClick={() => changeScope(value)}
-            className={`min-h-12 rounded-md px-2 text-sm font-bold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue md:px-4 ${scope === value ? 'bg-black text-white' : 'text-apple-gray-600 hover:bg-apple-gray-100'}`}>
-            {value === 'all' ? (english ? 'All classes' : '全部班級') : value === 'own' ? (english ? 'My classes' : '我的班級') : (english ? 'Other classes' : '其他班級')}
-          </button>)}
-        </div>
-        {!previewRoster && <button type="button" disabled={isLoading} onClick={() => setRetry(value => value + 1)} className="mb-5 ml-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-black/10 bg-white px-3 text-sm font-bold disabled:opacity-50"><RefreshCw aria-hidden="true" className={`h-4 w-4 ${isLoading ? 'motion-safe:animate-spin' : ''}`} />{english ? 'Refresh roster' : '更新名單'}</button>}
+        {!previewRoster && <button type="button" disabled={isLoading} onClick={() => setRetry(value => value + 1)} className="mb-5 inline-flex min-h-11 items-center gap-2 rounded-lg border border-black/10 bg-white px-3 text-sm font-bold disabled:opacity-50"><RefreshCw aria-hidden="true" className={`h-4 w-4 ${isLoading ? 'motion-safe:animate-spin' : ''}`} />{english ? 'Refresh roster' : '更新名單'}</button>}
         {historical && <p className="mb-4 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600">{english ? 'This quarter has ended. Rosters are read-only.' : '這個季度已結束，名單僅供查閱。'}</p>}
         {error ? <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
           <p>{english ? 'Unable to load the roster. Please try again.' : error}</p>
@@ -142,13 +141,13 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
         </div> : isLoading ? <div role="status" className="rounded-xl border border-black/10 bg-white p-10 text-center text-apple-gray-600"><RefreshCw aria-hidden="true" className="mx-auto mb-3 h-5 w-5 motion-safe:animate-spin" />{english ? 'Loading class rosters…' : '正在讀取班級名單…'}</div> : <>
           {courses.length > 0 && <label className="mb-5 block text-sm font-bold sm:hidden">{english ? 'Class' : '班級'}
             <select aria-label={english ? 'Class' : '班級'} value={selected?.id ?? ''} onChange={event => { setCourseId(event.target.value); setStatus('all'); setQuery('') }} className="coach-filter-select mt-2 min-h-11 w-full min-w-0 rounded-lg border border-black/15 bg-white px-3 pr-8 text-sm focus:outline-none focus:ring-2 focus:ring-apple-blue">
-              <option value="">{english ? 'All classes in this view' : '此範圍全部班級'} · {courses.reduce((sum, course) => sum + course.registeredCount, 0)} {english ? 'registrations' : '筆報名'}</option>
+              <option value="">{adminView ? (english ? 'All classes' : '全部班級') : (english ? 'All my classes' : '所有任課班級')} · {courses.reduce((sum, course) => sum + course.registeredCount, 0)} {english ? 'registrations' : '筆報名'}</option>
               {courses.map(course => <option key={course.id} value={course.id}>{course.name} · {course.registeredCount} {english ? 'registered' : '位已報名'}{course.isOwn ? (english ? ' · My class' : ' · 本班') : ''}</option>)}
             </select>
           </label>}
           {courses.length > 0 && <div className="mb-6 hidden gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"><button type="button" onClick={() => { setCourseId(''); setStatus('all'); setQuery('') }} aria-pressed={!selected}
             className={`min-w-0 rounded-xl border p-4 text-left motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue ${!selected ? 'border-apple-blue bg-blue-50' : 'border-black/10 bg-white hover:border-black/30'}`}>
-            <span className="block text-sm font-bold">{english ? 'Show all classes in this view' : '顯示此範圍全部班級'}</span>
+            <span className="block text-sm font-bold">{adminView ? (english ? 'Show all classes' : '顯示全部班級') : (english ? 'Show all my classes' : '顯示所有任課班級')}</span>
             <span className="mt-2 block text-sm text-apple-gray-600"><strong className="mr-1 text-2xl font-black text-black">{courses.reduce((sum, course) => sum + course.registeredCount, 0)}</strong>{english ? 'registrations' : '筆報名'} · {courses.length} {english ? 'classes' : '個班級'}</span>
           </button>{courses.map(course => <button key={course.id} type="button" onClick={() => { setCourseId(course.id); setStatus('all'); setQuery('') }} aria-pressed={selected?.id === course.id}
             className={`min-w-0 rounded-xl border p-4 text-left motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue ${selected?.id === course.id ? 'border-apple-blue bg-blue-50' : 'border-black/10 bg-white hover:border-black/30'}`}>
@@ -158,11 +157,13 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
           </button>)}</div>}
           {courses.length > 0 ? <>
             <div className="mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <div><h2 className="text-xl font-black sm:text-2xl">{selected?.name ?? (english ? 'All registrations in this view' : '此範圍全部報名')}</h2><p className="mt-1 text-sm text-apple-gray-500">{english ? `${registeredCount} registrations across ${visibleCourses.length} classes` : `${visibleCourses.length} 個班級，共 ${registeredCount} 筆報名`}
+              <div><h2 className="text-xl font-black sm:text-2xl">{selected?.name ?? (adminView ? (english ? 'All class registrations' : '全部班級報名') : (english ? 'My class registrations' : '任課班級報名'))}</h2><p className="mt-1 text-sm text-apple-gray-500">{english ? `${registeredCount} registrations across ${visibleCourses.length} classes` : `${visibleCourses.length} 個班級，共 ${registeredCount} 筆報名`}
                 {paymentCounts.rejected > 0 && (english ? ` · ${paymentCounts.rejected} returned records in your classes` : ` · 本班另有 ${paymentCounts.rejected} 筆退回紀錄`)}</p></div>
               <StudentDisplayToggle value={display} onChange={setDisplay} />
             </div>
-            <p className="mb-4 flex items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-3 text-sm text-apple-gray-600"><LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />{english ? 'Your classes include full registration details and payment status. Other classes show names only. Registrations appear before payment confirmation.' : '本班可查看完整報名資料與入帳狀態，非本班僅顯示姓名。已報名但尚未入帳的學員也會列出。'}</p>
+            <p className="mb-4 flex items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-3 text-sm text-apple-gray-600"><LockKeyhole aria-hidden="true" className="h-4 w-4 shrink-0" />{adminView
+              ? (english ? 'Super administrators can see every class, including each student’s phone, email and emergency contact.' : '超級管理員可以查看全部班級，以及每位學員的電話、信箱與緊急聯絡人。')
+              : (english ? 'This list includes only the classes assigned to you, with those students’ contact details.' : '這裡只列出指派給你的班級，以及這些學員的聯絡資料。')}</p>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row">
               <div className="relative flex-1"><Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray-400" /><input aria-label={english ? 'Search students' : '搜尋學員'} value={query} onChange={event => setQuery(event.target.value)}
                 placeholder={canFilterPayment ? (english ? 'Search name, email or goal' : '搜尋姓名、Email 或目標') : (english ? 'Search name across classes' : '跨班搜尋學員姓名')}
@@ -175,13 +176,13 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
             </div>
             <p className="mb-3 text-xs text-apple-gray-500" aria-live="polite">{english ? `${resultCount} results` : `顯示 ${resultCount} 筆報名`}</p>
             {resultCount ? <div className="space-y-8">{filteredGroups.map(course => <section key={course.id} aria-label={course.name}>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black">{course.name} <span className="ml-1 text-sm font-medium text-apple-gray-500">{course.students.length} {english ? 'results' : '位'}</span></h2><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-apple-gray-600">{course.isOwn ? (english ? 'My class · Full details' : '本班 · 可查看詳細資料') : (english ? 'Other class · Names only' : '非本班 · 僅姓名')}</span></div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black">{course.name} <span className="ml-1 text-sm font-medium text-apple-gray-500">{course.students.length} {english ? 'results' : '位'}</span></h2><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-apple-gray-600">{adminView ? (english ? 'Full contact details' : '含聯絡與緊急聯絡人') : (english ? 'My class' : '任課班級')}</span></div>
               <div className={compact ? 'grid gap-1.5' : course.isOwn ? 'grid gap-4 lg:grid-cols-2' : 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3'}>{course.students.map(student => student.visibility === 'own'
               ? <OwnStudentCard key={student.id} student={student} compact={compact} english={english} />
               : <article key={student.id} className={`rounded-lg border border-black/10 bg-white font-bold ${compact ? 'px-3 py-2.5 text-sm' : 'p-5 text-base'}`}>{student.name}</article>)}</div>
             </section>)}</div>
               : <div className="rounded-xl border border-dashed border-black/15 bg-white p-10 text-center"><UsersRound aria-hidden="true" className="mx-auto mb-3 h-7 w-7 text-apple-gray-400" /><p className="font-bold">{english ? 'No matching students' : '目前沒有符合條件的學員'}</p><p className="mt-2 text-sm text-apple-gray-500">{query || status !== 'all' ? (english ? 'Try clearing your search or changing the status filter.' : '可以清除搜尋或切換繳費狀態再查看。') : (english ? 'New registrations will appear here, even before payment confirmation.' : '學員完成報名後，就會出現在這裡，不需要先完成核帳。')}</p></div>}
-          </> : <div className="rounded-xl border border-dashed border-black/15 bg-white p-10 text-center"><p className="font-bold">{scope === 'own' ? (english ? 'No assigned classes this quarter' : '這個季度尚未安排你的任課班級') : (english ? 'No other classes this quarter' : '這個季度沒有其他班級')}</p>{scope === 'own' && <button type="button" onClick={() => changeScope('other')} className="mt-4 min-h-11 rounded-lg bg-black px-5 text-sm font-bold text-white">{english ? 'View other classes' : '查看其他班級名單'}</button>}</div>}
+          </> : <div className="rounded-xl border border-dashed border-black/15 bg-white p-10 text-center"><p className="font-bold">{adminView ? (english ? 'No classes this quarter' : '這個季度沒有班級') : (english ? 'No assigned classes this quarter' : '這個季度尚未安排你的任課班級')}</p></div>}
         </>}
       </div></section>
     </div>

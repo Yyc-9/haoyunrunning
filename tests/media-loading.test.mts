@@ -102,30 +102,15 @@ function heroHarness({ desktop = true, reduced = false, saveData = false } = {})
     '@/app/site-content-provider': { useSiteContent: () => ({ heroSlides: ['/one.jpg', '/one.jpg', '/two.jpg'], hasSyncedContent: true }) },
   }, { navigator: { connection: { saveData } }, window: { Image: FakeImage, matchMedia: () => ({ matches: desktop }) } })
   Hero({ initialImages: [] })
-  const cleanup = effects[0]()
+  const cleanup = effects[0]?.()
   return { loaded, events, cleanup }
 }
 
-test('desktop trail loads optimized thumbnails only once after mouse interaction', () => {
-  const h = heroHarness()
-  assert.equal(h.loaded.length, 0)
-  h.events.get('pointermove')!({ pointerType: 'mouse' })
-  assert.equal(h.loaded.length, 2)
-  h.loaded.forEach(url => { assert.match(url, /^\/_next\/image\?/); assert.match(url, /w=640/); assert.match(url, /q=75/) })
-  h.events.get('pointermove')!({ pointerType: 'mouse' })
-  assert.equal(h.loaded.length, 2)
-  h.cleanup()
-  assert.equal(h.events.size, 0)
-})
-
-for (const [name, options, pointerType] of [
-  ['mobile viewport', { desktop: false }, 'mouse'],
-  ['reduced motion', { reduced: true }, 'mouse'],
-  ['data saver', { saveData: true }, 'mouse'],
-  ['touch input', {}, 'touch'],
-] as const) test(`${name} does not fetch decorative trail images`, () => {
-  const h = heroHarness(options)
-  h.events.get('pointermove')!({ pointerType })
-  assert.equal(h.loaded.length, 0)
-  h.cleanup()
+test('home hero no longer installs a pointer photo trail', () => {
+  for (const options of [{}, { desktop: false }, { reduced: true }, { saveData: true }]) {
+    const h = heroHarness(options)
+    assert.equal(h.loaded.length, 0)
+    assert.equal(h.events.size, 0)
+    assert.equal(h.cleanup, undefined)
+  }
 })

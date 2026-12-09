@@ -95,6 +95,7 @@ test('server reads all pages and only fetches private fields for assigned enroll
       eq(...args: unknown[]) { call.ops.push(['eq', ...args]); return query },
       in(...args: unknown[]) { call.ops.push(['in', ...args]); return query },
       order(...args: unknown[]) { call.ops.push(['order', ...args]); return query },
+      is(...args: unknown[]) { call.ops.push(['is', ...args]); return query },
       async range(from: number, to: number) { call.ops.push(['range', from, to]); return { data: registrations.slice(from, to + 1), error: null } },
       then(resolve: (value: unknown) => unknown) {
         const ids = call.ops.find(op => op[0] === 'in' && op[1] === 'id')?.[2] as string[] | undefined
@@ -110,11 +111,20 @@ test('server reads all pages and only fetches private fields for assigned enroll
   }) as typeof import('../lib/coach-roster-server')
   const result = await getCoachRoster('coach-a')
   assert.equal(syncCount, 1)
+  assert.equal(result.access, 'coach')
+  assert.equal(result.courses.length, 1)
   assert.equal(result.courses[0].registeredCount, 1)
-  assert.equal(result.courses[1].registeredCount, 500)
+  assert.ok(!JSON.stringify(result).includes('學員 lead-1'))
   const pages = calls.filter(call => call.ops.some(op => op[0] === 'range'))
-  assert.equal(pages.length, 2)
-  for (const page of pages) { assert.ok(page.ops.some(op => op[0] === 'eq' && op[1] === 'season_id' && op[2] === 'q4')); assert.ok(!page.columns.includes('email')); assert.ok(!page.columns.includes('payload')) }
+  assert.ok(pages.length >= 2)
+  for (const page of pages) {
+    assert.ok(page.ops.some(op => op[0] === 'eq' && op[1] === 'season_id' && op[2] === 'q4'))
+    assert.ok(!page.columns.includes('email'))
+    assert.ok(!page.columns.includes('payload'))
+    const assigned = page.ops.some(op => op[0] === 'in' && op[1] === 'course_season_course_id' && JSON.stringify(op[2]) === JSON.stringify(['own']))
+    const legacy = page.ops.some(op => op[0] === 'is' && op[1] === 'course_season_course_id' && op[2] === null)
+    assert.ok(assigned || legacy)
+  }
   const privateRead = calls.find(call => call.columns.includes('payload'))!
   assert.deepEqual(JSON.parse(JSON.stringify(privateRead.ops.find(op => op[0] === 'in' && op[1] === 'id'))), ['in', 'id', ['lead-0']])
   assert.ok(calls[0].ops.some(op => op[0] === 'eq' && op[1] === 'coach_id' && op[2] === 'coach-a'))
@@ -131,6 +141,7 @@ test('archived classes recover explicit historical teaching permissions without 
       eq(...args: unknown[]) { call.ops.push(['eq', ...args]); return query },
       in(...args: unknown[]) { call.ops.push(['in', ...args]); return query },
       order() { return query },
+      is(...args: unknown[]) { call.ops.push(['is', ...args]); return query },
       async range() { return { data: registrations, error: null } },
       then(resolve: (value: unknown) => unknown) {
         const ids = call.ops.find(op => op[0] === 'in' && op[1] === 'id')?.[2] as string[] | undefined
@@ -153,13 +164,14 @@ test('archived classes recover explicit historical teaching permissions without 
   }) as typeof import('../lib/coach-roster-server')
   const result = await getCoachRoster('coach-a', 'q3')
   assert.equal(syncCount, 0, 'reading an archived roster must not synchronize or change current assignments')
-  assert.deepEqual(Array.from(result.courses, course => course.isOwn), [true, true, false])
-  for (const course of result.courses.slice(0, 2)) {
+  assert.equal(result.access, 'coach')
+  assert.equal(result.courses.map(course => String(course.id)).join(','), 'own,taught')
+  for (const course of result.courses) {
     const student = course.students[0]
     assert.equal(student.visibility, 'own')
     if (student.visibility === 'own') { assert.equal(student.email, 'shared@example.invalid'); assert.equal(student.hasFormalAccess, false) }
   }
-  assert.deepEqual(Object.keys(result.courses[2].students[0]).sort(), ['id', 'name', 'visibility'])
+  assert.ok(!JSON.stringify(result).includes('學員 other'))
   const assignments = calls.find(call => call.table === 'coach_session_assignments')!
   assert.ok(assignments.ops.some(op => op[0] === 'eq' && op[1] === 'scheduled_coach_id' && op[2] === 'coach-a'))
   assert.ok(assignments.ops.some(op => op[0] === 'eq' && op[1] === 'season_id' && op[2] === 'q3'))
@@ -168,24 +180,87 @@ test('archived classes recover explicit historical teaching permissions without 
   assert.equal(calls.some(call => call.table === 'formal_coach_students' || call.table === 'training_feedback'), false)
 })
 
+test('super admin roster returns every class with contact fields and does not query by assignment', async () => {
+  const registrations = [enrollment('own-student', 'approved', 'own'), enrollment('other-student', 'approved', 'other')]
+  const calls: { table: string; columns: string; ops: unknown[][] }[] = []
+  const supabaseAdmin = { from(table: string) {
+    const call = { table, columns: '', ops: [] as unknown[][] }; calls.push(call)
+    const query = {
+      select(columns: string) { call.columns = columns; return query },
+      eq(...args: unknown[]) { call.ops.push(['eq', ...args]); return query },
+      in(...args: unknown[]) { call.ops.push(['in', ...args]); return query },
+      is(...args: unknown[]) { call.ops.push(['is', ...args]); return query },
+      order() { return query },
+      async range() { return { data: registrations, error: null } },
+      then(resolve: (value: unknown) => unknown) {
+        const ids = call.ops.find(op => op[0] === 'in' && op[1] === 'id')?.[2] as string[] | undefined
+        return Promise.resolve({ data: registrations.filter(row => ids?.includes(row.id)), error: null }).then(resolve)
+      },
+    }
+    return query
+  } }
+  const { getCoachRoster } = load('../lib/coach-roster-server.ts', {
+    'server-only': {}, '@/lib/supabase-server': { supabaseAdmin },
+    '@/lib/course-seasons-server': { getCourseSeasons: async () => [{ id: 'q4', code: '2026-Q4', name: '第四季', status: 'enrolling', isCurrent: true, courseOfferingIds: { 'own-class': 'own', 'other-class': 'other' }, courseOverrides: {} }] },
+    '@/lib/course-seasons': { overviewSeasonId: () => 'q4' }, '@/lib/coach-session-duty': { syncCoachSessionAssignments: async () => {} },
+    '@/lib/goodluck-data': { allCourses: [] }, '@/lib/coach-roster': { buildCoachRosterCourses, rosterCourseId: (row: Record<string, unknown>) => row.course_season_course_id },
+  }) as typeof import('../lib/coach-roster-server')
+  const result = await getCoachRoster('coach-admin', '', { includeAllClasses: true })
+  assert.equal(result.access, 'admin')
+  assert.equal(result.courses.map(course => String(course.id)).join(','), 'own,other')
+  for (const course of result.courses) {
+    assert.equal(course.isOwn, true)
+    const student = course.students[0]
+    assert.equal(student.visibility, 'own')
+    if (student.visibility === 'own') {
+      assert.equal(student.email, 'shared@example.invalid')
+      assert.ok(student.fields.some(field => field.label === '電話' && field.value === '0900-secret'))
+      assert.ok(student.fields.some(field => field.label === '緊急聯絡人'))
+    }
+  }
+  assert.equal(calls.some(call => call.table === 'course_coach_memberships'), false)
+  const listPages = calls.filter(call => call.ops.some(op => op[0] === 'range'))
+  assert.ok(listPages.every(page => !page.ops.some(op => op[0] === 'in' && op[1] === 'course_season_course_id')))
+})
+
 for (const scenario of [
   { name: 'anonymous', user: null, role: 'coach', status: 401 },
   { name: 'ordinary student', user: { id: 'student' }, role: 'student', status: 403 },
+  { name: 'revoked admin profile', user: { id: 'old-admin' }, role: 'admin', status: 403 },
   { name: 'coach', user: { id: 'coach-a' }, role: 'coach', status: 200 },
 ] as const) test(`roster API ${scenario.name} authorization cannot be overridden with query parameters`, async () => {
   let calledCoach = ''
+  let includeAllClasses: boolean | undefined
   const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: { role: scenario.role }, error: null }) }
   const { GET } = load('../app/api/coach/roster/route.ts', {
     'next/server': { NextResponse: { json: (body: unknown, options: { status?: number; headers: unknown }) => ({ body, status: options.status ?? 200, headers: options.headers }) } },
     '@/lib/supabase-server': { supabaseAdmin: { from: () => query }, getAuthedUser: async () => scenario.user },
+    '@/lib/admin-auth': { getAdminProfile: async () => null },
     '@/lib/test-account': { getIsolatedTestAccount: async () => null },
     '@/lib/coach-roster-preview': { coachRosterPreview: {} },
-    '@/lib/coach-roster-server': { getCoachRoster: async (coachId: string) => { calledCoach = coachId; return { courses: [] } } },
+    '@/lib/coach-roster-server': { getCoachRoster: async (coachId: string, _seasonId: string, options: { includeAllClasses?: boolean }) => { calledCoach = coachId; includeAllClasses = options.includeAllClasses; return { courses: [] } } },
   }) as { GET: (request: unknown) => Promise<{ status: number; headers: Record<string, string> }> }
   const result = await GET({ headers: new Headers(), nextUrl: new URL('https://example.invalid/api/coach/roster?coachId=other-coach&ownCourseIds=other') })
   assert.equal(result.status, scenario.status)
   assert.equal(result.headers['Cache-Control'], 'private, no-store')
   assert.equal(calledCoach, scenario.status === 200 ? 'coach-a' : '')
+  if (scenario.status === 200) assert.equal(includeAllClasses, false)
+})
+
+test('an account that resolves as super admin sees every class even when the stored role is coach', async () => {
+  let includeAllClasses: boolean | undefined
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: { role: 'coach' }, error: null }) }
+  const { GET } = load('../app/api/coach/roster/route.ts', {
+    'next/server': { NextResponse: { json: (body: unknown, options: { status?: number; headers: unknown }) => ({ body, status: options.status ?? 200, headers: options.headers }) } },
+    '@/lib/supabase-server': { supabaseAdmin: { from: () => query }, getAuthedUser: async () => ({ id: 'coach-admin' }) },
+    '@/lib/admin-auth': { getAdminProfile: async (user: { id: string }) => (user.id === 'coach-admin' ? { id: user.id, role: 'admin', email: 'admin@example.invalid', name: '管理員' } : null) },
+    '@/lib/test-account': { getIsolatedTestAccount: async () => null },
+    '@/lib/coach-roster-preview': { coachRosterPreview: {} },
+    '@/lib/coach-roster-server': { getCoachRoster: async (_coachId: string, _seasonId: string, options: { includeAllClasses?: boolean }) => { includeAllClasses = options.includeAllClasses; return { courses: [], access: 'admin' } } },
+  }) as { GET: (request: unknown) => Promise<{ status: number }> }
+  const result = await GET({ headers: new Headers(), nextUrl: new URL('https://example.invalid/api/coach/roster') })
+  assert.equal(result.status, 200)
+  assert.equal(includeAllClasses, true)
 })
 
 test('supplement requests retain seats and attendance while explicit cancellations and duplicates do not count', () => {
