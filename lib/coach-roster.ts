@@ -22,7 +22,10 @@ export type CoachRosterCourse = CoachRosterCourseInput & {
   paymentCounts?: { approved: number; pending_review: number; pending_transfer: number; rejected: number }
 }
 export type CoachRosterPayload = {
-  seasons: CoachRosterSeason[]; selectedSeasonId: string; courses: CoachRosterCourse[]; isolatedTest?: boolean
+  seasons: CoachRosterSeason[]; selectedSeasonId: string; courses: CoachRosterCourse[]
+  /** Super admin sees every class. A coach response contains only assigned classes. */
+  access?: 'admin' | 'coach'
+  isolatedTest?: boolean
 }
 export type RosterProfile = { email: string; pb: string | null; recentFeedback: RosterFeedback[] }
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : ''

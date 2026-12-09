@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getAdminProfile } from '@/lib/admin-auth'
 import { sendEnrollmentApprovedEmail } from '@/lib/email'
 import { getCoachVisibleEnrollments } from '@/lib/coach-enrollments-server'
+import { loadEmergencyDirectory } from '@/lib/coach-emergency-directory'
 import { coachEmergencyContact } from '@/lib/coach-emergency-contacts'
 import { coachRegistrationFields } from '@/lib/coach-registration'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
@@ -79,21 +81,21 @@ async function getAuthorizedProfile(request: NextRequest) {
     return { profile: { id: user.id, role: 'coach' }, testAccount }
   }
 
-  const { data: profile, error } = await supabaseAdmin
-    .from('profiles')
-    .select('id, role')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile, error }, adminProfile] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id, role').eq('id', user.id).single(),
+    getAdminProfile(user),
+  ])
 
   if (error) {
     return { error: NextResponse.json({ error: error.message }, { status: 500 }) }
   }
 
-  if (!['coach', 'admin'].includes(profile.role)) {
+  const isAdmin = Boolean(adminProfile)
+  if (!isAdmin && profile.role !== 'coach') {
     return { error: NextResponse.json({ error: '目前帳號尚未取得教練或管理員權限。' }, { status: 403 }) }
   }
 
-  return { profile }
+  return { profile: { id: profile.id, role: isAdmin ? 'admin' as const : 'coach' as const } }
 }
 
 export async function GET(request: NextRequest) {
@@ -116,8 +118,14 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const source = cleanText(searchParams.get('source'))
   const status = cleanText(searchParams.get('status'))
-  if (auth.profile.role === 'coach') {
+  if (contactsOnly || auth.profile.role === 'coach') {
     try {
+      if (contactsOnly) {
+        const leads = await loadEmergencyDirectory({
+          isAdmin: auth.profile.role === 'admin', coachId: auth.profile.id, source, status,
+        })
+        return NextResponse.json({ leads }, { headers: { 'Cache-Control': 'no-store' } })
+      }
       const rows = await getCoachVisibleEnrollments(auth.profile.id)
       const visible = rows.filter(row => (!source || source === row.source) && (!status || status === row.status))
       return NextResponse.json({ leads: visible.map(projectLead) }, { headers: { 'Cache-Control': 'no-store' } })

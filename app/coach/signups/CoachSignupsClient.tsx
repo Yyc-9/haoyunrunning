@@ -5,6 +5,12 @@ import { Download, Inbox, RefreshCw, Search } from 'lucide-react'
 import { useLanguage } from '@/app/language-context'
 import CoachSubNav from '@/components/CoachSubNav'
 import { coachEmergencyContact, emergencyContactColumns, emergencyContactTable, type CoachEmergencyContact } from '@/lib/coach-emergency-contacts'
+
+function recordLabel(state: string, english: boolean) {
+  if (state === 'cancelled') return english ? 'Cancelled' : '已取消'
+  if (state === 'duplicate') return english ? 'Duplicate registration' : '重複報名'
+  return ''
+}
 import { rosterCsv } from '@/lib/enrollment-export'
 import { supabase } from '@/lib/supabase'
 
@@ -39,8 +45,8 @@ export default function CoachSignupsClient({ previewContacts }: { previewContact
   useEffect(() => { if (!previewContacts) void load() }, [load, previewContacts])
   const filtered = useMemo(() => {
     const term = query.trim().toLocaleLowerCase()
-    return contacts.filter(contact => emergencyContactColumns.some(([key]) => contact[key].toLocaleLowerCase().includes(term)))
-  }, [contacts, query])
+    return contacts.filter(contact => emergencyContactColumns.some(([key]) => contact[key].toLocaleLowerCase().includes(term)) || recordLabel(contact.record_state, en).toLocaleLowerCase().includes(term))
+  }, [contacts, en, query])
 
   function download() {
     const table = emergencyContactTable(filtered, en)
@@ -53,12 +59,13 @@ export default function CoachSignupsClient({ previewContacts }: { previewContact
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-7xl bg-apple-gray-50 px-4 pb-8 pt-24 sm:px-6 sm:py-10">
+    <div className="min-h-screen bg-apple-gray-50 pt-24">
+      <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:pb-10 lg:px-8">
       <CoachSubNav />
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-apple-gray-900 sm:text-3xl">{en ? 'Emergency contacts' : '緊急聯絡人'}</h1>
-          <p className="mt-2 text-base text-apple-gray-600">{en ? 'Call from the buttons on a phone. The wider layout keeps the same contacts in a table.' : '窄螢幕直接撥打。寬螢幕改成表格，同一份聯絡資料不需要左右滑動。'}</p>
+          <p className="mt-2 max-w-3xl text-base text-apple-gray-600">{en ? 'Call from the buttons on a phone. The wider layout keeps the same contacts in a table. A person in more than one class or season stays as separate rows, labeled with the class and season.' : '窄螢幕直接撥打。寬螢幕改成表格。同一人若報名不同班級或不同季度，會各列一筆，並標出班級、季度與報名日期。'}</p>
         </div>
         <button onClick={download} disabled={loading || failed || !filtered.length} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-bold text-white disabled:opacity-40">
           <Download className="h-4 w-4" />{en ? 'Export CSV' : '匯出 CSV'}
@@ -68,7 +75,7 @@ export default function CoachSignupsClient({ previewContacts }: { previewContact
         <label className="relative flex-1">
           <span className="sr-only">{en ? 'Search contacts' : '搜尋聯絡人'}</span>
           <Search className="absolute left-3 top-3.5 h-5 w-5 text-apple-gray-500" />
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder={en ? 'Search name, phone, email or LINE ID' : '搜尋姓名、電話、信箱或 LINE ID'} className="min-h-12 w-full rounded-lg border border-apple-gray-200 bg-white py-3 pl-10 pr-3 text-base" />
+          <input value={query} onChange={event => setQuery(event.target.value)} placeholder={en ? 'Search name, class, season, phone, email or LINE ID' : '搜尋姓名、班級、季度、電話、信箱或 LINE ID'} className="min-h-12 w-full rounded-lg border border-apple-gray-200 bg-white py-3 pl-10 pr-3 text-base" />
         </label>
         <button onClick={() => void load()} disabled={loading} aria-label={en ? 'Refresh contacts' : '重新整理聯絡人'} className="flex min-h-12 min-w-12 items-center justify-center rounded-lg border border-apple-gray-200 bg-white disabled:opacity-40"><RefreshCw className="h-5 w-5" /></button>
       </div>
@@ -78,7 +85,9 @@ export default function CoachSignupsClient({ previewContacts }: { previewContact
         : <>
           <div className="space-y-3 md:hidden">{filtered.map(contact => (
             <article key={contact.id} className="rounded-2xl border border-apple-gray-200 bg-white p-4">
-              <h2 className="text-lg font-black" translate="no">{contact.name || (en ? 'Unnamed student' : '未填姓名')}</h2>
+              <h2 className="text-lg font-black" translate="no">{contact.name || (en ? 'Unnamed student' : '未填姓名')}{recordLabel(contact.record_state, en) ? <span className="ml-2 align-middle text-xs font-bold text-apple-gray-500">{recordLabel(contact.record_state, en)}</span> : null}</h2>
+              <p className="mt-1 text-sm font-bold text-apple-gray-700" translate="no">{[contact.season_name, contact.course_name].filter(Boolean).join(' · ') || (en ? 'Class not recorded' : '未標示班級')}</p>
+              {contact.registered_on && <p className="mt-1 text-xs text-apple-gray-500">{en ? 'Registered' : '報名日期'} {contact.registered_on}</p>}
               <p className="mt-1 text-sm text-apple-gray-500" translate="no">{contact.emergency_contact_name || (en ? 'No emergency contact name' : '未填緊急聯絡人')}</p>
               <div className="mt-4 grid grid-cols-1 gap-2">
                 {contact.phone ? <a href={`tel:${contact.phone}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-black px-4 text-sm font-black text-white">{en ? 'Call student' : '撥給學員'} · {contact.phone}</a> : <p className="rounded-xl bg-apple-gray-50 px-4 py-3 text-sm">{en ? 'No student phone' : '未填學員電話'}</p>}
@@ -94,13 +103,16 @@ export default function CoachSignupsClient({ previewContacts }: { previewContact
               <tbody>
                 {filtered.map(contact => (
                   <tr key={contact.id} className="border-t border-black/5">
-                    {emergencyContactColumns.map(([key]) => <td key={key} className="px-4 py-3 align-top" translate="no">{contact[key] || (en ? 'Not provided' : '未填寫')}</td>)}
+                    {emergencyContactColumns.map(([key]) => <td key={key} className="px-4 py-3 align-top" translate="no">{key === 'name'
+                      ? <>{contact.name || (en ? 'Unnamed student' : '未填姓名')}{recordLabel(contact.record_state, en) ? <span className="mt-1 block text-xs font-bold text-apple-gray-500">{recordLabel(contact.record_state, en)}</span> : null}</>
+                      : (contact[key] || (en ? 'Not provided' : '未填寫'))}</td>)}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </>}
+      </section>
     </div>
   )
 }

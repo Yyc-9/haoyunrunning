@@ -65,6 +65,8 @@ try {
         if (failNext) { failNext = false; return reply({ error: '讀取班級名單失敗，請稍後重試。' }, 503) }
         if (delayNext) { delayNext = false; await new Promise(resolve => setTimeout(resolve, 1200)) }
         const data = JSON.parse(JSON.stringify(url.searchParams.get('seasonId') === oldId ? q3 : q4))
+        data.access = 'coach'
+        data.courses.push({ id: 'hidden-class', slug: 'hidden', name: '26Q4 其他班', isOwn: false, registeredCount: 1, students: [{ id: 'hidden-student', name: '不該出現的學員', visibility: 'name_only' }] })
         if (newRegistration) {
           const course = data.courses[0]
           course.students.push({ ...course.students.find(student => student.status === 'pending_review'), id: 'new-registration', name: '新報名學員' })
@@ -86,15 +88,18 @@ try {
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(`${base}/coach/students`)
     await page.getByRole('heading', { name: '林小晴', exact: true }).waitFor()
-    assert.equal(await page.locator('article').count(), 6, 'initial view includes every class, not only the first assigned class')
-    await page.getByText('李承恩', { exact: true }).waitFor()
+    assert.equal(await page.locator('article').count(), 4, 'initial view includes both assigned classes and hides other classes')
+    assert.equal(await page.getByText('不該出現的學員', { exact: true }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: '其他班級', exact: true }).count(), 0)
+    assert.equal(await page.getByRole('button', { name: '全部班級', exact: true }).count(), 0)
     await page.getByRole('heading', { name: '王品涵', exact: true }).waitFor()
-    assert.equal(await page.getByRole('region', { name: '26Q4 週四竹南初階班', exact: true }).locator('details, a, input').count(), 0)
-    await page.getByLabel('搜尋學員').fill('李承恩')
-    assert.equal(await page.locator('article').count(), 1, 'default search spans all classes')
+    assert.equal(await page.getByRole('region', { name: '26Q4 其他班', exact: true }).count(), 0)
+    await page.getByLabel('搜尋學員').fill('王品涵')
+    assert.equal(await page.locator('article').count(), 1, 'search stays inside assigned classes')
+    await page.getByLabel('搜尋學員').fill('不該出現的學員')
+    assert.equal(await page.locator('article').count(), 0)
     await page.getByLabel('搜尋學員').fill('')
     await page.screenshot({ path: `output/playwright/coach-roster-all-${width}.png`, fullPage: true, animations: 'disabled' })
-    await page.getByRole('button', { name: '我的班級', exact: true }).click()
     assert.equal(await page.locator('article').count(), 4, 'my classes includes both assigned classes')
     if (width < 640) await page.getByLabel('班級', { exact: true }).selectOption('demo-class-a')
     else await page.getByRole('button', { name: /26Q4 週二台北 PB 班/ }).click()
@@ -117,15 +122,9 @@ try {
     await page.screenshot({ path: `output/playwright/coach-roster-own-${width}.png`, fullPage: true, animations: 'disabled' })
     await toggles.nth(1).click()
     assert.ok((await page.locator('article').first().boundingBox()).height > compactHeight, 'density changes card height')
-    await page.getByRole('button', { name: '其他班級', exact: true }).click()
-    assert.equal(await page.getByRole('button', { name: '其他班級', exact: true }).getAttribute('aria-pressed'), 'true')
-    await page.getByText('許子晴', { exact: true }).waitFor()
-    assert.equal(await page.locator('article').count(), 2)
-    assert.equal(await page.getByLabel('繳費狀態').count(), 0)
-    assert.equal(await page.getByText('查看完整報名資料', { exact: true }).count(), 0)
-    assert.ok(!(await page.locator('body').innerText()).includes('@example.com'))
+    assert.equal(await page.getByText('許子晴', { exact: true }).count(), 0)
+    assert.equal(await page.getByText('不該出現的學員', { exact: true }).count(), 0)
     await page.screenshot({ path: `output/playwright/coach-roster-other-${width}.png`, fullPage: true, animations: 'disabled' })
-    await page.getByRole('button', { name: '我的班級', exact: true }).click()
     await page.getByLabel('季度', { exact: true }).selectOption(oldId)
     await page.getByText('這個季度已結束，名單僅供查閱。', { exact: true }).waitFor()
     assert.equal(await page.getByText('最近回饋', { exact: true }).count(), 0)
@@ -146,12 +145,14 @@ try {
     newRegistration = true
     await page.getByRole('button', { name: '更新名單', exact: true }).click()
     await page.getByRole('heading', { name: '新報名學員', exact: true }).waitFor()
-    assert.equal(await page.locator('article').count(), 7, 'refresh includes registrations added since the page opened')
+    assert.equal(await page.locator('article').count(), 5, 'refresh includes registrations added since the page opened')
     newRegistration = false
     noAssignments = true
     await page.goto(`${base}/coach/students`)
-    await page.getByText('林小晴', { exact: true }).waitFor()
-    assert.equal(await page.locator('article').count(), 6, 'unassigned coaches see all names immediately instead of an empty default view')
+    await page.getByText('這個季度尚未安排你的任課班級', { exact: true }).waitFor()
+    assert.equal(await page.locator('article').count(), 0, 'a coach with no assignment does not receive other class names')
+    assert.equal(await page.getByText('林小晴', { exact: true }).count(), 0)
+    assert.equal(await page.getByText('不該出現的學員', { exact: true }).count(), 0)
     assert.equal(await page.getByLabel('繳費狀態').count(), 0)
     assert.equal(await page.getByText('查看完整報名資料', { exact: true }).count(), 0)
     assert.ok(!(await page.locator('body').innerText()).includes('@example.com'))
@@ -164,14 +165,13 @@ try {
     q4.courses[0].paymentCounts.rejected++
     await page.goto(`${base}/coach/students`)
     await page.getByRole('heading', { name: '測試退回紀錄', exact: true }).waitFor()
-    await page.getByRole('button', { name: '我的班級', exact: true }).click()
     await page.getByLabel('繳費狀態').selectOption('rejected')
     assert.equal(await page.locator('article').count(), 1, 'supplementary registration is active and independently filterable')
     await page.getByText('有效報名即可簽到與點名，不必等待核帳；訓練課表與回饋仍於確認入帳後開放。', { exact: true }).waitFor()
     delete returned.registrationStatus
     q4.courses[0].registeredCount--
     q4.courses[0].paymentCounts.rejected--
-    console.log(`PASS ${width}px: roster, supplementary registration, payment filters, density, names-only access, archived quarter, navigation and retry`)
+    console.log(`PASS ${width}px: assigned classes only, supplementary registration, payment filters, density, archived quarter, navigation and retry`)
     await context.close()
   }
 } finally { await browser.close() }
