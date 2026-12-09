@@ -37,6 +37,7 @@ function harness({ makeup = false, originalMakeup = false } = {}) {
       if (name === '@/lib/coach-leave-options') return {}
       if (name === '@/lib/test-account') return { getIsolatedTestAccount: async () => null }
       if (name === '@/lib/season-write-guard') return { archivedSeasonResponse: async () => null }
+      if (name === '@/lib/coach-workspace-focus') return { pickAttendanceFocus: () => ({ courseId: 'home', sessionDate: '2026-10-15', seasonId: 'season' }) }
       throw Error(name)
     },
   })

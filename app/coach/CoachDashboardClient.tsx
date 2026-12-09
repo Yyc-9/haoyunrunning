@@ -7,7 +7,7 @@ import { useAuth } from '@/app/providers'
 import { useLanguage } from '@/app/language-context'
 import CoachSubNav from '@/components/CoachSubNav'
 import { coachRosterSummary, type CoachRosterPayload } from '@/lib/coach-roster'
-import CoachDutyPanel from '@/app/coach/attendance/CoachDutyPanel'
+import CoachDutyPanel, { type CoachDutyPreview } from '@/app/coach/attendance/CoachDutyPanel'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
 import type { CoachPublicProfile } from '@/lib/coach-profiles'
@@ -56,17 +56,19 @@ function formatDate(value: string, language: string) {
   return new Intl.DateTimeFormat(language, { month: 'numeric', day: 'numeric' }).format(new Date(value))
 }
 
-export default function CoachDashboardClient() {
+export default function CoachDashboardClient({ preview }: {
+  preview?: { roster: CoachRosterPayload; signups?: GroupSignup[]; coachName: string; duty: CoachDutyPreview }
+} = {}) {
   const { language } = useLanguage()
   const { user, isLoading: isAuthLoading } = useAuth()
-  const [roster, setRoster] = useState<CoachRosterPayload | null>(null)
+  const [roster, setRoster] = useState<CoachRosterPayload | null>(preview?.roster ?? null)
   const [seasonId, setSeasonId] = useState('')
-  const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(true)
+  const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(!preview)
   const latestRequest = useRef(0)
-  const [groupSignups, setGroupSignups] = useState<GroupSignup[]>([])
+  const [groupSignups, setGroupSignups] = useState<GroupSignup[]>(preview?.signups ?? [])
   const [coachProfile, setCoachProfile] = useState<CoachPublicProfile | null>(null)
   const [error, setError] = useState('')
-  const hasCoachAccess = user?.role === 'coach' || user?.role === 'admin'
+  const hasCoachAccess = Boolean(preview) || user?.role === 'coach' || user?.role === 'admin'
 
   const loadWorkspace = useCallback(async () => {
     const requestId = ++latestRequest.current
@@ -87,19 +89,20 @@ export default function CoachDashboardClient() {
   }, [seasonId])
 
   useEffect(() => {
-    if (isAuthLoading) return
+    if (preview || isAuthLoading) return
     if (!hasCoachAccess) return
     loadWorkspace()
-  }, [hasCoachAccess, isAuthLoading, loadWorkspace])
+  }, [hasCoachAccess, isAuthLoading, loadWorkspace, preview])
 
   const summary = coachRosterSummary(roster?.courses ?? [])
   const ownCourses = roster?.courses.filter(course => course.isOwn) ?? []
   const statusLabels = paymentOrderStatusLabels['zh-TW']
   const hour = new Date().getHours()
   const greeting = hour < 11 ? '早安' : hour < 18 ? '午安' : '晚安'
-  const coachName = coachProfile?.displayName || '教練'
+  const coachName = preview?.coachName || coachProfile?.displayName || '教練'
+  const selectedSeason = roster?.seasons.find((season) => season.id === (seasonId || roster.selectedSeasonId))
 
-  if (isAuthLoading) {
+  if (!preview && isAuthLoading) {
     return <div className="flex min-h-screen items-center justify-center bg-apple-gray-50 pt-24"><RefreshCw className="h-7 w-7 animate-spin text-apple-gray-400" /></div>
   }
 
@@ -134,21 +137,25 @@ export default function CoachDashboardClient() {
             <div className="min-w-0">
               <p className="text-xs font-bold text-apple-blue sm:text-sm">教練工作台</p>
               <h1 className="mt-1 truncate text-2xl font-black text-black sm:text-4xl">{greeting}{language === 'en' ? ', ' : '，'}{coachName}</h1>
-              <p className="mt-2 hidden text-sm leading-6 text-apple-gray-600 sm:block">{language === 'en'
-                ? `${summary.classCount} assigned classes · ${summary.registeredCount} registrations this quarter.`
-                : `本季負責 ${summary.classCount} 個班級，共 ${summary.registeredCount} 人次報名。`}</p>
+              <p className="mt-2 text-sm leading-6 text-apple-gray-600">{summary.classCount
+                ? (language === 'en'
+                  ? `You teach ${summary.classCount} ${summary.classCount === 1 ? 'class' : 'classes'} in ${selectedSeason?.name ?? 'this season'} · ${summary.registeredCount} registrations.`
+                  : `你在${selectedSeason?.name ?? '這一季'}負責 ${summary.classCount} 個班，共 ${summary.registeredCount} 人次報名。`)
+                : (language === 'en'
+                  ? `${selectedSeason?.name ?? 'This season'} has no class assigned to you. Today’s list only counts classes you teach.`
+                  : `${selectedSeason?.name ?? '這一季'}還沒有把班級指派給你。今天的清單只計算你自己要上的課。`)}</p>
             </div>
             <label className="flex items-center gap-3 text-sm font-bold">{language === 'en' ? 'Quarter' : '季度'}
               <select aria-label={language === 'en' ? 'Quarter' : '季度'} value={seasonId || roster?.selectedSeasonId || ''} disabled={isWorkspaceLoading || !roster?.seasons.length} onChange={event => setSeasonId(event.target.value)} className="coach-filter-select min-h-11 rounded-lg border border-black/15 bg-white px-3 pr-8 focus:outline-none focus:ring-2 focus:ring-apple-blue">
                 {!roster?.seasons.length && <option value="">{language === 'en' ? 'Loading…' : '讀取中…'}</option>}
-                {roster?.seasons.map(season => <option key={season.id} value={season.id}>{season.name}{season.status === 'archived' ? (language === 'en' ? ' · Archived' : ' · 已封存') : ''}</option>)}
+                {roster?.seasons.map(season => <option key={season.id} value={season.id}>{season.name}{season.isCurrent ? (language === 'en' ? ' · Current enrollment' : ' · 目前招生') : season.status === 'archived' ? (language === 'en' ? ' · Archived' : ' · 已封存') : ''}</option>)}
               </select>
             </label>
           </header>
 
           {error ? <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">{error}</p> : null}
 
-          <CoachDutyPanel />
+          <CoachDutyPanel preview={preview?.duty} />
 
           <div className="my-5 grid grid-cols-2 gap-3 sm:my-8 sm:grid-cols-4 sm:gap-4">
             {[
@@ -181,14 +188,14 @@ export default function CoachDashboardClient() {
                     <span className="mt-2 block text-xs leading-5 text-apple-gray-500">{language === 'en' ? 'Confirmed' : '已入帳'} {course.paymentCounts?.approved ?? 0} · {language === 'en' ? 'Review' : '待核對'} {course.paymentCounts?.pending_review ?? 0} · {language === 'en' ? 'Transfer' : '待匯款'} {course.paymentCounts?.pending_transfer ?? 0}</span>
                   </Link>)}
                 </div>
-              ) : <p className="mt-4 rounded-md border border-dashed border-black/15 p-5 text-sm leading-6 text-apple-gray-600">{language === 'en' ? 'No assigned classes this quarter. Other class rosters are available in Student roster.' : '這個季度尚未安排你的任課班級，可到學員列表查看其他班級名單。'}</p>}
+              ) : <p className="mt-4 rounded-md border border-dashed border-black/15 p-5 text-sm leading-6 text-apple-gray-600">{language === 'en' ? 'No class is assigned to you this season. Open the student list to see other class names, or take attendance for the current enrollment season.' : '這個招生季度尚未安排你的任課班級。學員列表可以查看其他班的姓名；點名會開在目前招生季度。'}</p>}
             </section>
           </div>
 
           <div>
             <section className="rounded-lg border border-black/10 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <div><p className="text-xs font-bold text-apple-blue">GROUP TRAINING</p><h2 className="mt-1 text-xl font-black text-black sm:text-2xl">團練報名</h2></div>
+                <div><p className="text-xs font-bold text-apple-blue">GROUP TRAINING</p><h2 className="mt-1 text-xl font-black text-black sm:text-2xl">團練詢問</h2></div>
                 <Link href="/coach/signups" className="inline-flex items-center gap-1 text-sm font-bold">查看名單<ArrowRight className="h-4 w-4" /></Link>
               </div>
               <div className="mt-4 space-y-2">

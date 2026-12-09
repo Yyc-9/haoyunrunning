@@ -9,7 +9,7 @@ export default function CoachLayout({ children }: { children: React.ReactNode })
   const { user, isLoading } = useAuth()
   const pathname = usePathname()
   if (isLoading) return <div className="flex min-h-screen items-center justify-center gap-3 pt-24"><Loader2 aria-hidden="true" className="h-5 w-5 animate-spin" /><p role="status">正在確認教練身分</p></div>
-  if (user?.role === 'coach' || user?.role === 'admin') return children
+  if (user?.role === 'coach' || user?.role === 'admin') return <div className="pb-24 md:pb-0">{children}</div>
   return (
     <div className="min-h-screen bg-apple-gray-50 px-5 pb-16 pt-32">
       <section className="mx-auto max-w-xl rounded-2xl border border-black/10 bg-white p-7 text-center sm:p-10">

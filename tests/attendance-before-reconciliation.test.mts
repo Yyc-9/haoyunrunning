@@ -66,6 +66,7 @@ function harness(role='coach',actorId='coach', historicalStatus: string | null=n
     '@/lib/coach-leave-options':{getCoachLeaveOptions:async()=>[]},
     '@/lib/test-account':{getIsolatedTestAccount:async()=>null},
     '@/lib/season-write-guard':{archivedSeasonResponse:async()=>null},
+    '@/lib/coach-workspace-focus':{pickAttendanceFocus:()=>({courseId:'home-id',sessionDate:'2026-10-01',seasonId:'quarter'})},
   }) as Route
   const req=(body:unknown={})=>({headers:new Headers(),nextUrl:new URL('https://example.invalid/api/coach/attendance'),json:async()=>body})
   return {route,writes,req,rpcCalls}

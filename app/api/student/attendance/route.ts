@@ -6,6 +6,7 @@ import {
   validateMakeupTarget,
 } from '@/lib/course-attendance'
 import { getCourseSeasons } from '@/lib/course-seasons-server'
+import { preferredStudentSeasonId } from '@/lib/coach-workspace-focus'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
@@ -42,10 +43,9 @@ async function loadStudentContext(request: NextRequest) {
   const { data: enrolledSeasons, error: enrollmentSeasonError } = await supabaseAdmin.from('signup_leads').select('season_id')
     .eq('source', 'course_payment').eq('email', user.email.trim().toLowerCase()).eq('registration_status', 'active')
   if (enrollmentSeasonError) return { response: NextResponse.json({ error: enrollmentSeasonError.message }, { status: 500, headers: noStoreHeaders }) }
-  const owns = (id: string) => enrolledSeasons?.some((lead) => lead.season_id === id)
-  const season = requestedSeasonId ? seasons.find((item) => item.id === requestedSeasonId)
-    : seasons.find((item) => item.status === 'active' && owns(item.id))
-      ?? seasons.find((item) => owns(item.id)) ?? seasons.find((item) => item.isCurrent) ?? seasons[0]
+  const owns = (id: string) => Boolean(enrolledSeasons?.some((lead) => lead.season_id === id))
+  const preferredId = preferredStudentSeasonId(seasons, owns)
+  const season = requestedSeasonId ? seasons.find((item) => item.id === requestedSeasonId) : seasons.find((item) => item.id === preferredId)
 
   if (!season) {
     return { response: NextResponse.json({ error: '目前沒有可使用的季度課程。' }, { status: 404, headers: noStoreHeaders }) }
@@ -192,6 +192,7 @@ export async function GET(request: NextRequest) {
     scheduledMakeupCounts.set(row.target_course_season_course_id, current)
   }
   const courseNames = new Map(context.courses.map((course) => [course.courseSeasonCourseId, course.courseName]))
+  const listedCourses = context.enrollments.length ? context.courses : []
 
   return NextResponse.json({
     seasons: 'seasons' in context ? (context.seasons ?? []).map((item) => ({ id: item.id, name: item.name })) : [],
@@ -201,7 +202,7 @@ export async function GET(request: NextRequest) {
       code: context.season.code,
       endsOn: context.season.endsOn,
     },
-    courses: context.courses.map((course) => ({
+    courses: listedCourses.map((course) => ({
       ...course,
       startTime: timeResult.data?.find((row) => row.id === course.courseSeasonCourseId)?.start_time ?? '',
       approvedCount: registeredCounts.get(course.courseSeasonCourseId) ?? 0, // Backward-compatible capacity field.

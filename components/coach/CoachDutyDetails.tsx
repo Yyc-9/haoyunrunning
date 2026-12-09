@@ -16,6 +16,7 @@ import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
 
 export type DutyItem = {
   courseSeasonCourseId?: string
+  seasonStatus?: string
   id: string
   courseName: string
   location: string
