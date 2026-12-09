@@ -637,7 +637,7 @@ export default function Navigation() {
         onClose={() => setIsAuthModalOpen(false)}
         mode={authMode}
       />
-      <MobileBottomNav hidden={isMobileFocused} />
+      <MobileBottomNav hidden={isMobileFocused || pathname.startsWith('/coach') || pathname.startsWith('/preview/coach')} />
     </>
   )
 }

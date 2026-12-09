@@ -25,6 +25,7 @@ export {
 type DutyCourse = {
   seasonId: string
   seasonName: string
+  seasonStatus: string
   courseSeasonCourseId: string
   courseSlug: string
   courseName: string
@@ -76,6 +77,7 @@ export type CoachDutyItem = {
   id: string
   seasonId: string
   seasonName: string
+  seasonStatus?: string
   courseSeasonCourseId: string
   courseSlug: string
   courseName: string
@@ -127,6 +129,7 @@ async function loadDutyCourses(options: { includeHistorical?: boolean } = {}): P
         return [{
           seasonId: season.id,
           seasonName: season.name,
+          seasonStatus: season.status,
           courseSeasonCourseId: id,
           courseSlug: course.slug,
           courseName: course.name,
@@ -252,6 +255,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
         id: row.id,
         seasonId: row.season_id,
         seasonName: course.seasonName,
+        seasonStatus: course.seasonStatus,
         courseSeasonCourseId: row.course_season_course_id,
         courseSlug: row.course_slug,
         courseName: course.courseName,

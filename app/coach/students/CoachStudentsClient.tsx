@@ -117,20 +117,20 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
         <header className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div><p className="mb-2 text-xs font-bold text-apple-blue">{english ? 'CLASS ROSTERS' : '班級報名名單'}</p>
             <h1 className="text-3xl font-black sm:text-4xl">{english ? 'Student roster' : '學員列表'}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-apple-gray-600">{english ? 'All class registrations appear here, including those awaiting transfer or payment review.' : '按季度、班級查看所有報名學員，包含待匯款與尚未核帳的報名。'}</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-apple-gray-600">{english ? 'Opens on the current enrollment season. Draft quarters are not listed. Archived quarters stay available for lookup.' : '預設打開目前招生季度。草稿季度不會出現；已封存季度仍可事後查閱。'}</p>
           </div>
           <label className="flex shrink-0 items-center gap-3 text-sm font-bold">{english ? 'Quarter' : '季度'}
             <select aria-label={english ? 'Quarter' : '季度'} disabled={isLoading || !roster?.seasons.length} value={requestedSeasonId || roster?.selectedSeasonId || ''}
               onChange={event => { setRequestedSeasonId(event.target.value); setCourseId(''); setStatus('all'); setQuery('') }}
               className="coach-filter-select min-h-11 max-w-full rounded-lg border border-black/15 bg-white px-3 pr-8 text-sm font-semibold focus:border-apple-blue focus:outline-none focus:ring-2 focus:ring-apple-blue/20">
               {!roster?.seasons.length && <option value="">{english ? 'Loading…' : '讀取中…'}</option>}
-              {roster?.seasons.map(item => <option key={item.id} value={item.id}>{item.name}{item.status === 'archived' ? (english ? ' · Archived' : ' · 已封存') : ''}</option>)}
+              {roster?.seasons.map(item => <option key={item.id} value={item.id}>{item.name}{item.isCurrent ? (english ? ' · Current enrollment' : ' · 目前招生') : item.status === 'archived' ? (english ? ' · Archived' : ' · 已封存') : ''}</option>)}
             </select>
           </label>
         </header>
-        <div role="group" aria-label={english ? 'Class scope' : '班級範圍'} className="mb-5 inline-flex gap-1 rounded-lg border border-black/10 bg-white p-1">
+        <div role="group" aria-label={english ? 'Class scope' : '班級範圍'} className="mb-5 grid grid-cols-3 gap-1 rounded-lg border border-black/10 bg-white p-1 md:inline-flex">
           {(['all', 'own', 'other'] as const).map(value => <button key={value} type="button" aria-pressed={scope === value} disabled={isLoading} onClick={() => changeScope(value)}
-            className={`min-h-10 rounded-md px-4 text-sm font-bold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue ${scope === value ? 'bg-black text-white' : 'text-apple-gray-600 hover:bg-apple-gray-100'}`}>
+            className={`min-h-12 rounded-md px-2 text-sm font-bold motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apple-blue md:px-4 ${scope === value ? 'bg-black text-white' : 'text-apple-gray-600 hover:bg-apple-gray-100'}`}>
             {value === 'all' ? (english ? 'All classes' : '全部班級') : value === 'own' ? (english ? 'My classes' : '我的班級') : (english ? 'Other classes' : '其他班級')}
           </button>)}
         </div>

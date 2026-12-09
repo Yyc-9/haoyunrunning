@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useLanguage } from '@/app/language-context'
 import {
   BellRing,
@@ -27,6 +28,7 @@ import {
   selectCoachDutyCalendarDate,
 } from '@/lib/coach-duty-calendar'
 import { groupCoachDutySessions } from '@/lib/coach-duty-sessions'
+import { isAssignedDuty, isWorkbenchSeasonStatus } from '@/lib/coach-workspace-focus'
 import { supabase } from '@/lib/supabase'
 
 const weekdays = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
@@ -69,23 +71,32 @@ async function accessToken() {
 
 type DutyPayload = {
   items?: DutyItem[]
+  viewerId?: string
   coaches?: CoachOption[]
   serverTime?: string
   error?: string
 }
 
-export default function CoachDutyPanel() {
+export type CoachDutyPreview = {
+  items: DutyItem[]
+  viewerId: string
+  serverTime: string
+}
+
+export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview } = {}) {
   const { language } = useLanguage()
-  const [items, setItems] = useState<DutyItem[]>([])
+  const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
+  const [viewerId, setViewerId] = useState(preview?.viewerId ?? '')
   const [coaches, setCoaches] = useState<CoachOption[]>([])
-  const [serverTime, setServerTime] = useState('')
-  const [viewYear, setViewYear] = useState(0)
-  const [viewMonth, setViewMonth] = useState(0)
+  const [serverTime, setServerTime] = useState(preview?.serverTime ?? '')
+  const previewToday = preview?.serverTime ? taipeiDateKey(preview.serverTime) : ''
+  const [viewYear, setViewYear] = useState(previewToday ? Number(previewToday.slice(0, 4)) : 0)
+  const [viewMonth, setViewMonth] = useState(previewToday ? Number(previewToday.slice(5, 7)) : 0)
   const [viewMode, setViewMode] = useState<'agenda' | 'calendar'>('agenda')
   const [selectedDate, setSelectedDate] = useState('')
   const [selectedId, setSelectedId] = useState('')
   const [detailTask, setDetailTask] = useState<DutyTask>('check_in')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!preview)
   const [savingKey, setSavingKey] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -123,6 +134,7 @@ export default function CoachDutyPanel() {
       const nextItems = payload.items ?? []
       const nextServerTime = payload.serverTime || ''
       setItems(nextItems)
+      setViewerId(payload.viewerId || '')
       setCoaches(payload.coaches ?? [])
       setServerTime(nextServerTime)
       if (nextServerTime) {
@@ -143,10 +155,12 @@ export default function CoachDutyPanel() {
   }, [])
 
   useEffect(() => {
+    if (preview) return
     void load()
-  }, [load])
+  }, [load, preview])
 
   useEffect(() => {
+    if (preview) return
     const refresh = () => {
       if (document.visibilityState === 'visible') void load(true)
     }
@@ -158,24 +172,29 @@ export default function CoachDutyPanel() {
       document.removeEventListener('visibilitychange', refresh)
       window.clearInterval(timer)
     }
-  }, [load])
+  }, [load, preview])
 
+  const assignedItems = useMemo(() => items.filter((item) => isAssignedDuty(item, viewerId) && isWorkbenchSeasonStatus(item.seasonStatus)), [items, viewerId])
   const selectedItem = items.find((item) => item.id === selectedId) ?? null
-  const eventsByDate = useMemo(() => groupCoachDutyCalendarItems(items), [items])
+  const eventsByDate = useMemo(() => groupCoachDutyCalendarItems(assignedItems), [assignedItems])
   const selectedDateItems = selectedDate ? eventsByDate.get(selectedDate) ?? [] : []
   const todayKey = taipeiDateKey(serverTime || new Date())
-  const todayItems = useMemo(() => items
+  const todayItems = useMemo(() => assignedItems
     .filter((item) => item.sessionDate === todayKey)
-    .sort((left, right) => left.startTime.localeCompare(right.startTime)), [items, todayKey])
-  const nextItems = useMemo(() => items
+    .sort((left, right) => left.startTime.localeCompare(right.startTime)), [assignedItems, todayKey])
+  const nextItems = useMemo(() => assignedItems
     .filter((item) => item.sessionDate > todayKey && !item.isCancelled)
-    .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [items, todayKey])
+    .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [assignedItems, todayKey])
+  const oversightToday = useMemo(() => items
+    .filter((item) => !isAssignedDuty(item, viewerId) && isWorkbenchSeasonStatus(item.seasonStatus) && item.sessionDate === todayKey)
+    .sort((left, right) => left.startTime.localeCompare(right.startTime)), [items, todayKey, viewerId])
+  const oversightSessions = useMemo(() => groupCoachDutySessions(oversightToday), [oversightToday])
   const todaySessions = useMemo(() => groupCoachDutySessions(todayItems), [todayItems])
   const nextSessions = useMemo(() => groupCoachDutySessions(nextItems), [nextItems])
   const agendaSessions = todaySessions.length ? todaySessions : nextSessions.slice(0, 3)
-  const pendingInvitations = useMemo(() => items
+  const pendingInvitations = useMemo(() => assignedItems
     .filter((item) => item.canRespondSubstitute)
-    .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [items])
+    .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [assignedItems])
   const pendingNeedsAdminReview = pendingInvitations.some((item) => item.adminStatus !== 'not_required')
 
   const monthDays = useMemo(() => {
@@ -297,14 +316,14 @@ export default function CoachDutyPanel() {
     }
   }
 
-  const scheduleHeading = todaySessions.length ? '今日課程' : '下一堂課'
+  const scheduleHeading = todaySessions.length ? '今日課程' : nextSessions.length ? '下一堂課' : '今天沒有你的課'
   const scheduleSubheading = language === 'en'
-    ? (todaySessions.length ? `${todaySessions.length} ${todaySessions.length === 1 ? 'class' : 'classes'} | Times follow the server record` : nextItems.length ? `Next session: ${formatDutyDate(nextItems[0].sessionDate, language)} | Times follow the server record` : 'No teaching sessions currently need a check-in or action.')
+    ? (todaySessions.length ? `${todaySessions.length} ${todaySessions.length === 1 ? 'class' : 'classes'} assigned to you | Times follow the server record` : nextItems.length ? `Next session: ${formatDutyDate(nextItems[0].sessionDate, language)} | Times follow the server record` : 'No class is assigned to you today. Other coaches’ classes are listed separately.')
     : todaySessions.length
-    ? String(todaySessions.length) + ' 堂課｜時間以伺服器資料為準'
+    ? `你今天有 ${todaySessions.length} 堂｜時間以伺服器資料為準`
     : nextItems.length
       ? '最近一堂：' + formatDutyDate(nextItems[0].sessionDate, language) + '｜時間以伺服器資料為準'
-      : '目前沒有需要簽到或處理的授課課次。'
+      : '今天沒有指派給你的課。其他教練的課會另外標出來，不會算進你的班級。'
 
   const actionFeedback = (
     <div data-duty-feedback>
@@ -319,8 +338,8 @@ export default function CoachDutyPanel() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="hidden text-xs font-black tracking-wide text-[#176b67] sm:block">本人到課工作台</p>
-            <h2 className="mt-0 text-2xl font-black text-[#0d3b3a] sm:mt-1 sm:text-3xl"><span className="sm:hidden">{todaySessions.length ? '今日課程' : '近期課程'}</span><span className="hidden sm:inline">今天先把到課記好</span></h2>
-            <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600 sm:mt-2 sm:leading-6"><span className="sm:hidden">{todaySessions.length ? '可直接完成簽到' : '下一堂課時間以伺服器資料為準'}</span><span className="hidden sm:inline">{scheduleSubheading}。本人簽到與學員出席核實是兩份獨立紀錄。</span></p>
+            <h2 className="mt-0 text-2xl font-black text-[#0d3b3a] sm:mt-1 sm:text-3xl"><span className="md:hidden">{todaySessions.length ? '今日課程' : nextSessions.length ? '近期課程' : '今天沒有你的課'}</span><span className="hidden md:inline">{todaySessions.length ? '今天先把到課記好' : nextSessions.length ? '先看你的下一堂' : '今天沒有指派給你的課'}</span></h2>
+            <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600 sm:mt-2 sm:leading-6"><span className="sm:hidden">{todaySessions.length ? '可直接完成簽到' : nextSessions.length ? '下一堂課時間以伺服器資料為準' : '其他教練的課會另外列出'}</span><span className="hidden sm:inline">{scheduleSubheading}。本人簽到與學員出席核實是兩份獨立紀錄。</span></p>
           </div>
           <div className="flex items-center gap-2 text-xs font-bold text-apple-gray-600">
             {serverTime ? <span>上次更新 {shortServerTime(serverTime)}（{APP_TIME_ZONE_LABEL}）</span> : <span>等待伺服器時間</span>}
@@ -342,7 +361,7 @@ export default function CoachDutyPanel() {
           <section data-testid="coach-agenda" aria-labelledby="coach-agenda-title" className="min-w-0">
             <div className="hidden items-end justify-between gap-3 sm:flex">
               <div>
-                <p className="text-xs font-black tracking-wide text-apple-gray-500">{todaySessions.length ? 'TODAY' : 'UP NEXT'}</p>
+                <p className="text-xs font-black tracking-wide text-apple-gray-500">{todaySessions.length ? 'TODAY' : nextSessions.length ? 'UP NEXT' : 'TODAY'}</p>
                 <h3 id="coach-agenda-title" className="mt-1 text-xl font-black text-black sm:text-2xl">{scheduleHeading}</h3>
               </div>
               {todaySessions.length ? <span className="rounded-full bg-[#e6f1ef] px-3 py-1.5 text-xs font-black text-[#0d3b3a]">{todaySessions.length} 堂</span> : null}
@@ -403,8 +422,9 @@ export default function CoachDutyPanel() {
               </div>
             ) : (
               <div className="mt-4 rounded-2xl border border-dashed border-black/15 bg-apple-gray-50 p-6 text-center">
-                <p className="text-base font-black text-black">目前沒有下一堂授課安排</p>
-                <p className="mt-2 text-sm font-semibold leading-6 text-apple-gray-600">若管理員新增課次，重新整理後會在這裡顯示。</p>
+                <p className="text-base font-black text-black">今天沒有指派給你的課</p>
+                <p className="mt-2 text-sm font-semibold leading-6 text-apple-gray-600">點名會開在目前招生或進行中的季度，不會停在草稿或已封存季度。</p>
+                <Link href="/coach/attendance" className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0d3b3a] px-5 text-base font-black text-white sm:w-auto">前往課程點名</Link>
               </div>
             )}
           </section>
@@ -438,6 +458,29 @@ export default function CoachDutyPanel() {
             ) : <p className="mt-4 rounded-xl border border-dashed border-sky-200 bg-white/70 p-4 text-sm font-semibold leading-6 text-sky-900">目前沒有待回覆的代班邀請。</p>}
           </section>
         </div>
+
+        {oversightSessions.length ? (
+          <section aria-label="其他教練今天的課" className="mt-5 rounded-2xl border border-black/10 bg-apple-gray-50 p-4 sm:p-5">
+            <h3 className="text-lg font-black text-black">其他教練今天的課</h3>
+            <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。</p>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              {oversightSessions.map((session) => (
+                <article key={session.key} className="rounded-2xl border border-black/10 bg-white p-4">
+                  <p className="text-xl font-black tabular-nums text-black">{formatDutyTime(session.items[0].startTime) || '未設定'}</p>
+                  <h4 className="mt-1 text-base font-black">{session.items[0].courseName}</h4>
+                  <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-apple-gray-600"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />{session.items[0].location || '地點待確認'}</p>
+                  <ul className="mt-3 space-y-1 text-sm font-semibold text-apple-gray-700">
+                    {session.items.map((item) => <li key={item.id} translate="no">{item.actualCoachName || item.scheduledCoachName} · {item.coachRole === 'head_coach' ? '主教練' : item.coachRole === 'assistant' ? '助教' : item.coachRole === 'substitute' ? '代班教練' : '教練'}</li>)}
+                  </ul>
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <Link href="/coach/attendance" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-black px-3 text-sm font-black text-white">查看這班點名</Link>
+                    {session.items.some((item) => item.managedByAdmin) ? <button type="button" onClick={(event) => openDetails(session.items.find((item) => item.managedByAdmin) ?? session.items[0], 'check_in', event.currentTarget)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-black/15 bg-white px-3 text-sm font-black">管理員補登</button> : null}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <AcceptanceTestCheckin role="coach" className="mt-5" />
 
@@ -497,7 +540,7 @@ export default function CoachDutyPanel() {
                     )
                   })}
                 </div>
-                {!items.length ? <p className="py-8 text-center text-sm font-semibold text-apple-gray-500">目前沒有需要簽到或處理的授課課次。</p> : null}
+                {!assignedItems.length ? <p className="py-8 text-center text-sm font-semibold text-apple-gray-500">日曆只標示指派給你的課次。</p> : null}
               </div>
             </div>
           )}

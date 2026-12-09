@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAdminProfile } from '@/lib/admin-auth'
 import { getDefaultCourseCoachKeys } from '@/lib/coach-profiles'
 import { attendanceCourseLabel, taipeiDateKey, type CourseAttendanceStatus } from '@/lib/course-attendance'
+import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
 import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
@@ -99,8 +100,13 @@ async function loadAccess(request: NextRequest) {
     return { response: NextResponse.json({ error: assignmentError.message }, { status: 500, headers: noStoreHeaders }) }
   }
 
-  const relevantSeasons = seasons.filter((season) => season.isCurrent || ['enrolling', 'active'].includes(season.status))
-  const activeSeasons = isAdmin ? seasons.filter(season => season.status !== 'archived') : relevantSeasons.length ? relevantSeasons : seasons.slice(0, 1)
+  // Drafts and archived quarters stay in the database. They are not attendance targets.
+  // Completed quarters remain available for an administrator correction, but never as the default.
+  const activeSeasons = seasons.filter((season) => {
+    if (season.status === 'draft' || season.status === 'archived') return false
+    if (isAdmin) return season.status === 'enrolling' || season.status === 'active' || season.status === 'completed'
+    return season.status === 'enrolling' || season.status === 'active'
+  })
   const courseNames = new Map<string, string>()
   const courses = activeSeasons.flatMap((season) => {
     // Public listing visibility must not hide an assigned class from its coach.
@@ -127,18 +133,28 @@ async function loadAccess(request: NextRequest) {
       return [{
         seasonId: season.id,
         seasonName: season.name,
+        seasonCode: season.code || '',
+        seasonStatus: season.status,
+        isCurrentSeason: season.isCurrent,
         courseSeasonCourseId,
         courseSlug: course.slug,
         courseName: course.name,
-        weekday: course.weekday,
+        weekday: course.weekday || '',
         location: course.location,
         meetingPoint: course.meetingPoint || '',
+        startTime: season.courseOverrides[course.slug]?.startTime || '',
         sessionDates: [...new Set(allowedSessionDates)].sort(),
       }]
     })
   })
 
-  return { user, courses, courseNames }
+  const seasonRank = (status: string) => status === 'enrolling' || status === 'active' ? 0 : 1
+  courses.sort((left, right) => seasonRank(left.seasonStatus) - seasonRank(right.seasonStatus)
+    || Number(right.isCurrentSeason) - Number(left.isCurrentSeason)
+    || (left.weekday || '').localeCompare(right.weekday || '', 'zh-Hant')
+    || (left.startTime || '').localeCompare(right.startTime || '')
+    || (left.courseName || '').localeCompare(right.courseName || '', 'zh-Hant'))
+  return { user, courses, courseNames, includesEveryOperatingClass: isAdmin }
 }
 
 export async function GET(request: NextRequest) {
@@ -168,7 +184,11 @@ export async function GET(request: NextRequest) {
   }
 
   if (access.courses.length === 0) {
-    return NextResponse.json({ courses: [], enrollments: [], attendance: [], makeups: [], cancellations: [] }, { headers: noStoreHeaders })
+    return NextResponse.json({
+      courses: [], enrollments: [], attendance: [], makeups: [], cancellations: [],
+      focus: { courseId: '', sessionDate: '', seasonId: '' },
+      includesEveryOperatingClass: 'includesEveryOperatingClass' in access ? access.includesEveryOperatingClass : false,
+    }, { headers: noStoreHeaders })
   }
 
   const testAccount = 'testAccount' in access ? access.testAccount : undefined
@@ -265,6 +285,8 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     courses: access.courses,
+    focus: pickAttendanceFocus(access.courses, taipeiDateKey()),
+    includesEveryOperatingClass: 'includesEveryOperatingClass' in access ? access.includesEveryOperatingClass : false,
     enrollments,
     attendance,
     checkins: filterRowsBySessionAccess(checkinResult.data ?? [], sessionAccess),

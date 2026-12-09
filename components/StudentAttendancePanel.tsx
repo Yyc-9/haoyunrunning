@@ -229,7 +229,7 @@ export default function StudentAttendancePanel() {
       {message ? <p className="m-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p> : null}
 
       {enrollments.length === 0 ? (
-        <div className="p-8 text-center"><CalendarCheck2 className="mx-auto h-8 w-8 text-apple-gray-300" /><p className="mt-3 font-bold text-apple-gray-900">目前沒有以此登入信箱核准的本季度課程。</p><p className="mt-2 text-sm text-apple-gray-500">如報名使用其他信箱，請聯絡管理員協助確認。</p></div>
+        <div className="p-8 text-center"><CalendarCheck2 className="mx-auto h-8 w-8 text-apple-gray-300" /><p className="mt-3 font-bold text-apple-gray-900">目前沒有以此登入信箱核准的本季度課程。</p><p className="mt-2 text-sm leading-6 text-apple-gray-500">這裡不會改列出其他班級。如報名使用其他信箱，請聯絡管理員協助確認。</p></div>
       ) : (
         <div className="divide-y divide-black/5">
           {rows.map((row, index) => {

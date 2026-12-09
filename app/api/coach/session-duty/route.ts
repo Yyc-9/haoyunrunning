@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
           salaryStatus: 'pending_rate', salaryStatusLabel: '待設定課酬', isCancelled: false,
         }
       })
-      return NextResponse.json({ items, coaches: [], serverTime: now.toISOString(), timeZone: APP_TIME_ZONE_LABEL, isolatedTest: true }, { headers })
+      return NextResponse.json({ items, viewerId: auth.user.id, coaches: [], serverTime: now.toISOString(), timeZone: APP_TIME_ZONE_LABEL, isolatedTest: true }, { headers })
     }
     const [items, coachesResult] = await Promise.all([
       loadCoachDutyItems({ userId: auth.user.id, isAdmin: auth.isAdmin }),
@@ -84,6 +84,7 @@ export async function GET(request: NextRequest) {
     if (coachesResult.error) throw coachesResult.error
     return NextResponse.json({
       items,
+      viewerId: auth.user.id,
       coaches: (coachesResult.data ?? []).map((coach) => ({ id: coach.id, name: coach.name || coach.email || '未命名教練' })),
       serverTime: new Date().toISOString(),
       timeZone: APP_TIME_ZONE_LABEL,
