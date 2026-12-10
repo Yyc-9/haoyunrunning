@@ -68,7 +68,8 @@ body.admin-mobile-sheet-open { overflow: hidden; }
 
 .admin-mobile-content {
   min-width: 0;
-  flex: 1;
+  min-height: 0;
+  flex: 1 1 0%;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -257,10 +258,39 @@ select.admin-mobile-control:not([multiple]):not([size]) {
   .admin-shell .admin-mobile-dashboard .apple-input { border-color: var(--mobile-line); background: #fff; }
   .admin-shell .admin-mobile-dashboard :is(input, select, textarea):focus { border-color: var(--mobile-accent); box-shadow: none; outline: 2px solid var(--mobile-accent); outline-offset: 2px; }
   .admin-shell .admin-mobile-dashboard :is(button, a):focus-visible { outline: 2px solid var(--mobile-accent); outline-offset: 3px; }
+  /* iOS Safari can resolve 100dvh shorter than the visible viewport. The public
+     footer follows main, and the document cannot scroll, so that footer paints
+     as a stuck black strip under the admin nav. Size the shell to the visual
+     viewport and keep the public footer off this phone shell only. */
   html:has(.admin-shell),
-  body:has(.admin-shell) { overflow: hidden; }
-  .admin-shell { height: 100dvh !important; min-height: 100dvh !important; padding-top: 0 !important; overflow: hidden; }
-  .admin-mobile-dashboard { display: flex; height: 100dvh; min-height: 0; flex-direction: column; margin: 0; }
+  body:has(.admin-shell) {
+    overflow: hidden;
+    height: var(--admin-visual-height, 100svh);
+    max-height: var(--admin-visual-height, 100svh);
+    background: #f4f7f8;
+    overscroll-behavior: none;
+  }
+  body:has(.admin-shell) {
+    position: fixed;
+    top: var(--admin-visual-offset, 0px);
+    right: 0;
+    left: 0;
+    width: 100%;
+  }
+  body:has(.admin-shell) .site-footer { display: none; }
+  .admin-shell {
+    position: fixed;
+    top: var(--admin-visual-offset, 0px);
+    right: 0;
+    left: 0;
+    z-index: 30;
+    height: var(--admin-visual-height, 100svh) !important;
+    min-height: 0 !important;
+    max-height: var(--admin-visual-height, 100svh) !important;
+    padding-top: 0 !important;
+    overflow: hidden;
+  }
+  .admin-mobile-dashboard { display: flex; height: var(--admin-visual-height, 100svh); max-height: var(--admin-visual-height, 100svh); min-height: 0; flex-direction: column; margin: 0; overflow: hidden; }
   .admin-desktop-shell { display: none !important; }
   .admin-mobile-topbar { min-height: calc(60px + env(safe-area-inset-top, 0px)); padding: calc(6px + env(safe-area-inset-top, 0px)) 16px 6px; flex: 0 0 auto; }
   .admin-mobile-external > * { min-width: 0; max-width: 100%; }

@@ -5,6 +5,7 @@ import { confirmAdminWorkspaceChange } from '@/lib/admin-unsaved-changes'
 import AdminPaymentDisplay from '@/components/admin/AdminPaymentDisplay'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAdminVisualViewport } from '@/components/admin/use-admin-visual-viewport'
 import { useLanguage } from '@/app/language-context'
 import Link from 'next/link'
 import {
@@ -306,6 +307,7 @@ async function adminAction(body: Record<string, unknown>) {
 }
 
 export default function AdminDashboardClient() {
+  useAdminVisualViewport()
   const { language } = useLanguage()
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
   const [data, setData] = useState<AdminDashboardPayload | null>(null)
