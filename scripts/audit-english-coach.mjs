@@ -106,7 +106,7 @@ try {
         await record(page, width + '-duty-details')
         const dialog = page.getByRole('dialog').filter({ visible: true })
         if (width === 1440) {
-          await dialog.getByRole('button', { name: 'Check in for teaching', exact: true }).click()
+          await dialog.getByRole('button', { name: 'GPS check-in', exact: true }).click()
           await dialog.getByRole('button', { name: 'On-time check-in complete', exact: true }).waitFor()
           await record(page, 'coach-checked-in')
           await dialog.getByRole('button', { name: /Leave and substitution/ }).click()

@@ -137,13 +137,6 @@ export default function CoachDashboardClient({ preview }: {
             <div className="min-w-0">
               <p className="text-xs font-bold text-apple-blue sm:text-sm">教練工作台</p>
               <h1 className="mt-1 truncate text-2xl font-black text-black sm:text-4xl">{greeting}{language === 'en' ? ', ' : '，'}{coachName}</h1>
-              <p className="mt-2 text-sm leading-6 text-apple-gray-600">{summary.classCount
-                ? (language === 'en'
-                  ? `You teach ${summary.classCount} ${summary.classCount === 1 ? 'class' : 'classes'} in ${selectedSeason?.name ?? 'this season'} · ${summary.registeredCount} registrations.`
-                  : `你在${selectedSeason?.name ?? '這一季'}負責 ${summary.classCount} 個班，共 ${summary.registeredCount} 人次報名。`)
-                : (language === 'en'
-                  ? `${selectedSeason?.name ?? 'This season'} has no class assigned to you. Today’s list only counts classes you teach.`
-                  : `${selectedSeason?.name ?? '這一季'}還沒有把班級指派給你。今天的清單只計算你自己要上的課。`)}</p>
             </div>
             <label className="flex items-center gap-3 text-sm font-bold">{language === 'en' ? 'Quarter' : '季度'}
               <select aria-label={language === 'en' ? 'Quarter' : '季度'} value={seasonId || roster?.selectedSeasonId || ''} disabled={isWorkspaceLoading || !roster?.seasons.length} onChange={event => setSeasonId(event.target.value)} className="coach-filter-select min-h-11 rounded-lg border border-black/15 bg-white px-3 pr-8 focus:outline-none focus:ring-2 focus:ring-apple-blue">
@@ -156,6 +149,14 @@ export default function CoachDashboardClient({ preview }: {
           {error ? <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">{error}</p> : null}
 
           <CoachDutyPanel preview={preview?.duty} />
+
+          <p className="mt-4 text-sm leading-6 text-apple-gray-600">{summary.classCount
+            ? (language === 'en'
+              ? `You teach ${summary.classCount} ${summary.classCount === 1 ? 'class' : 'classes'} in ${selectedSeason?.name ?? 'this season'} · ${summary.registeredCount} registrations.`
+              : `你在${selectedSeason?.name ?? '這一季'}負責 ${summary.classCount} 個班，共 ${summary.registeredCount} 人次報名。`)
+            : (language === 'en'
+              ? `${selectedSeason?.name ?? 'This season'} has no class assigned to you. Today’s list only counts classes you teach.`
+              : `${selectedSeason?.name ?? '這一季'}還沒有把班級指派給你。今天的清單只計算你自己要上的課。`)}</p>
 
           <div className="my-5 grid grid-cols-2 gap-3 sm:my-8 sm:grid-cols-4 sm:gap-4">
             {[

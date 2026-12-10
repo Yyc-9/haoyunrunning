@@ -1,6 +1,8 @@
 import CoachDashboardClient from '@/app/coach/CoachDashboardClient'
 import { sampleDuty, sampleRoster, taipeiToday } from './sample'
 
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: '教練工作台預覽',
   robots: { index: false, follow: false },

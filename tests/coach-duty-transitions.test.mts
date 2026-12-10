@@ -18,6 +18,7 @@ test('coach duty transition operation serializes the assignment and keeps the RP
   assert.match(sql, /grant execute on function public\.apply_coach_duty_transition[\s\S]*to service_role/i)
   assert.match(sql, /v_managed_by_admin and v_reason = ''/i)
   assert.match(sql, /v_managed_by_admin,\s*case when v_managed_by_admin then p_actor_profile_id/i)
+  assert.match(sql, /actual_coach_id = v_assignment\.scheduled_coach_id, admin_status = 'not_required'/i)
   assert.match(sql, /substitution invitation is stale/i)
   assert.match(sql, /substitution confirmation is stale/i)
   assert.match(sql, /leave_status in \('none', 'rejected'\) then 'approved'/i)

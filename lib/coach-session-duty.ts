@@ -1,6 +1,7 @@
 import 'server-only'
 import { readAllRows } from '@/lib/supabase-pagination'
 
+import { readStoredCheckInPlace, type CoachCheckInPlace } from '@/lib/coach-checkin-location'
 import {
   canCoachRequestLeave,
   canCoachViewCheckInControl,
@@ -103,6 +104,7 @@ export type CoachDutyItem = {
   attendanceState: CoachDutyAttendanceState
   checkedInAt: string
   punctuality: '' | CheckinRow['punctuality']
+  checkInPlace: CoachCheckInPlace | null
   manualCorrection: boolean
   canViewCheckIn: boolean
   canCheckIn: boolean
@@ -229,6 +231,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
   const profiles = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile.name || profile.email || '未命名教練']))
   const checkins = new Map(((checkinResult.data ?? []) as CheckinRow[]).map((row) => [row.assignment_id, row]))
   const cancellations = new Set((cancellationResult.data ?? []).map((row) => `${row.course_season_course_id}:${row.session_date}`))
+  const checkInPlaces = await loadCheckInPlaces()
   const now = options.now ?? new Date()
 
   return ((assignmentResult.data ?? []) as AssignmentRow[])
@@ -281,6 +284,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
         attendanceState: state,
         checkedInAt: checkin?.checked_in_at ?? '',
         punctuality: checkin?.punctuality ?? '',
+        checkInPlace: checkInPlaces.get(row.id) ?? null,
         manualCorrection: checkin?.manual_correction ?? false,
         canViewCheckIn,
         canCheckIn: canViewCheckIn
@@ -304,6 +308,57 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
         isCancelled: cancelled,
       }]
     })
+}
+
+async function loadCheckInPlaces() {
+  const places = new Map<string, CoachCheckInPlace>()
+  try {
+    const rows = await readAllRows((from, to) => supabaseAdmin!
+      .from('coach_session_duty_audit_log')
+      .select('assignment_id, action, snapshot, created_at')
+      .in('action', ['coach_checked_in', 'admin_recorded_coach_checkin'])
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(from, to))
+    for (const row of rows) {
+      if (places.has(row.assignment_id)) continue
+      const place = readStoredCheckInPlace(row.snapshot)
+      if (place) places.set(row.assignment_id, place)
+    }
+  } catch {
+    return places
+  }
+  return places
+}
+
+export async function coachCheckInLocationChoices(courseSeasonCourseId: string) {
+  const courses = await loadDutyCourses({ includeHistorical: true })
+  const session = courses.find((course) => course.courseSeasonCourseId === courseSeasonCourseId)
+  const presets = [...new Set(courses
+    .filter((course) => course.seasonId === session?.seasonId)
+    .map((course) => course.location.trim())
+    .filter(Boolean))]
+  return { sessionLocation: session?.location ?? '', presets }
+}
+
+export async function recordCoachCheckInPlace(assignmentId: string, place: CoachCheckInPlace) {
+  if (!supabaseAdmin) return false
+  const { data, error } = await supabaseAdmin
+    .from('coach_session_duty_audit_log')
+    .select('id, snapshot')
+    .eq('assignment_id', assignmentId)
+    .in('action', ['coach_checked_in', 'admin_recorded_coach_checkin'])
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (error || !data?.[0]) return false
+  const current = data[0].snapshot && typeof data[0].snapshot === 'object' && !Array.isArray(data[0].snapshot)
+    ? data[0].snapshot as Record<string, unknown>
+    : {}
+  const { error: updateError } = await supabaseAdmin
+    .from('coach_session_duty_audit_log')
+    .update({ snapshot: { ...current, checkInPlace: place } })
+    .eq('id', data[0].id)
+  return !updateError
 }
 
 export async function auditCoachDuty(assignmentId: string, actorProfileId: string, action: string, reason: string, snapshot: Record<string, unknown>) {

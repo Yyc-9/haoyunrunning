@@ -122,7 +122,7 @@ async function getAccessToken() {
   return session.access_token
 }
 
-export default function CoachAttendanceClient({ previewPayload }: { previewPayload?: AttendancePayload } = {}) {
+export default function CoachAttendanceClient({ previewPayload, initialCourseId = '', initialSessionDate = '' }: { previewPayload?: AttendancePayload; initialCourseId?: string; initialSessionDate?: string } = {}) {
   const { language } = useLanguage()
   const [courses, setCourses] = useState<AttendanceCourse[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
@@ -166,8 +166,9 @@ export default function CoachAttendanceClient({ previewPayload }: { previewPaylo
 
       const nextCourses = (payload.courses ?? []).filter((course) => !course.seasonStatus || course.seasonStatus === 'enrolling' || course.seasonStatus === 'active' || course.seasonStatus === 'completed')
       const picked = payload.focus?.courseId ? payload.focus : pickAttendanceFocus(nextCourses, taipeiDateKey())
-      const nextCourseId = nextCourses.some((course) => course.courseSeasonCourseId === preferredCourseId)
-        ? preferredCourseId
+      const requestedCourseId = preferredCourseId || initialCourseId
+      const nextCourseId = nextCourses.some((course) => course.courseSeasonCourseId === requestedCourseId)
+        ? requestedCourseId
         : nextCourses.some((course) => course.courseSeasonCourseId === picked.courseId)
           ? picked.courseId ?? ''
           : nextCourses[0]?.courseSeasonCourseId ?? ''
@@ -182,6 +183,7 @@ export default function CoachAttendanceClient({ previewPayload }: { previewPaylo
       setCourseId(nextCourseId)
       setSessionDate((current) => {
         if (current && nextCourse?.sessionDates.includes(current)) return current
+        if (!preferredCourseId && initialSessionDate && nextCourse?.sessionDates.includes(initialSessionDate)) return initialSessionDate
         if (picked.sessionDate && nextCourse?.sessionDates.includes(picked.sessionDate)) return picked.sessionDate
         return defaultSessionDate(nextCourse)
       })
@@ -192,7 +194,7 @@ export default function CoachAttendanceClient({ previewPayload }: { previewPaylo
     } finally {
       setIsLoading(false)
     }
-  }, [previewPayload])
+  }, [initialCourseId, initialSessionDate, previewPayload])
 
   useEffect(() => {
     if (!previewPayload) return

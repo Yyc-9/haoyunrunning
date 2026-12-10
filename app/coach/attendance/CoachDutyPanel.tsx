@@ -23,6 +23,7 @@ import CoachDutyDetails, {
   type DutyItem,
   type DutyTask,
 } from '@/components/coach/CoachDutyDetails'
+import CoachGpsCheckIn from '@/components/coach/CoachGpsCheckIn'
 import {
   groupCoachDutyCalendarItems,
   selectCoachDutyCalendarDate,
@@ -196,6 +197,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
     .filter((item) => item.canRespondSubstitute)
     .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [assignedItems])
   const pendingNeedsAdminReview = pendingInvitations.some((item) => item.adminStatus !== 'not_required')
+  const locationChoices = useMemo(() => [...new Set(assignedItems.map((item) => item.location.trim()).filter(Boolean))], [assignedItems])
 
   const monthDays = useMemo(() => {
     if (!viewYear || !viewMonth) return []
@@ -286,7 +288,18 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
     if (selectedItem) closeSelected()
   }
 
+  function rollCallHref(item: DutyItem) {
+    const base = preview ? '/preview/coach-workspace/attendance' : '/coach/attendance'
+    if (!item.courseSeasonCourseId || !item.sessionDate) return base
+    return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}`
+  }
+
   async function act(id: string, body: DutyAction) {
+    if (preview) {
+      setError('')
+      setMessage('這是介面預覽，不會寫入簽到或代班。')
+      return
+    }
     if (savingKey) return
     const task: DutyTask = body.intent === 'request_leave'
       ? 'leave'
@@ -400,15 +413,22 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                         </div>
                         <button type="button" onClick={(event) => openDetails(item, cardTask, event.currentTarget)} aria-expanded={selected} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm font-black text-black hover:bg-apple-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-apple-blue">查看詳情</button>
                       </div>
-                      <div className="mt-4 flex flex-col gap-2 border-t border-black/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="mt-4 flex flex-col gap-3 border-t border-black/10 pt-4">
                         {item.canCheckIn && !item.checkedInAt && !item.managedByAdmin ? (
-                          <button type="button" disabled={Boolean(savingKey)} onClick={() => void act(item.id, { intent: 'check_in' })} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0d3b3a] px-5 py-3 text-base font-black text-white hover:bg-[#14534f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50">{checkInBusy ? <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> : null}本人到課簽到</button>
+                          <CoachGpsCheckIn
+                            groupName={`card-check-in-place-${item.id}`}
+                            locations={locationChoices}
+                            defaultLocation={item.location}
+                            busy={checkInBusy}
+                            onCheckIn={(place) => void act(item.id, { intent: 'check_in', place })}
+                          />
                         ) : item.canCheckIn && item.managedByAdmin ? (
                           <button type="button" onClick={(event) => openDetails(item, 'check_in', event.currentTarget)} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[#176b67] bg-[#e6f1ef] px-5 py-3 text-base font-black text-[#0d3b3a] hover:bg-[#d6ebe7] sm:w-auto">開啟詳情填寫補登原因</button>
                         ) : (
                           <p className="text-sm font-bold text-apple-gray-600">{item.checkedInAt ? (item.manualCorrection ? '已由管理員登記到課' : '已完成本人到課簽到') : item.canRequestLeave ? '可在詳情中申請請假' : '目前沒有可執行的簽到任務'}</p>
                         )}
                         <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-apple-gray-600">
+                          <Link href={rollCallHref(item)} data-testid="coach-roll-call" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-[#0d3b3a] bg-white px-4 text-sm font-black text-[#0d3b3a]">進入點名</Link>
                           {item.canRespondSubstitute ? <span className="rounded-full bg-sky-50 px-3 py-1.5 text-sky-900">代班待回覆</span> : null}
                           {item.canRequestLeave ? <button type="button" onClick={(event) => openDetails(item, 'leave', event.currentTarget)} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-2 text-[#176b67] underline underline-offset-2">請假／代班</button> : null}
                         </div>
@@ -435,7 +455,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
               <div className="min-w-0">
                 <p className="text-xs font-black tracking-wide text-sky-700">NEEDS YOUR REPLY</p>
                 <h3 id="coach-substitute-title" className="mt-1 text-lg font-black text-sky-950">待回覆代班</h3>
-                <p className="mt-1 text-sm font-semibold leading-6 text-sky-900">{pendingNeedsAdminReview ? '部分邀請接受後仍需管理員最終確認，請先確認時間。' : '接受後會成為實際授課教練，請先確認時間。'}</p>
+                <p className="mt-1 text-sm font-semibold leading-6 text-sky-900">{pendingNeedsAdminReview ? '部分邀請接受後仍需管理員最終確認，請先確認時間。拒絕則回到原教練。' : '接受後會成為實際授課教練，拒絕則回到原教練。'}</p>
               </div>
               <span className="ml-auto rounded-full bg-sky-700 px-2.5 py-1.5 text-xs font-black text-white">{pendingInvitations.length}</span>
             </div>
@@ -557,6 +577,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                 item={selectedItem}
                 dateItems={selectedDateItems}
                 coaches={coaches}
+                locationChoices={locationChoices}
                 activeTask={detailTask}
                 onTaskChange={setDetailTask}
                 leaveReason={leaveReason[selectedItem.id] || ''}
@@ -579,6 +600,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                 item={selectedItem}
                 dateItems={selectedDateItems}
                 coaches={coaches}
+                locationChoices={locationChoices}
                 activeTask={detailTask}
                 onTaskChange={setDetailTask}
                 leaveReason={leaveReason[selectedItem.id] || ''}
