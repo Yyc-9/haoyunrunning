@@ -1,7 +1,7 @@
 'use client'
 
-import { useState } from 'react'
-import { coachPlanReminderDue } from '@/lib/class-session-plan'
+import { useEffect, useRef, useState } from 'react'
+import { classPlanQueryDates, classSessionPlansFromPayload, coachPlanNoticeState, unpublishedClassPlanDraft, type ClassSessionPlan } from '@/lib/class-session-plan'
 import { supabase } from '@/lib/supabase'
 
 type PlanSession = {
@@ -10,6 +10,10 @@ type PlanSession = {
   courseSeasonCourseId?: string
   sessionDate: string
   startTime: string
+}
+
+function sessionLoadKey(sessions: readonly PlanSession[]) {
+  return sessions.map((session) => [session.id, session.courseSeasonCourseId ?? '', session.sessionDate, session.startTime].join('\u001f')).join('\u001e')
 }
 
 export default function ClassSessionPlanNotice({
@@ -21,21 +25,66 @@ export default function ClassSessionPlanNotice({
   now: Date
   preview?: boolean
 }) {
-  const [published, setPublished] = useState<Record<string, boolean>>({})
-  const [draft, setDraft] = useState('熱身後按配速完成今天的主課。')
+  const [plans, setPlans] = useState<ClassSessionPlan[]>([])
+  const [localPublished, setLocalPublished] = useState<Record<string, boolean>>({})
+  const [draft, setDraft] = useState('')
+  const [draftSessionId, setDraftSessionId] = useState('')
+  const [loadedKey, setLoadedKey] = useState('')
   const [message, setMessage] = useState('')
+  const sessionsRef = useRef(sessions)
+  sessionsRef.current = sessions
   const today = sessions.filter((session) => session.startTime)
-  if (!today.length) return null
-  const reminders = today.filter((session) => coachPlanReminderDue({
-    sessionDate: session.sessionDate,
-    startTime: session.startTime,
+  const loadKey = sessionLoadKey(today)
+  const ready = preview || loadedKey === loadKey
+
+  useEffect(() => {
+    if (preview) return
+    const rows = sessionsRef.current.filter((session) => session.startTime)
+    let cancelled = false
+    setLoadedKey((current) => current === loadKey ? current : '')
+    async function load() {
+      let nextPlans: ClassSessionPlan[] = []
+      try {
+        if (!rows.length) return
+        const { data: { session: authSession } } = supabase ? await supabase.auth.getSession() : { data: { session: null } }
+        const token = authSession?.access_token
+        if (!token) return
+        const groups = await Promise.all(classPlanQueryDates(rows).map(async (sessionDate) => {
+          const response = await fetch(`/api/coach/class-plans?sessionDate=${sessionDate}`, {
+            cache: 'no-store',
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          if (!response.ok) return []
+          return classSessionPlansFromPayload(await response.json().catch(() => ({})))
+        }))
+        nextPlans = groups.flat()
+      } catch {
+        nextPlans = []
+      } finally {
+        if (!cancelled) {
+          setPlans(nextPlans)
+          setLoadedKey(loadKey)
+        }
+      }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [preview, loadKey])
+
+  if (!today.length || !ready) return null
+  const view = coachPlanNoticeState({
+    sessions: today,
+    plans,
     now,
-    published: Boolean(published[session.id]),
-  }))
+    localPublished,
+    draft,
+    draftSessionId,
+  })
 
   async function publish(session: PlanSession) {
+    const body = view.drafts[session.id] ?? unpublishedClassPlanDraft
     if (preview || !session.courseSeasonCourseId) {
-      setPublished((current) => ({ ...current, [session.id]: true }))
+      setLocalPublished((current) => ({ ...current, [session.id]: true }))
       setMessage(preview ? '這是介面預覽，不會寫入課表。學員仍要到上課前 1 小時或 GPS 打卡成功才看得到。' : '已標記為發布。')
       return
     }
@@ -52,7 +101,7 @@ export default function ClassSessionPlanNotice({
         sessionDate: session.sessionDate,
         startTime: session.startTime,
         title: session.courseName,
-        body: draft,
+        body,
       }),
     })
     const payload = await response.json().catch(() => ({})) as { error?: string }
@@ -60,13 +109,13 @@ export default function ClassSessionPlanNotice({
       setMessage(payload.error || '發布失敗，課表沒有寫入。')
       return
     }
-    setPublished((current) => ({ ...current, [session.id]: true }))
+    setLocalPublished((current) => ({ ...current, [session.id]: true }))
     setMessage('已提前發布。學員要到上課前 1 小時，或 GPS 打卡成功後，才看得到。')
   }
 
   return (
     <div className="mb-4 space-y-3" data-testid="class-plan-notice">
-      {reminders.map((session) => (
+      {view.reminders.map((session) => (
         <p key={session.id} role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm font-bold leading-6 text-amber-950">
           通知：{session.courseName} {session.startTime} 的訓練計劃還沒發布。請先寫好，學員仍要到上課前 1 小時才看得到。
         </p>
@@ -78,10 +127,10 @@ export default function ClassSessionPlanNotice({
           <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">可以提前發布。學員在上課前 1 小時，或 GPS 打卡成功後，才看得到這份課表。</p>
           <label className="mt-3 block text-sm font-black">
             訓練內容
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={3} className="apple-input mt-2 min-h-20 text-base" />
+            <textarea value={view.drafts[session.id] ?? unpublishedClassPlanDraft} onChange={(event) => { setDraftSessionId(session.id); setDraft(event.target.value) }} rows={3} className="apple-input mt-2 min-h-20 text-base" />
           </label>
-          <button type="button" disabled={Boolean(published[session.id])} onClick={() => void publish(session)} className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0d3b3a] px-4 text-sm font-black text-white disabled:opacity-50">
-            {published[session.id] ? '已發布' : '提前發布'}
+          <button type="button" disabled={Boolean(view.published[session.id])} onClick={() => void publish(session)} className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0d3b3a] px-4 text-sm font-black text-white disabled:opacity-50">
+            {view.published[session.id] ? '已發布' : '提前發布'}
           </button>
         </section>
       ))}
