@@ -9,10 +9,10 @@ test('正式學員簽到只在課前後15分鐘且需有效時間', () => {
   assert.equal(studentCheckinOpen('2026-09-18','19:00',new Date('2026-09-18T19:15:01+08:00')),false)
   assert.equal(studentCheckinOpen('2026-09-18','',new Date()),false)
 })
-test('雙重核實保留單方與矛盾狀態，不把未確認當缺席', () => {
-  assert.equal(attendanceVerification(true,'present'),'雙方已確認')
-  assert.equal(attendanceVerification(true),'學員已簽到，待教練確認')
-  assert.equal(attendanceVerification(false,'present'),'教練已確認，學員未簽到')
-  assert.equal(attendanceVerification(true,'excused'),'紀錄不一致，待核對')
-  assert.equal(attendanceVerification(false),'尚未雙重確認')
+test('學員打卡成功後，畫面只寫當天課表已解鎖', () => {
+  assert.equal(attendanceVerification(true,'present'),'學員已解鎖課表，教練已點名到課')
+  assert.equal(attendanceVerification(true),'已解鎖當天課表')
+  assert.equal(attendanceVerification(false,'present'),'教練代打，計入到課率')
+  assert.equal(attendanceVerification(true,'excused'),'學員已解鎖課表，教練點名不是到課')
+  assert.equal(attendanceVerification(false),'尚未打卡，課表仍依上課前 1 小時開放')
 })

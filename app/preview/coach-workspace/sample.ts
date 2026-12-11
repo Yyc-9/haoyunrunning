@@ -52,40 +52,74 @@ export const sampleAdminRoster: CoachRosterPayload = {
 
 export const sampleRoster = sampleCoachRoster
 
+function sampleDutyItem(partial: {
+  id: string
+  courseSeasonCourseId: string
+  courseName: string
+  location: string
+  sessionDate: string
+  startTime: string
+  attendanceState: string
+  canCheckIn?: boolean
+}) {
+  return {
+    id: partial.id,
+    seasonStatus: 'enrolling',
+    courseSeasonCourseId: partial.courseSeasonCourseId,
+    courseName: partial.courseName,
+    location: partial.location,
+    sessionDate: partial.sessionDate,
+    startTime: partial.startTime,
+    scheduledCoachId: 'preview-coach',
+    scheduledCoachName: '範例教練',
+    actualCoachId: 'preview-coach',
+    actualCoachName: '範例教練',
+    coachRole: 'coach' as const,
+    leaveStatus: 'none' as const,
+    leaveReason: '',
+    substituteCoachId: '',
+    substituteCoachName: '',
+    substituteResponse: 'none' as const,
+    adminStatus: 'not_required' as const,
+    attendanceState: partial.attendanceState,
+    checkedInAt: '',
+    punctuality: '' as const,
+    checkInPlace: null,
+    canViewCheckIn: true,
+    canCheckIn: partial.canCheckIn ?? false,
+    checkInOpensAt: '',
+    canRequestLeave: true,
+    canRespondSubstitute: false,
+    managedByAdmin: false,
+    isCancelled: false,
+  }
+}
+
 export function sampleDuty(today: string) {
   return {
-    viewerId: 'preview-admin',
-    serverTime: `${today}T07:39:00.000Z`,
-    items: [{
-      id: 'preview-duty',
-      seasonStatus: 'enrolling',
-      courseSeasonCourseId: 'early',
-      courseName: '2026Q4週三新竹早鳥班',
-      location: '新竹市',
-      sessionDate: today,
-      startTime: '17:27',
-      scheduledCoachId: 'other-coach',
-      scheduledCoachName: '範例任課教練',
-      actualCoachId: 'other-coach',
-      actualCoachName: '範例任課教練',
-      coachRole: 'coach' as const,
-      leaveStatus: 'none' as const,
-      leaveReason: '',
-      substituteCoachId: '',
-      substituteCoachName: '',
-      substituteResponse: 'none' as const,
-      adminStatus: 'not_required' as const,
-      attendanceState: 'upcoming',
-      checkedInAt: '',
-      punctuality: '' as const,
-      canViewCheckIn: false,
-      canCheckIn: false,
-      checkInOpensAt: '',
-      canRequestLeave: false,
-      canRespondSubstitute: false,
-      managedByAdmin: true,
-      isCancelled: false,
-    }],
+    viewerId: 'preview-coach',
+    serverTime: `${today}T01:00:00.000Z`,
+    items: [
+      sampleDutyItem({
+        id: 'preview-hsinchu',
+        courseSeasonCourseId: 'early',
+        courseName: '2026Q4週三新竹早鳥班',
+        location: '新竹市',
+        sessionDate: today,
+        startTime: '06:30',
+        attendanceState: 'check_in_open',
+        canCheckIn: true,
+      }),
+      sampleDutyItem({
+        id: 'preview-taipei',
+        courseSeasonCourseId: 'taipei',
+        courseName: '2026Q4週三台北夜跑班',
+        location: '台北市',
+        sessionDate: today,
+        startTime: '19:30',
+        attendanceState: 'upcoming',
+      }),
+    ],
   }
 }
 

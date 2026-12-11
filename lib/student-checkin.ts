@@ -13,9 +13,9 @@ export function studentCheckinOpen(date: string, startTime: string, now = new Da
 }
 
 export function attendanceVerification(checkedIn: boolean, coachStatus?: string) {
-  if (checkedIn && coachStatus === 'present') return '雙方已確認'
-  if (checkedIn && coachStatus && coachStatus !== 'present') return '紀錄不一致，待核對'
-  if (checkedIn) return '學員已簽到，待教練確認'
-  if (coachStatus === 'present') return '教練已確認，學員未簽到'
-  return '尚未雙重確認'
+  if (checkedIn && coachStatus === 'present') return '學員已解鎖課表，教練已點名到課'
+  if (checkedIn && coachStatus && coachStatus !== 'present') return '學員已解鎖課表，教練點名不是到課'
+  if (checkedIn) return '已解鎖當天課表'
+  if (coachStatus === 'present') return '教練代打，計入到課率'
+  return '尚未打卡，課表仍依上課前 1 小時開放'
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { validStudentGps } from '@/lib/attendance-mark'
 import {
   attendanceCourseLabel,
   isBeforeCourseStart,
@@ -21,6 +22,8 @@ type StudentAttendanceRequest = {
   requestId?: string
   targetCourseSeasonCourseId?: string
   targetSessionDate?: string
+  latitude?: number
+  longitude?: number
 }
 
 function cleanText(value: unknown, maxLength = 120) {
@@ -250,6 +253,9 @@ export async function POST(request: NextRequest) {
   const testAccount = 'testAccount' in context ? context.testAccount : undefined
   if (intent === 'check_in') {
     if (testAccount) return NextResponse.json({ error: '隔離測試帳號不會寫入正式簽到，請使用測試資料庫驗收。' }, { status: 409, headers: noStoreHeaders })
+    if (!validStudentGps(body.latitude, body.longitude)) {
+      return NextResponse.json({ error: 'GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。' }, { status: 400, headers: noStoreHeaders })
+    }
     const courseId = cleanText(body.courseSeasonCourseId, 80)
     const sessionDate = cleanText(body.sessionDate, 10)
     if (!context.courses.some((course) => course.courseSeasonCourseId === courseId && course.sessionDates.includes(sessionDate))) {
@@ -259,7 +265,7 @@ export async function POST(request: NextRequest) {
       p_enrollment_id: enrollment.id, p_course_id: courseId, p_session_date: sessionDate, p_actor_id: context.user.id,
     })
     if (error) return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders })
-    return NextResponse.json({ message: '簽到已記錄，請等候教練現場核實。' }, { headers: noStoreHeaders })
+    return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId }, { headers: noStoreHeaders })
   }
   if (testAccount) {
     const now = new Date().toISOString()

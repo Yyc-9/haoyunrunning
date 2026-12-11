@@ -8,8 +8,9 @@ import { CheckCircle2, ChevronDown, Loader2, RefreshCw, ShieldCheck, UserRoundCh
 import type { AcceptanceTestPhase } from '@/lib/attendance-acceptance-test'
 import { supabase } from '@/lib/supabase'
 import AdminBulkCoachAttendance from '@/components/admin/AdminBulkCoachAttendance'
+import { dutyStatusBuckets, periodExpectedBreakdown, rowsForCoach, type DutyDrill } from '@/lib/coach-duty-summary'
 
-type DutyItem = {
+export type DutyItem = {
   id: string
   seasonId: string
   seasonName: string
@@ -110,15 +111,25 @@ async function accessToken() {
   return session.access_token
 }
 
-export default function AdminCoachDuty() {
+const dutyDrillLabels: Record<DutyDrill, string> = {
+  checkedIn: '已簽到',
+  late: '遲到',
+  missed: '未簽到',
+  leave: '請假',
+  awaitingSubstitute: '待班',
+  substituteCompleted: '完成',
+}
+
+export default function AdminCoachDuty({ previewItems, previewCoaches, initialCoachId = 'all' }: { previewItems?: DutyItem[]; previewCoaches?: CoachOption[]; initialCoachId?: string } = {}) {
   const { language } = useLanguage()
   const formatDate = (value: string, withTime = false) => formatDutyDate(value, withTime, language)
   const currentPeriod = taipeiYearMonth()
-  const [items, setItems] = useState<DutyItem[]>([])
-  const [coaches, setCoaches] = useState<CoachOption[]>([])
+  const [items, setItems] = useState<DutyItem[]>(previewItems ?? [])
+  const [drill, setDrill] = useState<DutyDrill | null>(null)
+  const [coaches, setCoaches] = useState<CoachOption[]>(previewCoaches ?? [])
   const [audits, setAudits] = useState<Audit[]>([])
   const [acceptanceTest, setAcceptanceTest] = useState<AcceptanceTest | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!previewItems)
   const [saving, setSaving] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -126,7 +137,7 @@ export default function AdminCoachDuty() {
   const [seasonFilter, setSeasonFilter] = useState('all')
   const [monthFilter, setMonthFilter] = useState(currentPeriod.month)
   const [courseFilter, setCourseFilter] = useState('all')
-  const [coachFilter, setCoachFilter] = useState('all')
+  const [coachFilter, setCoachFilter] = useState(initialCoachId)
   const [statusFilter, setStatusFilter] = useState('all')
   const [scheduleFilter, setScheduleFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState<'today' | 'pending' | 'all'>('today')
@@ -157,11 +168,12 @@ export default function AdminCoachDuty() {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { if (previewItems) return; void load() }, [load, previewItems])
   useEffect(() => {
+    if (previewItems) return
     const timer = window.setInterval(() => { void load(true) }, 45_000)
     return () => window.clearInterval(timer)
-  }, [load])
+  }, [load, previewItems])
   useEffect(() => {
     if (!correctionItem) return
 
@@ -250,14 +262,10 @@ export default function AdminCoachDuty() {
     if (monthFilter !== 'all' && item.sessionDate.slice(5, 7) !== monthFilter) return false
     return true
   }), [items, monthFilter, yearFilter, seasonFilter])
-  const summaries = [
-    ['期間應到', periodItems.filter((item) => !item.isCancelled).length, 'text-black'],
-    ['準時', periodItems.filter((item) => item.attendanceState === 'on_time').length, 'text-emerald-700'],
-    ['遲到', periodItems.filter((item) => item.attendanceState === 'late').length, 'text-amber-700'],
-    ['請假代班完成', periodItems.filter((item) => item.leaveStatus === 'approved' && item.actualCoachId && ['on_time', 'late'].includes(item.attendanceState)).length, 'text-blue-700'],
-    ['待安排代班', periodItems.filter((item) => item.leaveStatus === 'approved' && !item.actualCoachId).length, 'text-amber-700'],
-    ['未簽到待確認', periodItems.filter((item) => ['not_checked_in', 'substitute_absent'].includes(item.attendanceState)).length, 'text-amber-700'],
-  ] as const
+  const coachRows = useMemo(() => rowsForCoach(periodItems, coachFilter), [coachFilter, periodItems])
+  const expected = useMemo(() => periodExpectedBreakdown(coachRows), [coachRows])
+  const buckets = useMemo(() => dutyStatusBuckets(coachRows), [coachRows])
+  const selectedCoachName = coaches.find((coach) => coach.id === coachFilter)?.name ?? ''
 
   const courseOptions = [...new Map(items.map((item) => [item.courseSeasonCourseId, item.courseName])).entries()]
   const scheduledCoachesBySession = useMemo(() => {
@@ -299,8 +307,13 @@ export default function AdminCoachDuty() {
     if (statusFilter !== 'all' && statusFilter !== 'anomaly' && item.attendanceState !== statusFilter) return false
     return true
   }), [coachFilter, courseFilter, items, monthFilter, priorityFilter, scheduleFilter, statusFilter, yearFilter, seasonFilter])
+  const listed = drill ? buckets[drill] : filtered
 
   async function action(id: string, body: Record<string, unknown>) {
+    if (previewItems) {
+      setMessage('這是介面預覽，不會寫入出勤資料。')
+      return false
+    }
     setSaving(id)
     setError('')
     setMessage('')
@@ -411,7 +424,26 @@ export default function AdminCoachDuty() {
             </div>
           </details>
         ) : null}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">{summaries.map(([label, value, tone]) => <div key={label} className="rounded-lg border border-black/10 bg-apple-gray-50 p-3"><p className={`text-xl font-black ${tone}`}>{value}</p><p className="mt-1 text-[11px] font-bold text-apple-gray-500">{label}</p></div>)}</div>
+        <div data-testid="admin-duty-stats" className="rounded-lg border border-black/10 bg-white p-3">
+          <p className="text-xs font-black text-apple-gray-500">期間應到{selectedCoachName ? ` · ${selectedCoachName}` : ' · 全部教練'}</p>
+          <p className="mt-1 text-2xl font-black text-black">{expected.expected} <span className="text-sm font-bold text-apple-gray-600">節應到</span> <span className="ml-3 text-2xl">{expected.attended}</span> <span className="text-sm font-bold text-apple-gray-600">節實到</span></p>
+          <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-600">課表 {expected.timetable} 節，扣請假 {expected.leaveSessions}、代班 {expected.substituteSessions}。教練到課率 {expected.rate === null ? '—' : `${Math.round(expected.rate * 100)}%`}，和學員到課率分開。每位教練只算自己被排到的節；代班被拒絕的節算回原教練。</p>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {(['checkedIn', 'late', 'missed', 'leave'] as const).map((key) => (
+            <button key={key} type="button" aria-pressed={drill === key} onClick={() => setDrill((current) => current === key ? null : key)} className={drill === key ? 'min-h-16 rounded-lg border-2 border-black bg-white p-3 text-left' : 'min-h-16 rounded-lg border border-black/10 bg-apple-gray-50 p-3 text-left'}>
+              <p className={`text-xl font-black ${key === 'checkedIn' ? 'text-emerald-700' : key === 'leave' ? 'text-orange-700' : 'text-amber-700'}`}>{buckets[key].length}</p>
+              <p className="mt-1 text-[11px] font-bold text-apple-gray-500">{dutyDrillLabels[key]}{key === 'missed' ? ' · 含代班未簽到' : ''}</p>
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-black text-apple-gray-500">小標籤</span>
+          {(['awaitingSubstitute', 'substituteCompleted'] as const).map((key) => (
+            <button key={key} type="button" aria-pressed={drill === key} onClick={() => setDrill((current) => current === key ? null : key)} className={drill === key ? 'inline-flex min-h-11 items-center rounded-full bg-black px-3 text-xs font-black text-white' : key === 'awaitingSubstitute' ? 'inline-flex min-h-11 items-center rounded-full bg-amber-50 px-3 text-xs font-black text-amber-800' : 'inline-flex min-h-11 items-center rounded-full bg-blue-50 px-3 text-xs font-black text-blue-800'}>{dutyDrillLabels[key]} {buckets[key].length}</button>
+          ))}
+        </div>
+        {drill ? <p className="mt-3 text-sm font-bold text-apple-gray-700">正在查看{dutyDrillLabels[drill]} {buckets[drill].length} 筆課次。<button type="button" onClick={() => setDrill(null)} className="ml-2 underline">回到原列表</button></p> : null}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold text-apple-gray-500">資料會每 45 秒自動更新；需要立即核對時可手動刷新。</p>
           <button type="button" onClick={() => void load()} disabled={loading} className="apple-button-outline gap-2 px-4 py-2 text-xs disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />刷新教練出勤</button>
@@ -438,11 +470,11 @@ export default function AdminCoachDuty() {
           <select value={scheduleFilter} onChange={(event) => setScheduleFilter(event.target.value)} className="apple-input"><option value="all">全部排班</option><option value="leave">只看請假</option><option value="substitute">只看代班</option><option value="regular">原定出勤</option></select>
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="apple-input"><option value="all">全部狀態</option><option value="anomaly">只看異常</option><option value="on_time">準時</option><option value="late">遲到</option><option value="not_checked_in">未簽到待確認</option><option value="substitute_absent">未簽到待確認（代班）</option><option value="missing_start_time">未設定時間</option></select>
         </div>
-        <AdminBulkCoachAttendance key={[seasonFilter, yearFilter, monthFilter, courseFilter, coachFilter, scheduleFilter, statusFilter, priorityFilter].join(':')} assignmentIds={filtered.map(item => item.id)} onSaved={load} />
+        {previewItems ? null : <AdminBulkCoachAttendance key={[seasonFilter, yearFilter, monthFilter, courseFilter, coachFilter, scheduleFilter, statusFilter, priorityFilter].join(':')} assignmentIds={listed.map(item => item.id)} onSaved={load} />}
         {error ? <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p> : null}
         {message ? <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-700">{message}</p> : null}
         <div className="mt-4 space-y-2">
-          {loading && !items.length ? <p className="p-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></p> : filtered.map((item) => {
+          {loading && !items.length ? <p className="p-8 text-center"><Loader2 className="mx-auto h-5 w-5 animate-spin" /></p> : listed.map((item) => {
             const latestAudit = audits.find((audit) => audit.assignment_id === item.id)
             const anomaly = ['not_checked_in', 'substitute_absent', 'missing_start_time'].includes(item.attendanceState) || (item.leaveStatus === 'approved' && !item.actualCoachId)
             const scheduledCoachNames = scheduledCoachesBySession.get(`${item.courseSeasonCourseId}:${item.sessionDate}`) ?? [item.scheduledCoachName]
@@ -463,7 +495,7 @@ export default function AdminCoachDuty() {
               {latestAudit ? <p className="mt-3 text-[11px] font-semibold text-apple-gray-500">最近稽核：{auditLabel(latestAudit.action)} · {formatDate(latestAudit.created_at, true)}{latestAudit.reason ? <span translate="no">{` · ${latestAudit.reason}`}</span> : null}</p> : null}
             </div></details>
           })}
-          {!loading && !filtered.length ? <p className="rounded-lg border border-dashed border-black/15 p-8 text-center text-sm font-semibold text-apple-gray-500">目前沒有符合篩選條件的課次。</p> : null}
+          {!loading && !listed.length ? <p className="rounded-lg border border-dashed border-black/15 p-8 text-center text-sm font-semibold text-apple-gray-500">目前沒有符合篩選條件的課次。</p> : null}
         </div>
         <p className="mt-4 rounded-lg bg-violet-50 p-3 text-xs font-bold leading-5 text-violet-800">課酬目前只預留事實來源與狀態欄位，所有課次統一顯示「待設定課酬」；尚未啟用金額、扣薪、結算或付款。</p>
       </div>

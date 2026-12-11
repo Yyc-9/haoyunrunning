@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { groupCoachDutySessions } from '@/lib/coach-duty-sessions'
 import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
+import CoachGpsCheckIn, { type CoachGpsSelection } from '@/components/coach/CoachGpsCheckIn'
 
 export type DutyItem = {
   courseSeasonCourseId?: string
@@ -37,6 +38,7 @@ export type DutyItem = {
   attendanceState: string
   checkedInAt: string
   punctuality: '' | 'on_time' | 'late'
+  checkInPlace?: { locationLabel: string; source: 'gps' | 'preset' } | null
   manualCorrection?: boolean
   canViewCheckIn: boolean
   canCheckIn: boolean
@@ -51,7 +53,7 @@ export type DutyItem = {
 export type CoachOption = { id: string; name: string }
 
 export type DutyAction =
-  | { intent: 'check_in'; reason?: string }
+  | { intent: 'check_in'; reason?: string; place?: CoachGpsSelection }
   | { intent: 'respond_substitute'; response: 'accepted' | 'rejected' }
   | { intent: 'request_leave'; reason: string; invitedSubstituteId?: string }
 
@@ -126,6 +128,7 @@ type CoachDutyDetailsProps = {
   item: DutyItem
   dateItems?: DutyItem[]
   coaches: CoachOption[]
+  locationChoices?: readonly string[]
   activeTask: DutyTask
   onTaskChange: (task: DutyTask) => void
   leaveReason: string
@@ -144,6 +147,7 @@ export default function CoachDutyDetails({
   item,
   dateItems = [],
   coaches,
+  locationChoices = [],
   activeTask,
   onTaskChange,
   leaveReason,
@@ -230,7 +234,10 @@ export default function CoachDutyDetails({
       </div>
 
       {item.checkedInAt ? (
-        <p className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{item.manualCorrection ? '管理員登記時間' : '伺服器簽到時間'}：{formatDutyTime(item.checkedInAt)}</p>
+        <div className="mt-3 space-y-1 text-sm font-bold text-emerald-700">
+          <p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{item.manualCorrection ? '管理員登記時間' : '伺服器簽到時間'}：{formatDutyTime(item.checkedInAt)}</p>
+          {item.checkInPlace?.locationLabel ? <p className="flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" />{item.checkInPlace.locationLabel}{item.checkInPlace.source === 'gps' ? ' · GPS' : ' · 預設地點'}</p> : null}
+        </div>
       ) : item.checkInOpensAt ? (
         <p className="mt-3 text-sm font-semibold text-apple-gray-600">簽到開放時間：{formatDutyTime(item.checkInOpensAt)}（{APP_TIME_ZONE_LABEL}）</p>
       ) : null}
@@ -243,6 +250,15 @@ export default function CoachDutyDetails({
               <textarea value={manualReason} onChange={(event) => onManualReasonChange(event.target.value)} rows={3} maxLength={800} className="apple-input min-h-24 resize-y text-base" placeholder="請說明本堂補登原因（必填）" />
             </label>
           ) : null}
+          {item.canCheckIn && !item.checkedInAt && !item.managedByAdmin ? (
+            <CoachGpsCheckIn
+              groupName={`detail-check-in-place-${item.id}`}
+              locations={locationChoices}
+              defaultLocation={item.location}
+              busy={isSaving}
+              onCheckIn={(place) => onAction({ intent: 'check_in', place })}
+            />
+          ) : (
           <button
             type="button"
             disabled={!item.canCheckIn || isSaving || Boolean(item.checkedInAt) || (item.managedByAdmin && !manualReason.trim())}
@@ -257,6 +273,7 @@ export default function CoachDutyDetails({
             {isSaving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <UserRoundCheck className="h-5 w-5" aria-hidden="true" />}
             {checkInLabel(item, language)}
           </button>
+          )}
           {!item.checkedInAt && item.attendanceState === 'not_checked_in' ? <p className="mt-2 text-sm font-semibold leading-5 text-amber-800">尚未簽到不等於未到課；目前標記為待確認。</p> : null}
         </div>
       ) : null}
@@ -271,6 +288,7 @@ export default function CoachDutyDetails({
             <div id={`substitute-task-${item.id}`} className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button type="button" disabled={isSaving} onClick={() => onAction({ intent: 'respond_substitute', response: 'accepted' })} className="min-h-11 rounded-xl bg-black px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">接受代班</button>
               <button type="button" disabled={isSaving} onClick={() => onAction({ intent: 'respond_substitute', response: 'rejected' })} className="min-h-11 rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm font-black text-black disabled:opacity-50">拒絕代班</button>
+              <p className="sm:col-span-2 text-xs font-semibold leading-5 text-sky-900">拒絕後這一堂會回到原教練。</p>
             </div>
           ) : null}
         </section>

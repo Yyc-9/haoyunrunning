@@ -6,7 +6,8 @@ import {
   canRequestLeaveAtState,
   coachDutyActionCoachId,
 } from '@/lib/coach-duty-policy'
-import { coachDutyPunctuality, coachDutyWindow, loadCoachDutyItems } from '@/lib/coach-session-duty'
+import { normalizeCoachCheckInPlace } from '@/lib/coach-checkin-location'
+import { coachCheckInLocationChoices, coachDutyPunctuality, coachDutyWindow, loadCoachDutyItems, recordCoachCheckInPlace } from '@/lib/coach-session-duty'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getIsolatedMondayCourse, getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 
@@ -67,7 +68,7 @@ export async function GET(request: NextRequest) {
           scheduledCoachName: '測試教練', actualCoachId: auth.user.id, actualCoachName: '測試教練', coachRole: 'coach',
           leaveStatus: leave?.status ?? 'none', leaveReason: leave?.reason ?? '', recommendedSubstituteId: '', recommendedSubstituteName: '',
           substituteCoachId: '', substituteCoachName: '', substituteResponse: 'none', adminStatus: leave ? 'pending' : 'not_required', adminReason: '',
-          attendanceState, checkedInAt: checkin?.checkedInAt ?? '', punctuality: checkin?.punctuality ?? '', manualCorrection: false,
+          attendanceState, checkedInAt: checkin?.checkedInAt ?? '', punctuality: checkin?.punctuality ?? '', checkInPlace: null, manualCorrection: false,
           canViewCheckIn: !leave,
           canCheckIn: !checkin && !leave && window.phase === 'open', checkInOpensAt: window.opensAt?.toISOString() ?? '',
           canRequestLeave: !checkin && !leave, canRespondSubstitute: false,
@@ -194,10 +195,11 @@ export async function POST(request: NextRequest) {
       if (error) {
         return NextResponse.json({ error: error.message || '簽到狀態已變更，請重新整理。' }, { status: 409, headers })
       }
+      const placeNote = await rememberCoachCheckInPlace(assignment.course_season_course_id, assignment.id, body.place)
       return NextResponse.json({
-        message: managedByAdmin
+        message: (managedByAdmin
           ? punctuality === 'on_time' ? '已為本堂實際授課教練代登準時到課。' : '已為本堂實際授課教練代登遲到到課。'
-          : punctuality === 'on_time' ? '已完成準時簽到。' : '已完成遲到簽到。',
+          : punctuality === 'on_time' ? '已完成準時簽到。' : '已完成遲到簽到。') + placeNote,
         transition,
       }, { headers })
     }
@@ -294,4 +296,26 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error instanceof Error ? error.message : '更新教練到課資料失敗。' }, { status: 500, headers })
   }
 }
+async function rememberCoachCheckInPlace(courseSeasonCourseId: string, assignmentId: string, requested: unknown) {
+  if (!requested || typeof requested !== 'object') return ''
+  try {
+    const choices = await coachCheckInLocationChoices(courseSeasonCourseId)
+    const record = requested as { locationLabel?: unknown; latitude?: unknown; longitude?: unknown; accuracyMeters?: unknown }
+    const place = normalizeCoachCheckInPlace({
+      requestedLabel: record.locationLabel,
+      sessionLocation: choices.sessionLocation,
+      presetLocations: choices.presets,
+      latitude: record.latitude,
+      longitude: record.longitude,
+      accuracyMeters: record.accuracyMeters,
+    })
+    if (!place) return ''
+    const recorded = await recordCoachCheckInPlace(assignmentId, place)
+    if (!recorded) return ''
+    return place.source === 'gps' ? ' 已記錄 GPS 與所選地點。' : ' 已記錄所選地點。'
+  } catch {
+    return ''
+  }
+}
+
 import { archivedSeasonResponse } from '@/lib/season-write-guard'

@@ -19,6 +19,7 @@ import AcceptanceTestCheckin from '@/components/AcceptanceTestCheckin'
 import { supabase } from '@/lib/supabase'
 import { displayCourseTime } from '@/lib/course-sort'
 import { attendanceVerification, studentCheckinOpen, type StudentCheckin } from '@/lib/student-checkin'
+import { validStudentGps } from '@/lib/attendance-mark'
 
 type AttendancePayload = {
   season?: { id: string; name: string; code: string; endsOn: string }
@@ -55,16 +56,17 @@ async function getAccessToken() {
   return session.access_token
 }
 
-export default function StudentAttendancePanel() {
+export default function StudentAttendancePanel({ previewPayload }: { previewPayload?: AttendancePayload } = {}) {
   const { language } = useLanguage()
-  const [payload, setPayload] = useState<AttendancePayload>({})
-  const [isLoading, setIsLoading] = useState(true)
+  const [payload, setPayload] = useState<AttendancePayload>(previewPayload ?? {})
+  const [isLoading, setIsLoading] = useState(!previewPayload)
   const [busyKey, setBusyKey] = useState('')
   const [editingRequestId, setEditingRequestId] = useState('')
   const [targetValue, setTargetValue] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [seasonId, setSeasonId] = useState('')
+  const [unlockedKeys, setUnlockedKeys] = useState<Record<string, boolean>>({})
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000)
@@ -91,8 +93,9 @@ export default function StudentAttendancePanel() {
   }, [seasonId])
 
   useEffect(() => {
+    if (previewPayload) return
     void loadAttendance()
-  }, [loadAttendance])
+  }, [loadAttendance, previewPayload])
 
   const courses = useMemo(() => payload.courses ?? [], [payload.courses])
   const enrollments = useMemo(() => payload.enrollments ?? [], [payload.enrollments])
@@ -163,7 +166,48 @@ export default function StudentAttendancePanel() {
     }).sort((first, second) => first.startsAt - second.startsAt || first.label.localeCompare(second.label, 'zh-TW'))
   }
 
-  async function runAction(key: string, body: Record<string, string>) {
+  async function gpsCheckIn(key: string, enrollmentId: string, courseSeasonCourseId: string, sessionDate: string) {
+    setBusyKey(key)
+    setError('')
+    setMessage('')
+    if (!navigator.geolocation) {
+      setError('GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
+      setBusyKey('')
+      return
+    }
+    let position: GeolocationPosition
+    try {
+      position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('gps')), { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 })
+      })
+    } catch {
+      setError('GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
+      setBusyKey('')
+      return
+    }
+    if (!validStudentGps(position.coords.latitude, position.coords.longitude)) {
+      setError('GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
+      setBusyKey('')
+      return
+    }
+    if (previewPayload) {
+      window.sessionStorage.setItem(`class-plan-unlock:${courseSeasonCourseId}:${sessionDate}`, '1')
+      setUnlockedKeys((current) => ({ ...current, [`${enrollmentId}:${courseSeasonCourseId}:${sessionDate}`]: true }))
+      setMessage('GPS 打卡成功，當天課表已解鎖。')
+      setBusyKey('')
+      return
+    }
+    await runAction(key, {
+      intent: 'check_in',
+      enrollmentId,
+      courseSeasonCourseId,
+      sessionDate,
+      latitude: position.coords.latitude,
+      longitude: position.coords.longitude,
+    })
+  }
+
+  async function runAction(key: string, body: Record<string, string | number>) {
     setBusyKey(key)
     setError('')
     setMessage('')
@@ -196,15 +240,15 @@ export default function StudentAttendancePanel() {
   }
 
   function checkinControl(enrollmentId: string, course: StudentAttendanceCourse, sessionDate: string) {
-    const checked = payload.checkins?.find((item) => item.enrollment_id === enrollmentId && item.course_season_course_id === course.courseSeasonCourseId && item.session_date === sessionDate)
+    const checked = Boolean(unlockedKeys[`${enrollmentId}:${course.courseSeasonCourseId}:${sessionDate}`]) || payload.checkins?.find((item) => item.enrollment_id === enrollmentId && item.course_season_course_id === course.courseSeasonCourseId && item.session_date === sessionDate)
     const marked = payload.attendance?.find((item) => item.enrollment_id === enrollmentId && item.course_season_course_id === course.courseSeasonCourseId && item.session_date === sessionDate)
     const cancelled = cancellations.some((item) => item.course_season_course_id === course.courseSeasonCourseId && item.session_date === sessionDate)
     const open = !cancelled && studentCheckinOpen(sessionDate, course.startTime ?? '', now)
     const key = `checkin:${enrollmentId}:${course.courseSeasonCourseId}:${sessionDate}`
     return <div className="mt-3 rounded-lg border border-black/10 bg-white p-3">
       <p className="text-xs font-bold text-apple-gray-700">{cancelled ? '本堂停課' : attendanceVerification(Boolean(checked), marked?.status)}</p>
-      <p className="mt-1 text-xs text-apple-gray-500">學員自主簽到與教練現場點名分別記錄。開課前後各 15 分鐘開放簽到。</p>
-      {!checked && open ? <button type="button" disabled={Boolean(busyKey)} className="apple-button-primary mt-3 min-h-11 w-full sm:w-auto" onClick={() => void runAction(key, { intent: 'check_in', enrollmentId, courseSeasonCourseId: course.courseSeasonCourseId, sessionDate })}>{busyKey === key ? '正在簽到…' : '我已到場，簽到'}</button> : null}
+      <p className="mt-1 text-xs text-apple-gray-500">GPS 打卡成功會立刻解鎖當天課表。打卡失敗不能改用手填，請口頭詢問其他學員。</p>
+      {!checked && open ? <button type="button" disabled={Boolean(busyKey)} className="apple-button-primary mt-3 min-h-11 w-full sm:w-auto" onClick={() => void gpsCheckIn(key, enrollmentId, course.courseSeasonCourseId, sessionDate)}>{busyKey === key ? '正在取得 GPS…' : 'GPS 打卡'}</button> : null}
     </div>
   }
 
@@ -223,7 +267,7 @@ export default function StudentAttendancePanel() {
         </div>
       </div>
 
-      <AcceptanceTestCheckin role="student" className="m-4 sm:m-5" />
+      {previewPayload ? null : <AcceptanceTestCheckin role="student" className="m-4 sm:m-5" />}
 
       {error ? <p className="m-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">{error}</p> : null}
       {message ? <p className="m-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p> : null}

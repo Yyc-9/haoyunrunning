@@ -47,6 +47,41 @@ test('開課前為準時，開課後十五分鐘內為遲到', () => {
   )
 })
 
+test('未簽到判定依固定優先順序，不看課程結束時間', () => {
+  const closed = new Date('2026-07-14T11:16:00.000Z')
+  const openBeforeStart = new Date('2026-07-14T10:50:00.000Z')
+  const openAfterStart = new Date('2026-07-14T11:05:00.000Z')
+  const beforeWindow = new Date('2026-07-14T10:44:00.000Z')
+  const base = {
+    sessionDate: '2026-07-14',
+    startTime: '19:00',
+    now: closed,
+    checkedInPunctuality: null,
+    leaveApproved: false,
+    hasActualCoach: true,
+    isSubstitute: false,
+    cancelled: false,
+  } as const
+
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, cancelled: true, checkedInPunctuality: 'late' }), 'cancelled')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, startTime: '', checkedInPunctuality: 'on_time' }), 'missing_start_time')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, checkedInPunctuality: 'on_time' }), 'on_time')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, checkedInPunctuality: 'late' }), 'late')
+  assert.equal(resolveCoachDutyAttendanceState({
+    ...base,
+    leaveApproved: true,
+    hasActualCoach: false,
+    isSubstitute: true,
+  }), 'leave_approved')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, now: beforeWindow }), 'upcoming')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, now: openBeforeStart }), 'check_in_open')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, now: openAfterStart }), 'check_in_open')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, isSubstitute: true }), 'substitute_absent')
+  assert.equal(resolveCoachDutyAttendanceState(base), 'not_checked_in')
+  assert.equal(coachDutyPunctuality('2026-07-14', '19:00', openBeforeStart), 'on_time')
+  assert.equal(coachDutyPunctuality('2026-07-14', '19:00', openAfterStart), 'late')
+})
+
 test('停課、缺少時間、請假及代班未到各自保留不同事實', () => {
   const base = {
     sessionDate: '2026-07-14',

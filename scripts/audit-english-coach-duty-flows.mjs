@@ -38,7 +38,7 @@ export async function auditCoachDutyFlows({ open, record, scenario, duty, base, 
         await page.getByRole('button', { name: 'View details', exact: true }).first().click()
         const dialog = page.getByRole('dialog').filter({ visible: true })
         await dialog.waitFor()
-        if (action === 'check_in') await submit(dialog.getByRole('button', { name: 'Check in for teaching', exact: true }))
+        if (action === 'check_in') await submit(dialog.getByRole('button', { name: 'GPS check-in', exact: true }))
         if (['leave', 'leave_admin', 'reinvite'].includes(action)) {
           const toggle = dialog.getByRole('button', { name: action === 'reinvite' ? /Invite a substitute again/ : /Leave and substitution/ })
           if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
