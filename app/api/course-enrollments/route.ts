@@ -225,6 +225,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '無法確認這筆課程報名。' }, { status: 400 })
   }
 
+  const testAccount = await getIsolatedTestAccount(user)
+  if (testAccount?.previewOnly) {
+    const enrollment = { id: `sandbox-enrollment-${Date.now()}`, course_slug: courseSlug, preferred_course: course.name, status: 'pending_transfer', created_at: new Date().toISOString() }
+    await updateIsolatedTestState(testAccount, (state) => ({
+      ...state,
+      sandboxEnrollments: [...(Array.isArray(state.sandboxEnrollments) ? state.sandboxEnrollments : []), enrollment].slice(-20),
+    }))
+    return NextResponse.json({ enrollment, isolatedTest: true, message: '這次報名只留在預覽沙盒，沒有寫入正式名單。' })
+  }
+
   const { data: activeLead, error: activeLeadError } = await supabaseAdmin
     .from('signup_leads')
     .select('id, course_slug, preferred_course, status, amount_text, billing_start_session_date, prior_attendance_claimed, attendance_verification_status, transfer_last_five, student_review_message, created_at, payment_submitted_at')
@@ -412,6 +422,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error?.message || '建立網站報名記錄失敗。' }, { status: 500 })
     }
 
+    const { data: enrolledProfile } = await supabaseAdmin.from('profiles').select('id').ilike('email', email).maybeSingle()
+    if (enrolledProfile?.id) {
+      await awardProfileBadge(enrolledProfile.id, 'first-course', `完成 ${data.preferred_course || '課程'} 報名`)
+    }
+
     return NextResponse.json({ enrollment: courseEnrollmentPayload(data) }, { status: 201 })
   }
 
@@ -470,4 +485,6 @@ export async function PATCH(request: NextRequest) {
 
   return NextResponse.json({ enrollment: courseEnrollmentPayload(data) })
 }
+import { awardProfileBadge } from '@/lib/award-profile-badge'
+import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 import { archivedSeasonResponse } from '@/lib/season-write-guard'

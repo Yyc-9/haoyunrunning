@@ -8,6 +8,7 @@ import {
 } from '@/lib/attendance-acceptance-test'
 import { getCurrentCourseSeason } from '@/lib/course-seasons-server'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
+import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 
 const headers = { 'Cache-Control': 'no-store' }
 
@@ -99,6 +100,16 @@ export async function POST(request: NextRequest) {
   if (!role) return NextResponse.json({ error: '測試簽到身分無效。' }, { status: 400, headers })
   const loaded = await responsePayload(request, role)
   if ('response' in loaded) return loaded.response
+
+  const previewAccount = await getIsolatedTestAccount(loaded.eligibility.user)
+  if (previewAccount?.previewOnly) {
+    const checkedInAt = new Date().toISOString()
+    await updateIsolatedTestState(previewAccount, (state) => ({
+      ...state,
+      acceptanceCheckins: { ...(state.acceptanceCheckins as Record<string, string> | undefined), [role]: checkedInAt },
+    }))
+    return NextResponse.json({ message: '這次簽到只留在預覽沙盒。', checkedInAt, isolatedTest: true }, { headers })
+  }
 
   const now = new Date()
   if (!canSubmitAcceptanceCheckIn({ now, alreadyCheckedIn: Boolean(loaded.checkin) })) {

@@ -4,9 +4,8 @@ import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import {
-  ArrowRight, Award, CalendarCheck2, ChevronDown, CircleUserRound, Crown, Edit3, ExternalLink, HeartHandshake,
-  Instagram, LockKeyhole, MapPin, Medal, MessageCircleHeart, Route, ShoppingBag,
-  Sparkles, Target, TicketCheck, Trophy, UserRound, UsersRound,
+  ArrowRight, CalendarCheck2, ChevronDown, CircleUserRound, Edit3, ExternalLink,
+  Instagram, MapPin, ShoppingBag, Sparkles, Target, TicketCheck, UsersRound,
 } from 'lucide-react'
 import { useAuth } from '@/app/providers'
 import { useLanguage } from '@/app/language-context'
@@ -14,6 +13,9 @@ import CoachAccountStatus from '@/components/CoachAccountStatus'
 import {
   emptyProfile, getRaceCountdown, getRaceEvent, getTargetEventLabel,
 } from '@/lib/runner-profile'
+import { medalsForDisplay } from '@/lib/achievement-catalog'
+import MedalRow from '@/components/MedalRow'
+import PointShopPanel from '@/components/PointShopPanel'
 import { isFinanceViewer } from '@/lib/finance-viewers'
 import ProfileLoading from './loading'
 
@@ -26,26 +28,6 @@ const accountLinks = [
   { href: '/group-signup', icon: UsersRound, title: '開放團練' },
   { href: '/shop', icon: ShoppingBag, title: '好運商店' },
 ]
-
-const achievementIcons = {
-  'user-round': UserRound,
-  'ticket-check': TicketCheck,
-  'message-circle-heart': MessageCircleHeart,
-  'calendar-check': CalendarCheck2,
-  route: Route,
-  medal: Medal,
-  trophy: Trophy,
-  'heart-handshake': HeartHandshake,
-  crown: Crown,
-  award: Award,
-} as const
-
-const rarityTone = {
-  common: 'border-black/10 bg-white text-black',
-  rare: 'border-blue-200 bg-blue-50 text-blue-950',
-  epic: 'border-emerald-200 bg-emerald-50 text-emerald-950',
-  legendary: 'border-amber-300 bg-amber-50 text-amber-950',
-} as const
 
 function getRunningLabel(value: string, language: string) {
   if (!value) return '待補充'
@@ -252,19 +234,10 @@ export default function ProfilePage() {
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-apple-gray-200"><div className="h-full rounded-full bg-black" style={{ width: `${completion}%` }} /></div>
 
-          <div className="mobile-profile-badges mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3 sm:gap-4">
-            {achievements.map((badge) => {
-              const Icon = achievementIcons[badge.icon as keyof typeof achievementIcons] ?? Award
-              return (
-                <article key={badge.slug} className={`min-h-40 rounded-lg border p-3 sm:min-h-52 sm:p-5 ${badge.earned ? rarityTone[badge.rarity] : 'border-black/10 bg-apple-gray-100 text-apple-gray-500'}`}>
-                  <div className="flex items-start justify-between gap-2"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-white ring-1 ring-black/10">{badge.earned ? <Icon className="h-5 w-5" /> : <LockKeyhole className="h-4 w-4" />}</div><span className="rounded-full bg-white/80 px-2 py-1 text-[10px] font-black">{badge.category}</span></div>
-                  <h3 className="mt-3 text-base font-black sm:mt-4 sm:text-lg">{badge.name}</h3>
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-5 opacity-80 sm:mt-2 sm:line-clamp-3 sm:text-sm sm:leading-6">{badge.description}</p>
-                  <p className="mt-2 border-t border-current/10 pt-2 text-[10px] font-bold leading-4 opacity-65 sm:mt-3 sm:text-[11px]">{badge.earned ? badge.reason || '已獲得' : badge.unlockHint}</p>
-                </article>
-              )
-            })}
+          <div className="mt-5">
+            <MedalRow medals={medalsForDisplay(achievements.map((badge) => ({ slug: badge.slug, earned: badge.earned, reason: badge.reason, awardedAt: badge.awardedAt })))} />
           </div>
+          <PointShopPanel />
         </section>
 
         <section className="border-t border-black/10 py-7">

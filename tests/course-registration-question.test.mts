@@ -54,7 +54,7 @@ function enrollmentEnvironment(config: typeof question | undefined = question) {
   const inserted: Array<{ payload: { registrationQuestionAnswer: unknown } }> = []
   const db = { from(table: string) {
     const query = {
-      select() { return query }, eq() { return query }, in() { return query }, order() { return query }, limit() { return query },
+      select() { return query }, eq() { return query }, ilike() { return query }, in() { return query }, order() { return query }, limit() { return query },
       insert(row: typeof inserted[number]) { inserted.push(row); return query },
       async maybeSingle() { return { data: table === 'legacy_students' ? { name: '測試學員' } : null, error: null } },
       async single() { return { data: { id: 'created' }, error: null } },
@@ -72,6 +72,7 @@ function enrollmentEnvironment(config: typeof question | undefined = question) {
     '@/lib/managed-courses-server': { getManagedCourses: async () => [{ slug: 'mixed', name: '混合訓練' }] },
     '@/lib/course-seasons-server': { getCurrentCourseSeason: async () => ({ id: 'season', courseCapacities: {}, courseOfferingIds: {}, courseOverrides: { mixed: { registrationQuestion: config } } }) },
     '@/lib/supabase-server': { supabaseAdmin: db, getAuthedUser: async () => ({ id: 'user', email: 'test@example.invalid' }) },
+    '@/lib/test-account': { getIsolatedTestAccount: async () => null, updateIsolatedTestState: async () => null },
     '@/lib/course-pricing-token': { verifyCourseQuoteToken: () => ({ email: 'test@example.invalid', courseSlug: 'mixed', seasonId: 'season', referrer: '', quote }) },
     '@/lib/payment-workflow': { transitionRemittanceStatus: () => 'pending_review' },
   }

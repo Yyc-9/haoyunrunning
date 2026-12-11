@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { awardProfileBadge } from '@/lib/award-profile-badge'
 import { validStudentGps } from '@/lib/attendance-mark'
 import {
   attendanceCourseLabel,
@@ -134,7 +135,9 @@ export async function GET(request: NextRequest) {
         courseSlug: enrollment.course_slug, courseName: courseNames.get(enrollment.course_season_course_id) ?? enrollment.course_slug,
         name: enrollment.name, email: enrollment.email,
       })),
-      attendance, makeups, cancellations: [], isolatedTest: true,
+      attendance, makeups, cancellations: [],
+      checkins: Array.isArray(state.studentCheckins) ? state.studentCheckins : [],
+      isolatedTest: true,
     }, { headers: noStoreHeaders })
   }
 
@@ -252,7 +255,26 @@ export async function POST(request: NextRequest) {
 
   const testAccount = 'testAccount' in context ? context.testAccount : undefined
   if (intent === 'check_in') {
-    if (testAccount) return NextResponse.json({ error: '隔離測試帳號不會寫入正式簽到，請使用測試資料庫驗收。' }, { status: 409, headers: noStoreHeaders })
+    if (testAccount && !testAccount.previewOnly) return NextResponse.json({ error: '隔離測試帳號不會寫入正式簽到，請使用測試資料庫驗收。' }, { status: 409, headers: noStoreHeaders })
+    if (testAccount?.previewOnly) {
+      if (!validStudentGps(body.latitude, body.longitude)) {
+        return NextResponse.json({ error: 'GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。' }, { status: 400, headers: noStoreHeaders })
+      }
+      const courseId = cleanText(body.courseSeasonCourseId, 80)
+      const sessionDate = cleanText(body.sessionDate, 10)
+      if (!context.courses.some((course) => course.courseSeasonCourseId === courseId && course.sessionDates.includes(sessionDate))) {
+        return NextResponse.json({ error: '無效的簽到課次。' }, { status: 400, headers: noStoreHeaders })
+      }
+      const checkedInAt = new Date().toISOString()
+      await updateIsolatedTestState(testAccount, (state) => {
+        const current = Array.isArray(state.studentCheckins) ? state.studentCheckins as Array<Record<string, unknown>> : []
+        const next = current.filter((item) => item.enrollment_id !== enrollment.id || item.course_season_course_id !== courseId || item.session_date !== sessionDate)
+        next.push({ enrollment_id: enrollment.id, course_season_course_id: courseId, session_date: sessionDate, checked_in_at: checkedInAt })
+        const medals = Array.isArray(state.sandboxMedals) ? state.sandboxMedals as string[] : []
+        return { ...state, studentCheckins: next, sandboxMedals: [...new Set([...medals, 'daily-checkin'])] }
+      })
+      return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId, isolatedTest: true }, { headers: noStoreHeaders })
+    }
     if (!validStudentGps(body.latitude, body.longitude)) {
       return NextResponse.json({ error: 'GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。' }, { status: 400, headers: noStoreHeaders })
     }
@@ -265,6 +287,7 @@ export async function POST(request: NextRequest) {
       p_enrollment_id: enrollment.id, p_course_id: courseId, p_session_date: sessionDate, p_actor_id: context.user.id,
     })
     if (error) return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders })
+    await awardProfileBadge(context.user.id, 'daily-checkin', '完成課堂 GPS 打卡')
     return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId }, { headers: noStoreHeaders })
   }
   if (testAccount) {

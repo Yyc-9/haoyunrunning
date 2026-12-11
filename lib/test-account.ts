@@ -1,9 +1,13 @@
 import 'server-only'
 
+import { cookies } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
 import { getCurrentCourseSeason } from '@/lib/course-seasons-server'
 import { getManagedCourses } from '@/lib/managed-courses-server'
+import { PREVIEW_ROLE_PROFILE_ID, previewRoleSandboxEnabled } from '@/lib/preview-role-sandbox'
 import { supabaseAdmin } from '@/lib/supabase-server'
+
+const PREVIEW_SANDBOX_COOKIE = 'yyc_role_sandbox'
 
 export type IsolatedTestMode = 'student' | 'coach'
 
@@ -14,6 +18,8 @@ export type IsolatedTestAccount = {
   currentMode: IsolatedTestMode
   assignedCourseSlug: string
   sandboxState: Record<string, unknown>
+  /** 預覽沙盒只存在這個瀏覽器的 cookie，不回寫 internal_test_accounts。 */
+  previewOnly?: boolean
 }
 
 type TestAccountRow = {
@@ -40,6 +46,35 @@ function fromRow(row: TestAccountRow): IsolatedTestAccount {
   }
 }
 
+type PreviewSandbox = { mode: IsolatedTestMode; state: Record<string, unknown> }
+
+async function readPreviewSandbox(): Promise<PreviewSandbox | null> {
+  const raw = (await cookies()).get(PREVIEW_SANDBOX_COOKIE)?.value
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as { mode?: unknown; state?: unknown }
+    if (parsed.mode !== 'student' && parsed.mode !== 'coach') return null
+    const state = parsed.state && typeof parsed.state === 'object' && !Array.isArray(parsed.state)
+      ? parsed.state as Record<string, unknown>
+      : {}
+    return { mode: parsed.mode, state }
+  } catch {
+    return null
+  }
+}
+
+async function writePreviewSandbox(value: PreviewSandbox) {
+  const raw = JSON.stringify(value)
+  if (raw.length > 3500) throw new Error('預覽沙盒已滿，這次沒有儲存。')
+  ;(await cookies()).set(PREVIEW_SANDBOX_COOKIE, raw, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: true,
+    path: '/',
+    maxAge: 60 * 60 * 24 * 14,
+  })
+}
+
 export async function getIsolatedTestAccount(user: Pick<User, 'id' | 'email'> | null | undefined) {
   if (!supabaseAdmin || !user || !normalizeEmail(user.email)) return null
 
@@ -51,10 +86,33 @@ export async function getIsolatedTestAccount(user: Pick<User, 'id' | 'email'> | 
     .eq('active', true)
     .maybeSingle()
   if (error) throw error
-  return existing ? fromRow(existing as TestAccountRow) : null
+  if (existing) return fromRow(existing as TestAccountRow)
+
+  if (!previewRoleSandboxEnabled(process.env.VERCEL_ENV) || user.id !== PREVIEW_ROLE_PROFILE_ID) return null
+  const { data: inactive, error: inactiveError } = await supabaseAdmin
+    .from('internal_test_accounts')
+    .select('*')
+    .eq('profile_id', user.id)
+    .eq('email', normalizeEmail(user.email))
+    .maybeSingle()
+  if (inactiveError) throw inactiveError
+  if (!inactive) return null
+  const saved = await readPreviewSandbox()
+  const account = fromRow(inactive as TestAccountRow)
+  return {
+    ...account,
+    active: true,
+    currentMode: saved?.mode ?? account.currentMode,
+    sandboxState: saved?.state ?? {},
+    previewOnly: true,
+  }
 }
 
 export async function setIsolatedTestMode(account: IsolatedTestAccount, mode: IsolatedTestMode) {
+  if (account.previewOnly) {
+    await writePreviewSandbox({ mode, state: account.sandboxState })
+    return { ...account, currentMode: mode }
+  }
   if (!supabaseAdmin) throw new Error('Supabase 尚未設定。')
   const { data, error } = await supabaseAdmin
     .from('internal_test_accounts')
@@ -71,8 +129,12 @@ export async function updateIsolatedTestState(
   account: IsolatedTestAccount,
   updater: (current: Record<string, unknown>) => Record<string, unknown>,
 ) {
-  if (!supabaseAdmin) throw new Error('Supabase 尚未設定。')
   const nextState = updater(structuredClone(account.sandboxState))
+  if (account.previewOnly) {
+    await writePreviewSandbox({ mode: account.currentMode, state: nextState })
+    return { ...account, sandboxState: nextState }
+  }
+  if (!supabaseAdmin) throw new Error('Supabase 尚未設定。')
   const { data, error } = await supabaseAdmin
     .from('internal_test_accounts')
     .update({ sandbox_state: nextState, updated_at: new Date().toISOString() })

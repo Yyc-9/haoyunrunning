@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { awardProfileBadge } from '@/lib/award-profile-badge'
+import { raceResultNote } from '@/lib/student-medals'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 
@@ -38,14 +40,29 @@ export async function POST(request: NextRequest) {
     source: clean(body.source, 20) || 'catalog', notes: clean(body.notes, 500), created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   }
   if (!race.race_name) return NextResponse.json({ error: '請填寫賽事名稱。' }, { status: 400, headers })
+  const finishTime = clean(body.finish_time, 16)
+  const resultNote = finishTime ? raceResultNote(finishTime) : null
+  if (finishTime && !resultNote) return NextResponse.json({ error: '完賽時間請用 1:23:45 這種格式。' }, { status: 400, headers })
+  if (resultNote) {
+    race.notes = resultNote
+    race.status = 'completed'
+  }
   if (auth.testAccount) {
-    await updateIsolatedTestState(auth.testAccount, (state) => ({ ...state, studentRaces: [...(Array.isArray(state.studentRaces) ? state.studentRaces : []), race] }))
+    await updateIsolatedTestState(auth.testAccount, (state) => {
+      const medals = Array.isArray(state.sandboxMedals) ? state.sandboxMedals as string[] : []
+      return {
+        ...state,
+        studentRaces: [...(Array.isArray(state.studentRaces) ? state.studentRaces : []), race],
+        ...(resultNote ? { sandboxMedals: [...new Set([...medals, 'first-finish'])] } : {}),
+      }
+    })
     return NextResponse.json({ race, isolatedTest: true }, { headers })
   }
   const insert = { ...race }
   delete insert.id
   const { data, error } = await supabaseAdmin.from('student_races').insert(insert).select('*').single()
   if (error || !data) return NextResponse.json({ error: error?.message || '新增賽事失敗。' }, { status: 500, headers })
+  if (resultNote) await awardProfileBadge(auth.user.id, 'first-finish', resultNote)
   return NextResponse.json({ race: data }, { headers })
 }
 

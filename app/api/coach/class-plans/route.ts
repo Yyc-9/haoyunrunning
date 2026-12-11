@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { encodeClassSessionPlan, parseClassSessionPlan } from '@/lib/class-session-plan'
+import { encodeClassSessionPlan, parseClassSessionPlan, type ClassSessionPlan } from '@/lib/class-session-plan'
+import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 
 const headers = { 'Cache-Control': 'no-store' }
@@ -16,16 +17,27 @@ function weekStart(sessionDate: string) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(monday)
 }
 
+type SandboxClassPlan = ClassSessionPlan & { id: string }
+
+function sandboxPlans(state: Record<string, unknown>) {
+  return Array.isArray(state.classPlans) ? state.classPlans as SandboxClassPlan[] : []
+}
+
 async function requireCoach(request: NextRequest) {
   if (!supabaseAdmin) return { error: NextResponse.json({ error: 'Supabase 尚未設定。' }, { status: 500, headers }) }
   const user = await getAuthedUser(request.headers.get('authorization'))
   if (!user) return { error: NextResponse.json({ error: '請先登入教練帳號。' }, { status: 401, headers }) }
+  const testAccount = await getIsolatedTestAccount(user)
+  if (testAccount) {
+    if (testAccount.currentMode !== 'coach') return { error: NextResponse.json({ error: '請先切換至教練測試模式。' }, { status: 403, headers }) }
+    return { user, isAdmin: false, testAccount }
+  }
   const { data: profile, error } = await supabaseAdmin.from('profiles').select('id, role').eq('id', user.id).maybeSingle()
   if (error) return { error: NextResponse.json({ error: error.message }, { status: 500, headers }) }
   if (!profile || !['coach', 'admin'].includes(profile.role)) {
     return { error: NextResponse.json({ error: '目前帳號沒有教練權限。' }, { status: 403, headers }) }
   }
-  return { user, isAdmin: profile.role === 'admin' }
+  return { user, isAdmin: profile.role === 'admin', testAccount: null }
 }
 
 export async function GET(request: NextRequest) {
@@ -34,6 +46,10 @@ export async function GET(request: NextRequest) {
   const sessionDate = clean(request.nextUrl.searchParams.get('sessionDate'), 10)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) {
     return NextResponse.json({ plans: [] }, { headers })
+  }
+  if (auth.testAccount) {
+    const plans = sandboxPlans(auth.testAccount.sandboxState).filter((plan) => plan.sessionDate === sessionDate)
+    return NextResponse.json({ plans, isolatedTest: true }, { headers })
   }
   const { data, error } = await supabaseAdmin!
     .from('training_plans')
@@ -62,6 +78,23 @@ export async function POST(request: NextRequest) {
   if (!courseSeasonCourseId || !/^\d{4}-\d{2}-\d{2}$/.test(sessionDate) || !/^\d{2}:\d{2}$/.test(startTime) || !planBody) {
     return NextResponse.json({ error: '請填寫這一堂的訓練內容。' }, { status: 400, headers })
   }
+  const publishedAt = new Date().toISOString()
+  const note = encodeClassSessionPlan({
+    courseSeasonCourseId,
+    sessionDate,
+    startTime,
+    title,
+    body: planBody,
+    publishedAt,
+  })
+  if (auth.testAccount) {
+    await updateIsolatedTestState(auth.testAccount, (state) => {
+      const current = sandboxPlans(state).filter((plan) => !(plan.courseSeasonCourseId === courseSeasonCourseId && plan.sessionDate === sessionDate))
+      current.push({ id: `sandbox-plan-${courseSeasonCourseId}-${sessionDate}`, courseSeasonCourseId, sessionDate, startTime, title, body: planBody, publishedAt })
+      return { ...state, classPlans: current }
+    })
+    return NextResponse.json({ message: '訓練計劃已留在預覽沙盒。學員要到上課前 1 小時，或 GPS 打卡成功後，才看得到。', isolatedTest: true }, { headers })
+  }
   if (!auth.isAdmin) {
     const { data: membership, error } = await supabaseAdmin!
       .from('course_coach_memberships')
@@ -72,14 +105,6 @@ export async function POST(request: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500, headers })
     if (!membership) return NextResponse.json({ error: '只能為自己的班撰寫訓練計劃。' }, { status: 403, headers })
   }
-  const note = encodeClassSessionPlan({
-    courseSeasonCourseId,
-    sessionDate,
-    startTime,
-    title,
-    body: planBody,
-    publishedAt: new Date().toISOString(),
-  })
   const { data: existing, error: existingError } = await supabaseAdmin!
     .from('training_plans')
     .select('id, note')

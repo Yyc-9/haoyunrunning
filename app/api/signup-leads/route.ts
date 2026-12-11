@@ -219,6 +219,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '請至少填寫一種聯絡方式。' }, { status: 400 })
   }
 
+  const signedIn = await getAuthedUser(request.headers.get('authorization')).catch(() => null)
+  if (signedIn) {
+    const testAccount = await getIsolatedTestAccount(signedIn)
+    if (testAccount?.previewOnly) {
+      const lead = {
+        id: `sandbox-lead-${Date.now()}`, source, name, phone, email, preferred_course: preferredCourse,
+        status: 'pending_transfer', created_at: new Date().toISOString(),
+      }
+      await updateIsolatedTestState(testAccount, (state) => ({
+        ...state,
+        signupLeads: [...(Array.isArray(state.signupLeads) ? state.signupLeads : []), lead].slice(-20),
+      }))
+      return NextResponse.json({ lead, isolatedTest: true })
+    }
+  }
+
   const { data, error } = await supabaseAdmin
     .from('signup_leads')
     .insert({
