@@ -8,7 +8,7 @@ import { CheckCircle2, ChevronDown, Loader2, RefreshCw, ShieldCheck, UserRoundCh
 import type { AcceptanceTestPhase } from '@/lib/attendance-acceptance-test'
 import { supabase } from '@/lib/supabase'
 import AdminBulkCoachAttendance from '@/components/admin/AdminBulkCoachAttendance'
-import { dutyStatusBuckets, periodExpectedBreakdown, type DutyDrill } from '@/lib/coach-duty-summary'
+import { dutyStatusBuckets, periodExpectedBreakdown, rowsForCoach, type DutyDrill } from '@/lib/coach-duty-summary'
 
 export type DutyItem = {
   id: string
@@ -120,13 +120,13 @@ const dutyDrillLabels: Record<DutyDrill, string> = {
   substituteCompleted: '完成',
 }
 
-export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyItem[] } = {}) {
+export default function AdminCoachDuty({ previewItems, previewCoaches, initialCoachId = 'all' }: { previewItems?: DutyItem[]; previewCoaches?: CoachOption[]; initialCoachId?: string } = {}) {
   const { language } = useLanguage()
   const formatDate = (value: string, withTime = false) => formatDutyDate(value, withTime, language)
   const currentPeriod = taipeiYearMonth()
   const [items, setItems] = useState<DutyItem[]>(previewItems ?? [])
   const [drill, setDrill] = useState<DutyDrill | null>(null)
-  const [coaches, setCoaches] = useState<CoachOption[]>([])
+  const [coaches, setCoaches] = useState<CoachOption[]>(previewCoaches ?? [])
   const [audits, setAudits] = useState<Audit[]>([])
   const [acceptanceTest, setAcceptanceTest] = useState<AcceptanceTest | null>(null)
   const [loading, setLoading] = useState(!previewItems)
@@ -137,7 +137,7 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
   const [seasonFilter, setSeasonFilter] = useState('all')
   const [monthFilter, setMonthFilter] = useState(currentPeriod.month)
   const [courseFilter, setCourseFilter] = useState('all')
-  const [coachFilter, setCoachFilter] = useState('all')
+  const [coachFilter, setCoachFilter] = useState(initialCoachId)
   const [statusFilter, setStatusFilter] = useState('all')
   const [scheduleFilter, setScheduleFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState<'today' | 'pending' | 'all'>('today')
@@ -262,8 +262,10 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
     if (monthFilter !== 'all' && item.sessionDate.slice(5, 7) !== monthFilter) return false
     return true
   }), [items, monthFilter, yearFilter, seasonFilter])
-  const expected = useMemo(() => periodExpectedBreakdown(periodItems), [periodItems])
-  const buckets = useMemo(() => dutyStatusBuckets(periodItems), [periodItems])
+  const coachRows = useMemo(() => rowsForCoach(periodItems, coachFilter), [coachFilter, periodItems])
+  const expected = useMemo(() => periodExpectedBreakdown(coachRows), [coachRows])
+  const buckets = useMemo(() => dutyStatusBuckets(coachRows), [coachRows])
+  const selectedCoachName = coaches.find((coach) => coach.id === coachFilter)?.name ?? ''
 
   const courseOptions = [...new Map(items.map((item) => [item.courseSeasonCourseId, item.courseName])).entries()]
   const scheduledCoachesBySession = useMemo(() => {
@@ -423,9 +425,9 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
           </details>
         ) : null}
         <div data-testid="admin-duty-stats" className="rounded-lg border border-black/10 bg-white p-3">
-          <p className="text-xs font-black text-apple-gray-500">期間應到</p>
-          <p className="mt-1 text-2xl font-black text-black">{expected.expected} <span className="text-sm font-bold text-apple-gray-600">節</span></p>
-          <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-600">課表 {expected.timetable} 節，扣請假 {expected.leaveSessions}、代班 {expected.substituteSessions}。同一班同一天只算一節；請假與代班落在同一節只扣一次。停課不算，也不是報名人數。</p>
+          <p className="text-xs font-black text-apple-gray-500">期間應到{selectedCoachName ? ` · ${selectedCoachName}` : ' · 全部教練'}</p>
+          <p className="mt-1 text-2xl font-black text-black">{expected.expected} <span className="text-sm font-bold text-apple-gray-600">節應到</span> <span className="ml-3 text-2xl">{expected.attended}</span> <span className="text-sm font-bold text-apple-gray-600">節實到</span></p>
+          <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-600">課表 {expected.timetable} 節，扣請假 {expected.leaveSessions}、代班 {expected.substituteSessions}。教練到課率 {expected.rate === null ? '—' : `${Math.round(expected.rate * 100)}%`}，和學員到課率分開。每位教練只算自己被排到的節；代班被拒絕的節算回原教練。</p>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(['checkedIn', 'late', 'missed', 'leave'] as const).map((key) => (

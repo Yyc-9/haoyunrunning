@@ -24,6 +24,7 @@ import CoachDutyDetails, {
   type DutyTask,
 } from '@/components/coach/CoachDutyDetails'
 import CoachGpsCheckIn from '@/components/coach/CoachGpsCheckIn'
+import ClassSessionPlanNotice from '@/components/coach/ClassSessionPlanNotice'
 import {
   groupCoachDutyCalendarItems,
   selectCoachDutyCalendarDate,
@@ -379,6 +380,18 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
               </div>
               {todaySessions.length ? <span className="rounded-full bg-[#e6f1ef] px-3 py-1.5 text-xs font-black text-[#0d3b3a]">{todaySessions.length} 堂</span> : null}
             </div>
+
+            <ClassSessionPlanNotice
+              preview={Boolean(preview)}
+              now={serverTime ? new Date(serverTime) : new Date()}
+              sessions={(todaySessions.length ? todaySessions : agendaSessions).map((session) => ({
+                id: session.key,
+                courseName: session.items[0].courseName,
+                courseSeasonCourseId: session.items[0].courseSeasonCourseId,
+                sessionDate: session.items[0].sessionDate,
+                startTime: session.items[0].startTime,
+              }))}
+            />
 
             {loading && !items.length ? (
               <div className="mt-3 space-y-3 sm:mt-4" aria-label="正在讀取今日課程">

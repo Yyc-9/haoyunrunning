@@ -10,6 +10,7 @@ import { isFinalizedLeave, type CoachLeaveOption, type CourseAttendanceStatus, t
 import CoachLeaveDialog, { type CoachLeaveChoice } from '@/components/CoachLeaveDialog'
 import { supabase } from '@/lib/supabase'
 import { attendanceVerification, type StudentCheckin } from '@/lib/student-checkin'
+import { noteForCoachMark, studentOfficialRate } from '@/lib/attendance-mark'
 import { isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
 import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
 
@@ -383,10 +384,10 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
     if (savingAttendance.current || isSaving || isLoading) return
     if (view === 'day') {
       setPendingLeaves(current => { const next = { ...current }; delete next[enrollmentId]; return next })
-      updateDraft(enrollmentId, { status })
+      updateDraft(enrollmentId, { status, note: noteForCoachMark(draft[enrollmentId]?.note ?? '', status) })
       return
     }
-    const next = { ...draft, [enrollmentId]: { status, note: draft[enrollmentId]?.note ?? '' } }
+    const next = { ...draft, [enrollmentId]: { status, note: noteForCoachMark(draft[enrollmentId]?.note ?? '', status) } }
     setDraft(next)
     await saveAttendance(next)
   }
@@ -505,7 +506,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
               </div>
 
               <section className="overflow-hidden rounded-lg border border-black/10 bg-white shadow-sm">
-                <div className="flex items-center justify-between border-b border-black/10 px-4 py-3"><h2 className="flex items-center gap-2 font-black"><UsersRound className="h-4 w-4" />學員名單</h2><span className="text-xs font-bold text-apple-gray-500">{formatSessionDate(sessionDate, language)} · {visibleRoster.length} 人</span></div>
+                <div className="flex items-center justify-between border-b border-black/10 px-4 py-3"><h2 className="flex items-center gap-2 font-black"><UsersRound className="h-4 w-4" />學員名單</h2><span className="text-xs font-bold text-apple-gray-500">{formatSessionDate(sessionDate, language)} · {visibleRoster.length} 人 · 學員到課率 {(() => { const rate = studentOfficialRate(roster.map((enrollment) => ({ status: (draft[enrollment.id]?.status ?? savedByEnrollment.get(enrollment.id)?.status ?? 'unmarked') })), roster.length); return rate ? `${rate.present}/${rate.rosterCount}` : '—' })()}（只計教練代打）</span></div>
                 <div className="divide-y divide-black/5">
                   {visibleRoster.map((enrollment) => {
                     const row = draft[enrollment.id] ?? { status: 'unmarked' as const, note: '' }
@@ -515,8 +516,22 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                     const selfCheckin = checkins.find((item) => item.enrollment_id === enrollment.id && item.course_season_course_id === courseId && item.session_date === sessionDate)
                     const originalLeave = makeups.find((item) => item.enrollment_id === enrollment.id && item.original_course_season_course_id === courseId && item.original_session_date === sessionDate)
                     return (
-                      <article key={enrollment.id} className="p-4">
-                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                      <article key={enrollment.id} className="p-3 md:p-4">
+                        <div className="flex items-center gap-2 md:hidden">
+                          <p className="min-w-0 flex-1 truncate text-sm font-black text-black">{enrollment.name || enrollment.email}</p>
+                          <span className="shrink-0 text-xs font-black text-apple-gray-700">{row.status === 'present' ? '到課 · 代打' : row.status === 'excused' ? '請假' : row.status === 'deducted' ? '已扣除' : '未點'}</span>
+                          <div className="flex shrink-0 gap-1">
+                            {statusOptions.map((option) => {
+                              const Icon = option.icon
+                              const active = row.status === option.value
+                              const disabled = isSaving || isLoading || Boolean(selectedCancellation) || (option.value === 'excused'
+                                ? Boolean(makeup && (makeup.status === 'completed' || selfCheckin || row.status === 'present')) || (originalLeave?.status !== 'self_training' && isFinalizedLeave(originalLeave?.status))
+                                : isFutureSession || Boolean(originalLeave))
+                              return <button key={option.value} type="button" disabled={disabled} aria-pressed={active} aria-label={option.value === 'present' ? '代打到課' : option.label} onClick={() => option.value === 'excused' ? openLeave(enrollment) : markStatus(enrollment.id, active ? 'unmarked' : option.value)} className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border disabled:opacity-40 ${active ? option.tone : 'border-black/10 bg-white text-apple-gray-500'}`}><Icon className="h-4 w-4" /></button>
+                            })}
+                          </div>
+                        </div>
+                        <div className="hidden flex-col gap-3 md:flex lg:flex-row lg:items-start lg:justify-between">
                           <div className="min-w-0">
                             <p className="truncate font-black text-black">{enrollment.name || enrollment.email}</p>
                             {enrollment.status !== 'approved' && <p className="mt-1 text-xs text-amber-700">{enrollment.status === 'rejected' ? '待補件' : enrollment.status === 'pending_transfer' ? '待匯款' : '待核帳'} · 可正常點名</p>}
@@ -542,8 +557,8 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                         {pendingLeaves[enrollment.id] && <div className="mt-2 flex items-center gap-3 text-sm"><span>{pendingLeaves[enrollment.id].leaveMode === 'self_training' ? '自主訓練' : '線下補課 ' + pendingLeaves[enrollment.id].targetSessionDate} · 待儲存</span><button type="button" disabled={isSaving} className="underline" onClick={() => markStatus(enrollment.id, savedByEnrollment.get(enrollment.id)?.status ?? 'unmarked')}>撤回這次請假選擇</button></div>}
                         {earlyAttendance ? <p className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs font-bold leading-5 text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />本次到課早於學員選擇的計費起點，儲存後會交由管理員處理補繳或免除。</p> : null}
                         {verifiesClaim ? <p className="mt-3 rounded-md bg-blue-50 p-2.5 text-xs font-bold leading-5 text-blue-800">這堂是學員申報的補繳課次；點名結果會自動完成到課核對。</p> : null}
-                        <input disabled={isSaving || isLoading || Boolean(selectedCancellation) || isFutureSession} value={row.note} onChange={(event) => updateDraft(enrollment.id, { note: event.target.value })} className="apple-input mt-3 min-h-10 text-sm disabled:cursor-not-allowed disabled:opacity-50" maxLength={300} placeholder={isFutureSession ? '課次尚未開始' : '點名備註（選填）'} />
-                        <p className="mt-2 text-xs text-apple-gray-500">{view === 'day' ? '點名與請假選好後，請按' : '點名狀態即時儲存；備註請按'}{editingId ? '「完成」或' : ''}「儲存本堂紀錄」。{savedByEnrollment.get(enrollment.id)?.updated_at ? ` 上次更新：${new Date(savedByEnrollment.get(enrollment.id)!.updated_at).toLocaleString(language, { timeZone: 'Asia/Taipei' })}` : ''}</p>
+                        <input disabled={isSaving || isLoading || Boolean(selectedCancellation) || isFutureSession} value={row.note} onChange={(event) => updateDraft(enrollment.id, { note: event.target.value })} className="apple-input mt-3 hidden min-h-10 text-sm disabled:cursor-not-allowed disabled:opacity-50 md:block" maxLength={300} placeholder={isFutureSession ? '課次尚未開始' : '點名備註（選填）'} />
+                        <p className="mt-2 hidden text-xs text-apple-gray-500 md:block">{view === 'day' ? '點名與請假選好後，請按' : '點名狀態即時儲存；備註請按'}{editingId ? '「完成」或' : ''}「儲存本堂紀錄」。到課由教練逐個代打，會計入學員到課率。{savedByEnrollment.get(enrollment.id)?.updated_at ? ` 上次更新：${new Date(savedByEnrollment.get(enrollment.id)!.updated_at).toLocaleString(language, { timeZone: 'Asia/Taipei' })}` : ''}</p>
                       </article>
                     )
                   })}

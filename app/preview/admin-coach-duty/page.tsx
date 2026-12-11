@@ -44,7 +44,11 @@ export default function AdminCoachDutyPreviewPage() {
     <div className="min-h-screen bg-apple-gray-50 pb-16">
       <p className="bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-950">介面預覽使用範例資料，沒有讀取或寫入正式出勤。</p>
       <div className="mx-auto max-w-6xl px-3 py-4">
-        <AdminCoachDuty previewItems={items} />
+        <AdminCoachDuty
+          previewItems={items}
+          previewCoaches={[{ id: 'coach-a', name: '範例教練甲', email: '' }, { id: 'coach-b', name: '範例教練乙', email: '' }, { id: 'coach-c', name: '範例代班', email: '' }]}
+          initialCoachId="coach-a"
+        />
       </div>
     </div>
   )

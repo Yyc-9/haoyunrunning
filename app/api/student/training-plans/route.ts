@@ -3,6 +3,7 @@ import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { canAccessTrainingContent, getStudentAccessState } from '@/lib/student-access'
 import { getTodayInfo } from '@/lib/week-dates'
 import { getIsolatedTestAccount } from '@/lib/test-account'
+import { visibleClassPlans } from '@/lib/class-session-plan'
 
 function accessMessage(state: string) {
   if (state === 'pending_transfer') {
@@ -74,9 +75,40 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
+  const weekEndDate = new Date(`${weekStart}T12:00:00+08:00`)
+  weekEndDate.setUTCDate(weekEndDate.getUTCDate() + 6)
+  const weekEnd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(weekEndDate)
+  const email = user.email?.trim() ?? ''
+  const [leadResult, checkinResult, classResult] = await Promise.all([
+    email
+      ? supabaseAdmin.from('signup_leads').select('course_season_course_id').ilike('email', email).eq('source', 'course_payment').limit(40)
+      : Promise.resolve({ data: [], error: null }),
+    supabaseAdmin.from('student_course_checkins').select('course_season_course_id, session_date').eq('student_id', user.id).gte('session_date', weekStart).lte('session_date', weekEnd),
+    supabaseAdmin.from('training_plans').select('id, coach_id, note').gte('workout_date', weekStart).lte('workout_date', weekEnd).like('note', '[[class-session]]%').limit(80),
+  ])
+  const visible = leadResult.error || checkinResult.error || classResult.error ? [] : visibleClassPlans({
+    rows: classResult.data ?? [],
+    courseIds: new Set((leadResult.data ?? []).map((lead) => lead.course_season_course_id).filter(Boolean)),
+    unlockedKeys: new Set((checkinResult.data ?? []).map((checkin) => `${checkin.course_season_course_id}:${checkin.session_date}`)),
+    now: new Date(),
+  }).map((plan) => ({
+    id: plan.id,
+    student_id: user.id,
+    coach_id: plan.coachId,
+    week_number: 1,
+    week_start: weekStart,
+    workout_date: plan.sessionDate,
+    day_label: '本堂',
+    title: plan.title,
+    target: plan.body,
+    pace: '',
+    note: '',
+    sort_order: 0,
+  }))
+
   return NextResponse.json({
-    plans: plans ?? [],
-    count: plans?.length ?? 0,
+    plans: [...(plans ?? []), ...visible],
+    count: (plans?.length ?? 0) + visible.length,
     weekStart,
   })
 }

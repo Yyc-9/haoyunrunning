@@ -1,14 +1,11 @@
 /**
- * 期間應到口徑
+ * 期間應到：每位教練各自的季度課表節。
  *
- * 改前：期間篩選後、未停課的教練課次條數。
- * 一條 = 一名排班教練 × 一個班級 × 一個上課日期。不是報名人數。
- *
- * 改後：同一期間內，未停課的季度課表節數，減去已核准請假的節，再減去
- * 代班已生效、且這一節還沒有因請假扣過的節。
- * 一節 = 一個班級 × 一個上課日期。多位教練排在同一節只算一節。
- * 這一節只要有已核准請假，或有代班教練已接手，整節從應到扣除，只扣一次。
- * 停課不計入課表節。
+ * 上一版把同一班、同一天的多位教練合成一節，只要其中一位已核准請假或代班已接手，整節都扣。
+ * 現在每一條排班各自計算：這位教練在課表上被排到的節，減掉他自己已核准的請假，
+ * 再減掉他被別人代班且代班已生效的節。同一節只扣一次。
+ * 代班教練拒絕時，這一節算回原教練，不扣除。
+ * 沒有選教練時，把每位教練的節加總，不把多位教練合併成一節。
  */
 
 export type DutySummaryRow = {
@@ -20,6 +17,7 @@ export type DutySummaryRow = {
   actualCoachId: string
   scheduledCoachId: string
   coachRole?: string
+  substituteResponse?: 'none' | 'pending' | 'accepted' | 'rejected' | string
 }
 
 export type DutyDrill =
@@ -30,52 +28,65 @@ export type DutyDrill =
   | 'awaitingSubstitute'
   | 'substituteCompleted'
 
-export function timetableSessionKey(row: Pick<DutySummaryRow, 'courseSeasonCourseId' | 'sessionDate'>) {
-  return `${row.courseSeasonCourseId}:${row.sessionDate}`
+export type CoachSlotAdjustment = 'keep' | 'leave' | 'substitute'
+
+export function timetableSessionKey(row: Pick<DutySummaryRow, 'courseSeasonCourseId' | 'sessionDate' | 'scheduledCoachId'>) {
+  return `${row.scheduledCoachId}:${row.courseSeasonCourseId}:${row.sessionDate}`
 }
 
 export function isApprovedLeave(row: Pick<DutySummaryRow, 'leaveStatus'>) {
   return row.leaveStatus === 'approved'
 }
 
-export function isActiveSubstitute(row: Pick<DutySummaryRow, 'actualCoachId' | 'scheduledCoachId' | 'coachRole'>) {
-  return Boolean(
-    (row.actualCoachId && row.scheduledCoachId && row.actualCoachId !== row.scheduledCoachId)
-    || row.coachRole === 'substitute',
+export function coachSlotAdjustment(row: DutySummaryRow): CoachSlotAdjustment {
+  if (row.substituteResponse === 'rejected') return 'keep'
+  const covered = Boolean(
+    row.actualCoachId
+    && row.scheduledCoachId
+    && row.actualCoachId !== row.scheduledCoachId
+    && row.substituteResponse === 'accepted',
   )
+  if (covered) return 'substitute'
+  if (isApprovedLeave(row)) return 'leave'
+  return 'keep'
 }
 
-/** 改前口徑，保留給對照與測試。 */
+export function coachAttendedSlot(row: DutySummaryRow) {
+  return coachSlotAdjustment(row) === 'keep'
+    && (row.attendanceState === 'on_time' || row.attendanceState === 'late')
+    && row.actualCoachId === row.scheduledCoachId
+}
+
+/** 第一批改前口徑：未停課的教練課次條數。 */
 export function legacyPeriodExpectedCount(rows: readonly DutySummaryRow[]) {
   return rows.filter((row) => !row.isCancelled).length
 }
 
-export function periodExpectedBreakdown(rows: readonly DutySummaryRow[]) {
-  const active = rows.filter((row) => !row.isCancelled)
-  const sessions = new Map<string, DutySummaryRow[]>()
-  for (const row of active) {
-    const key = timetableSessionKey(row)
-    const group = sessions.get(key) ?? []
-    group.push(row)
-    sessions.set(key, group)
-  }
+export function rowsForCoach<T extends Pick<DutySummaryRow, 'scheduledCoachId'>>(rows: readonly T[], coachId = 'all') {
+  if (!coachId || coachId === 'all') return [...rows]
+  return rows.filter((row) => row.scheduledCoachId === coachId)
+}
 
+export function periodExpectedBreakdown(rows: readonly DutySummaryRow[], coachId = 'all') {
+  const mine = rowsForCoach(rows, coachId).filter((row) => !row.isCancelled)
   let leaveSessions = 0
   let substituteSessions = 0
-  for (const group of sessions.values()) {
-    if (group.some((row) => isApprovedLeave(row))) {
-      leaveSessions += 1
-      continue
-    }
-    if (group.some((row) => isActiveSubstitute(row))) substituteSessions += 1
+  let attended = 0
+  for (const row of mine) {
+    const adjustment = coachSlotAdjustment(row)
+    if (adjustment === 'leave') leaveSessions += 1
+    else if (adjustment === 'substitute') substituteSessions += 1
+    else if (coachAttendedSlot(row)) attended += 1
   }
-
-  const timetable = sessions.size
+  const timetable = mine.length
+  const expected = timetable - leaveSessions - substituteSessions
   return {
     timetable,
     leaveSessions,
     substituteSessions,
-    expected: timetable - leaveSessions - substituteSessions,
+    expected,
+    attended,
+    rate: expected > 0 ? attended / expected : null,
   }
 }
 
@@ -85,7 +96,7 @@ export function dutyStatusBuckets<T extends DutySummaryRow>(rows: readonly T[]) 
     late: rows.filter((row) => row.attendanceState === 'late'),
     missed: rows.filter((row) => row.attendanceState === 'not_checked_in' || row.attendanceState === 'substitute_absent'),
     leave: rows.filter((row) => isApprovedLeave(row)),
-    awaitingSubstitute: rows.filter((row) => isApprovedLeave(row) && !row.actualCoachId),
-    substituteCompleted: rows.filter((row) => isApprovedLeave(row) && Boolean(row.actualCoachId) && (row.attendanceState === 'on_time' || row.attendanceState === 'late')),
+    awaitingSubstitute: rows.filter((row) => isApprovedLeave(row) && !row.actualCoachId && row.substituteResponse !== 'rejected'),
+    substituteCompleted: rows.filter((row) => isApprovedLeave(row) && Boolean(row.actualCoachId) && row.actualCoachId !== row.scheduledCoachId && (row.attendanceState === 'on_time' || row.attendanceState === 'late')),
   }
 }
