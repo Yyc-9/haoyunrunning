@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLanguage } from '@/app/language-context'
-import { Ban, CalendarCheck2, Check, Clock3, Loader2, RotateCcw, X } from 'lucide-react'
+import { Ban, CalendarCheck2, Check, ChevronDown, Clock3, Loader2, RotateCcw, X } from 'lucide-react'
 import {
   courseSessionStart,
+  featuredAttendanceKey,
   formatAttendanceDate,
   isBeforeCourseStart,
   isCourseSessionAfter,
@@ -66,6 +67,7 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [seasonId, setSeasonId] = useState('')
+  const [othersOpen, setOthersOpen] = useState(false)
   const [unlockedKeys, setUnlockedKeys] = useState<Record<string, boolean>>({})
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -120,6 +122,15 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
   }).sort((first, second) => first.sessionDate.localeCompare(second.sessionDate)), [cancellations, courses, enrollments, payload.attendance, payload.makeups])
 
   const courseNames = useMemo(() => new Map(courses.map((course) => [course.courseSeasonCourseId, course.courseName])), [courses])
+  const featuredKey = useMemo(() => featuredAttendanceKey(rows.map((row) => ({
+    key: row.key,
+    sessionDate: row.sessionDate,
+    classTime: row.course.classTime,
+    startTime: row.course.startTime ?? '',
+  })), now), [now, rows])
+  const sessionOrder = useMemo(() => new Map(rows.map((row, index) => [row.key, index])), [rows])
+  const visibleRows = othersOpen ? rows : rows.filter((row) => row.key === featuredKey)
+  const hasHiddenSessions = rows.length > (featuredKey ? 1 : 0)
 
   const nearestSessionKeys = useMemo(() => new Map(enrollments.flatMap((enrollment) => {
     const course = courses.find((item) => item.courseSeasonCourseId === enrollment.courseSeasonCourseId)
@@ -262,7 +273,7 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
         <div>
           <p className="text-sm font-semibold text-apple-blue">{payload.season?.name || '本季度'}</p>
           <h2 className="mt-1 flex items-center gap-2 text-2xl font-black text-apple-gray-900"><CalendarCheck2 className="h-6 w-6" />我的點名表</h2>
-          {(payload.seasons?.length ?? 0) > 1 ? <label className="mt-3 block text-sm font-bold">查看季度<select aria-label="學員點名季度" className="apple-input mt-1 min-h-11" value={payload.season?.id ?? ''} disabled={isLoading || Boolean(busyKey)} onChange={(event) => { setSeasonId(event.target.value); setEditingRequestId(''); setTargetValue('') }}>{payload.seasons?.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}</select></label> : null}
+          {(payload.seasons?.length ?? 0) > 1 ? <label className="mt-3 block text-sm font-bold">查看季度<select aria-label="學員點名季度" className="apple-input mt-1 min-h-11" value={payload.season?.id ?? ''} disabled={isLoading || Boolean(busyKey)} onChange={(event) => { setSeasonId(event.target.value); setEditingRequestId(''); setTargetValue(''); setOthersOpen(false) }}>{payload.seasons?.map((season) => <option key={season.id} value={season.id}>{season.name}</option>)}</select></label> : null}
           <p className="mt-2 text-sm leading-6 text-apple-gray-600">查看自己的到課紀錄；只能為最近一堂課請假，補課則可選擇原課次之後、本季度內其他班級的可用課次。</p>
         </div>
       </div>
@@ -275,8 +286,19 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
       {enrollments.length === 0 ? (
         <div className="p-8 text-center"><CalendarCheck2 className="mx-auto h-8 w-8 text-apple-gray-300" /><p className="mt-3 font-bold text-apple-gray-900">目前沒有以此登入信箱核准的本季度課程。</p><p className="mt-2 text-sm leading-6 text-apple-gray-500">這裡不會改列出其他班級。如報名使用其他信箱，請聯絡管理員協助確認。</p></div>
       ) : (
-        <div className="divide-y divide-black/5">
-          {rows.map((row, index) => {
+        <div>
+          {othersOpen && hasHiddenSessions ? (
+            <button type="button" aria-expanded="true" aria-controls="student-attendance-session-list" onClick={() => setOthersOpen(false)} className="flex w-full items-center justify-between gap-3 border-b border-black/5 px-4 py-4 text-left text-sm font-black text-apple-gray-800 transition hover:bg-apple-gray-50 sm:px-5">
+              <span>收合其他課次</span>
+              <ChevronDown className="h-4 w-4 shrink-0 rotate-180 text-apple-gray-500 transition-transform" />
+            </button>
+          ) : null}
+          {!othersOpen && !featuredKey && rows.length > 0 ? (
+            <div className="p-8 text-center"><CalendarCheck2 className="mx-auto h-8 w-8 text-apple-gray-300" /><p className="mt-3 font-bold text-apple-gray-900">本季度沒有尚未結束的課次。</p></div>
+          ) : null}
+          <div id="student-attendance-session-list" className="divide-y divide-black/5">
+          {visibleRows.map((row) => {
+            const index = sessionOrder.get(row.key) ?? 0
             const canChangeBeforeClass = isBeforeCourseStart(row.sessionDate, row.course.classTime)
             const canRequestLeave = nearestSessionKeys.get(row.enrollment.id) === row.key
               && canChangeBeforeClass
@@ -355,6 +377,13 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
               </article>
             )
           })}
+          </div>
+          {!othersOpen && hasHiddenSessions ? (
+            <button type="button" aria-expanded="false" aria-controls="student-attendance-session-list" onClick={() => setOthersOpen(true)} className="flex w-full items-center justify-between gap-3 border-t border-black/5 px-4 py-4 text-left text-sm font-black text-apple-gray-800 transition hover:bg-apple-gray-50 sm:px-5">
+              <span>查看其他課次</span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-apple-gray-500 transition-transform" />
+            </button>
+          ) : null}
         </div>
       )}
     </section>
