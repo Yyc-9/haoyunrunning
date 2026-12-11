@@ -3,6 +3,7 @@ import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { pointsFromMedals } from '@/lib/achievement-catalog'
 import { rankByPoints } from '@/lib/student-medals'
 import { earnedMedalSlugs } from '@/lib/point-redemption-server'
+import { getIsolatedTestAccount } from '@/lib/test-account'
 
 const headers = { 'Cache-Control': 'no-store' }
 
@@ -10,6 +11,19 @@ export async function GET(request: NextRequest) {
   if (!supabaseAdmin) return NextResponse.json({ error: 'Supabase 尚未設定。' }, { status: 500, headers })
   const user = await getAuthedUser(request.headers.get('authorization'))
   if (!user) return NextResponse.json({ error: '請先登入。' }, { status: 401, headers })
+  const testAccount = await getIsolatedTestAccount(user)
+  if (testAccount?.previewOnly) {
+    const medals = Array.isArray(testAccount.sandboxState.sandboxMedals) ? testAccount.sandboxState.sandboxMedals as string[] : []
+    const spent = (Array.isArray(testAccount.sandboxState.pointRedemptions) ? testAccount.sandboxState.pointRedemptions as Array<{ points_cost?: number }> : [])
+      .reduce((sum, row) => sum + (Number(row.points_cost) || 0), 0)
+    const points = Math.max(0, pointsFromMedals(medals) - spent)
+    return NextResponse.json({
+      points,
+      rank: null,
+      ranking: [{ rank: 1, name: '預覽沙盒', points, mine: true }],
+      isolatedTest: true,
+    }, { headers })
+  }
 
   const { data, error } = await supabaseAdmin.from('profile_achievements').select('profile_id, achievement_badges(slug)')
   if (error) return NextResponse.json({ error: error.message }, { status: 500, headers })

@@ -48,7 +48,14 @@ export async function POST(request: NextRequest) {
     race.status = 'completed'
   }
   if (auth.testAccount) {
-    await updateIsolatedTestState(auth.testAccount, (state) => ({ ...state, studentRaces: [...(Array.isArray(state.studentRaces) ? state.studentRaces : []), race] }))
+    await updateIsolatedTestState(auth.testAccount, (state) => {
+      const medals = Array.isArray(state.sandboxMedals) ? state.sandboxMedals as string[] : []
+      return {
+        ...state,
+        studentRaces: [...(Array.isArray(state.studentRaces) ? state.studentRaces : []), race],
+        ...(resultNote ? { sandboxMedals: [...new Set([...medals, 'first-finish'])] } : {}),
+      }
+    })
     return NextResponse.json({ race, isolatedTest: true }, { headers })
   }
   const insert = { ...race }

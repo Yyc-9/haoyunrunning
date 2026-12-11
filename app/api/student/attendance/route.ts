@@ -270,7 +270,8 @@ export async function POST(request: NextRequest) {
         const current = Array.isArray(state.studentCheckins) ? state.studentCheckins as Array<Record<string, unknown>> : []
         const next = current.filter((item) => item.enrollment_id !== enrollment.id || item.course_season_course_id !== courseId || item.session_date !== sessionDate)
         next.push({ enrollment_id: enrollment.id, course_season_course_id: courseId, session_date: sessionDate, checked_in_at: checkedInAt })
-        return { ...state, studentCheckins: next }
+        const medals = Array.isArray(state.sandboxMedals) ? state.sandboxMedals as string[] : []
+        return { ...state, studentCheckins: next, sandboxMedals: [...new Set([...medals, 'daily-checkin'])] }
       })
       return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId, isolatedTest: true }, { headers: noStoreHeaders })
     }

@@ -3,14 +3,23 @@ import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { pointsBalance } from '@/lib/achievement-catalog'
 import { giftBySlug, redemptionQueueLabel } from '@/lib/student-medals'
 import { classCoachQueue, earnedMedalSlugs, missingSchema } from '@/lib/point-redemption-server'
+import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 
 const headers = { 'Cache-Control': 'no-store' }
 const notReady = NextResponse.json({ ready: false, redemptions: [], error: '兌換隊列尚未啟用，沒有建立訂單。' }, { status: 503, headers })
+
+function sandboxRedemptions(state: Record<string, unknown>) {
+  return Array.isArray(state.pointRedemptions) ? state.pointRedemptions as Array<Record<string, unknown>> : []
+}
 
 export async function GET(request: NextRequest) {
   if (!supabaseAdmin) return NextResponse.json({ error: 'Supabase 尚未設定。' }, { status: 500, headers })
   const user = await getAuthedUser(request.headers.get('authorization'))
   if (!user) return NextResponse.json({ error: '請先登入。' }, { status: 401, headers })
+  const testAccount = await getIsolatedTestAccount(user)
+  if (testAccount) {
+    return NextResponse.json({ ready: true, redemptions: sandboxRedemptions(testAccount.sandboxState), isolatedTest: true }, { headers })
+  }
   const { data, error } = await supabaseAdmin
     .from('point_redemptions')
     .select('id, gift_name, points_cost, class_name, coach_name, assignee, status, created_at')
@@ -28,6 +37,38 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({})) as { giftSlug?: string }
   const gift = giftBySlug(typeof body.giftSlug === 'string' ? body.giftSlug : '')
   if (!gift) return NextResponse.json({ error: '找不到這項禮品。' }, { status: 400, headers })
+  const testAccount = await getIsolatedTestAccount(user)
+  if (testAccount) {
+    const existing = sandboxRedemptions(testAccount.sandboxState)
+    const spent = existing.reduce((sum, row) => sum + (Number(row.points_cost) || 0), 0)
+    const sandboxMedals = Array.isArray(testAccount.sandboxState.sandboxMedals) ? testAccount.sandboxState.sandboxMedals as string[] : []
+    const realSlugs = testAccount.previewOnly ? [] : await earnedMedalSlugs(user.id)
+    if (pointsBalance([...realSlugs, ...sandboxMedals], spent).available < gift.cost) {
+      return NextResponse.json({ error: '積分還不夠兌換這項禮品。' }, { status: 400, headers })
+    }
+    const redemption = {
+      id: `sandbox-redemption-${Date.now()}`,
+      gift_name: gift.name,
+      gift_slug: gift.slug,
+      points_cost: gift.cost,
+      class_name: testAccount.assignedCourseSlug,
+      coach_name: '預覽沙盒',
+      assignee: 'coach',
+      status: 'queued',
+      created_at: new Date().toISOString(),
+    }
+    await updateIsolatedTestState(testAccount, (state) => ({
+      ...state,
+      pointRedemptions: [...sandboxRedemptions(state), redemption],
+    }))
+    return NextResponse.json({
+      ready: true,
+      redemption,
+      queue: redemptionQueueLabel({ assignee: 'coach', className: '預覽沙盒', coachName: '預覽沙盒' }),
+      message: '兌換單只留在預覽沙盒，沒有進入正式隊列，也不經財務對帳。',
+      isolatedTest: true,
+    }, { headers })
+  }
 
   const { error: readyError } = await supabaseAdmin.from('point_redemptions').select('id').eq('student_id', user.id).limit(1)
   if (readyError) return missingSchema(readyError) ? notReady : NextResponse.json({ error: readyError.message }, { status: 500, headers })

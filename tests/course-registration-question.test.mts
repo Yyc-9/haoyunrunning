@@ -72,6 +72,7 @@ function enrollmentEnvironment(config: typeof question | undefined = question) {
     '@/lib/managed-courses-server': { getManagedCourses: async () => [{ slug: 'mixed', name: '混合訓練' }] },
     '@/lib/course-seasons-server': { getCurrentCourseSeason: async () => ({ id: 'season', courseCapacities: {}, courseOfferingIds: {}, courseOverrides: { mixed: { registrationQuestion: config } } }) },
     '@/lib/supabase-server': { supabaseAdmin: db, getAuthedUser: async () => ({ id: 'user', email: 'test@example.invalid' }) },
+    '@/lib/test-account': { getIsolatedTestAccount: async () => null, updateIsolatedTestState: async () => null },
     '@/lib/course-pricing-token': { verifyCourseQuoteToken: () => ({ email: 'test@example.invalid', courseSlug: 'mixed', seasonId: 'season', referrer: '', quote }) },
     '@/lib/payment-workflow': { transitionRemittanceStatus: () => 'pending_review' },
   }

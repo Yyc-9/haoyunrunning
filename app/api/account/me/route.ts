@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { resolveAccountRole } from '@/lib/admin-auth'
 import { getAuthedUser, isRevokedDeviceSession, supabaseAdmin } from '@/lib/supabase-server'
-import { getIsolatedTestAccount } from '@/lib/test-account'
+import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 import { normalizeProfileGender } from '@/lib/profile-gender'
 
 const noStoreHeaders = {
@@ -418,22 +418,30 @@ export async function PATCH(request: NextRequest) {
   if (metadataError) return NextResponse.json({ error: '部分資料已儲存，但性別資料儲存失敗，請重試。' }, { status: 500 })
 
   if (nickname && city && favoriteDistance) {
-    const { data: profileBadge } = await supabaseAdmin
-      .from('achievement_badges')
-      .select('id')
-      .eq('slug', 'runner-profile')
-      .eq('active', true)
-      .maybeSingle()
+    const previewAccount = await getIsolatedTestAccount(user)
+    if (previewAccount?.previewOnly) {
+      await updateIsolatedTestState(previewAccount, (state) => ({
+        ...state,
+        sandboxMedals: [...new Set([...(Array.isArray(state.sandboxMedals) ? state.sandboxMedals as string[] : []), 'runner-profile'])],
+      }))
+    } else {
+      const { data: profileBadge } = await supabaseAdmin
+        .from('achievement_badges')
+        .select('id')
+        .eq('slug', 'runner-profile')
+        .eq('active', true)
+        .maybeSingle()
 
-    if (profileBadge) {
-      await supabaseAdmin.from('profile_achievements').upsert(
-        {
-          profile_id: user.id,
-          badge_id: profileBadge.id,
-          reason: '完成個人跑者資料',
-        },
-        { onConflict: 'profile_id,badge_id', ignoreDuplicates: true }
-      )
+      if (profileBadge) {
+        await supabaseAdmin.from('profile_achievements').upsert(
+          {
+            profile_id: user.id,
+            badge_id: profileBadge.id,
+            reason: '完成個人跑者資料',
+          },
+          { onConflict: 'profile_id,badge_id', ignoreDuplicates: true }
+        )
+      }
     }
   }
 

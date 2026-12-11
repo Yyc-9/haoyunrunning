@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { missingSchema } from '@/lib/point-redemption-server'
+import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 
 const headers = { 'Cache-Control': 'no-store' }
 
@@ -13,12 +14,31 @@ async function viewer(request: NextRequest) {
   if (profile?.role !== 'coach' && profile?.role !== 'admin') {
     return { response: NextResponse.json({ error: '只有班級教練或超級管理員可以查看兌換隊列。' }, { status: 403, headers }) }
   }
-  return { user, isAdmin: profile.role === 'admin' }
+  const testAccount = await getIsolatedTestAccount(user)
+  return { user, isAdmin: profile.role === 'admin', testAccount }
 }
 
 export async function GET(request: NextRequest) {
   const auth = await viewer(request)
   if ('response' in auth) return auth.response
+  if (auth.testAccount) {
+    const rows = Array.isArray(auth.testAccount.sandboxState.pointRedemptions) ? auth.testAccount.sandboxState.pointRedemptions as Array<Record<string, unknown>> : []
+    return NextResponse.json({
+      ready: true,
+      isolatedTest: true,
+      redemptions: rows.map((row) => ({
+        id: String(row.id),
+        giftName: String(row.gift_name ?? ''),
+        pointsCost: Number(row.points_cost) || 0,
+        className: String(row.class_name ?? ''),
+        coachName: '預覽沙盒',
+        assignee: 'coach',
+        status: String(row.status ?? 'queued'),
+        createdAt: String(row.created_at ?? ''),
+        studentName: '預覽學員',
+      })),
+    }, { headers })
+  }
   const { data, error } = await supabaseAdmin!
     .from('point_redemptions')
     .select('id, gift_name, points_cost, class_name, coach_name, coach_profile_ids, assignee, status, created_at, student_id')
@@ -59,6 +79,15 @@ export async function PATCH(request: NextRequest) {
   if ('response' in auth) return auth.response
   const body = await request.json().catch(() => ({})) as { id?: string }
   const id = typeof body.id === 'string' ? body.id : ''
+  if (auth.testAccount) {
+    const rows = Array.isArray(auth.testAccount.sandboxState.pointRedemptions) ? auth.testAccount.sandboxState.pointRedemptions as Array<Record<string, unknown>> : []
+    if (!rows.some((row) => row.id === id)) return NextResponse.json({ error: '兌換單不存在。' }, { status: 404, headers })
+    await updateIsolatedTestState(auth.testAccount, (state) => ({
+      ...state,
+      pointRedemptions: (Array.isArray(state.pointRedemptions) ? state.pointRedemptions as Array<Record<string, unknown>> : []).map((row) => row.id === id ? { ...row, status: 'delivered' } : row),
+    }))
+    return NextResponse.json({ ok: true, isolatedTest: true }, { headers })
+  }
   if (!/^[\da-f-]{36}$/i.test(id)) return NextResponse.json({ error: '兌換單不存在。' }, { status: 400, headers })
   const { data: row, error } = await supabaseAdmin!.from('point_redemptions').select('id, assignee, coach_profile_ids, status').eq('id', id).maybeSingle()
   if (error) return missingSchema(error) ? NextResponse.json({ ready: false, error: '兌換隊列尚未啟用。' }, { status: 503, headers }) : NextResponse.json({ error: error.message }, { status: 500, headers })

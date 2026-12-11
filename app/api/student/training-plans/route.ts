@@ -3,7 +3,7 @@ import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { canAccessTrainingContent, getStudentAccessState } from '@/lib/student-access'
 import { getTodayInfo } from '@/lib/week-dates'
 import { getIsolatedTestAccount } from '@/lib/test-account'
-import { visibleClassPlans } from '@/lib/class-session-plan'
+import { encodeClassSessionPlan, visibleClassPlans, type ClassSessionPlan } from '@/lib/class-session-plan'
 
 function accessMessage(state: string) {
   if (state === 'pending_transfer') {
@@ -40,10 +40,27 @@ export async function GET(request: NextRequest) {
       return {
         id: `test-plan-${index + 1}`, student_id: user.id, coach_id: 'isolated-test-coach', week_number: 1,
         week_start: week, workout_date: date.toISOString().slice(0, 10), day_label: item.label, title: item.title,
-        target: item.target, pace: item.pace, note: '獨立沙盒測試課表', sort_order: index,
+        target: item.target, pace: item.pace, note: '獨立沙盒測試課表',         sort_order: index,
       }
     })
-    return NextResponse.json({ plans, count: plans.length, weekStart: week, isolatedTest: true })
+    const stored = Array.isArray(testAccount.sandboxState.classPlans) ? testAccount.sandboxState.classPlans as Array<ClassSessionPlan & { id: string }> : []
+    const checkins = Array.isArray(testAccount.sandboxState.studentCheckins) ? testAccount.sandboxState.studentCheckins as Array<{ course_season_course_id?: string; session_date?: string }> : []
+    const visible = visibleClassPlans({
+      rows: stored.map((plan) => ({ id: plan.id, coach_id: 'isolated-test-coach', note: encodeClassSessionPlan(plan) })),
+      courseIds: new Set(stored.map((plan) => plan.courseSeasonCourseId)),
+      unlockedKeys: new Set(checkins.map((item) => `${item.course_season_course_id}:${item.session_date}`)),
+      now: new Date(),
+    }).filter((plan) => {
+      const end = new Date(`${week}T12:00:00+08:00`)
+      end.setUTCDate(end.getUTCDate() + 6)
+      const weekEnd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' }).format(end)
+      return plan.sessionDate >= week && plan.sessionDate <= weekEnd
+    })
+      .map((plan) => ({
+        id: plan.id, student_id: user.id, coach_id: plan.coachId, week_number: 1, week_start: week,
+        workout_date: plan.sessionDate, day_label: '本堂', title: plan.title, target: plan.body, pace: '', note: '', sort_order: 0,
+      }))
+    return NextResponse.json({ plans: [...plans, ...visible], count: plans.length + visible.length, weekStart: week, isolatedTest: true })
   }
 
   const accessState = await getStudentAccessState(user.id, user.email)
