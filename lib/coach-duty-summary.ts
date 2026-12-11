@@ -107,7 +107,10 @@ export function periodExpectedBreakdown(rows: readonly DutySummaryRow[], coachId
 /** 教練到課率：分子是應到節裡準時或遲到，分母是扣完請假與已生效代班後的應到。不含學員點名。 */
 export function coachAttendanceRate(rows: readonly DutySummaryRow[], coachId?: string) {
   const expectedRows = scheduledRows(rows, coachId).filter((row) => !assignmentDeduction(row))
-  const attended = expectedRows.filter((row) => row.attendanceState === 'on_time' || row.attendanceState === 'late').length
+  const attended = expectedRows.filter((row) => (
+    (row.attendanceState === 'on_time' || row.attendanceState === 'late')
+    && row.actualCoachId === row.scheduledCoachId
+  )).length
   const expected = expectedRows.length
   return {
     attended,
@@ -122,7 +125,7 @@ export function dutyStatusBuckets<T extends DutySummaryRow>(rows: readonly T[]) 
     late: rows.filter((row) => row.attendanceState === 'late'),
     missed: rows.filter((row) => row.attendanceState === 'not_checked_in' || row.attendanceState === 'substitute_absent'),
     leave: rows.filter((row) => isApprovedLeave(row)),
-    awaitingSubstitute: rows.filter((row) => isApprovedLeave(row) && !row.actualCoachId),
-    substituteCompleted: rows.filter((row) => isApprovedLeave(row) && Boolean(row.actualCoachId) && (row.attendanceState === 'on_time' || row.attendanceState === 'late')),
+    awaitingSubstitute: rows.filter((row) => isApprovedLeave(row) && !row.actualCoachId && row.substituteResponse !== 'rejected'),
+    substituteCompleted: rows.filter((row) => isApprovedLeave(row) && Boolean(row.actualCoachId) && row.actualCoachId !== row.scheduledCoachId && (row.attendanceState === 'on_time' || row.attendanceState === 'late')),
   }
 }

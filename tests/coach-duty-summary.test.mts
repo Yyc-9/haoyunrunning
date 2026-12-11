@@ -179,7 +179,7 @@ test('教練到課率只算應到節，和學員點名無關', () => {
       actualCoachId: '',
       attendanceState: 'leave_approved',
     }),
-    row({ scheduledCoachId: 'coach-b', courseSeasonCourseId: 'e', attendanceState: 'on_time' }),
+    row({ scheduledCoachId: 'coach-b', actualCoachId: 'coach-b', courseSeasonCourseId: 'e', attendanceState: 'on_time' }),
   ]
   const coachA = coachAttendanceRate(rows, 'coach-a')
   assert.equal(coachA.expected, 3)
@@ -188,6 +188,17 @@ test('教練到課率只算應到節，和學員點名無關', () => {
   const everyone = coachAttendanceRate(rows)
   assert.equal(everyone.expected, 4)
   assert.equal(everyone.attended, 3)
+
+  const coveredBySomeoneElse = coachAttendanceRate([
+    row({
+      scheduledCoachId: 'coach-a',
+      actualCoachId: 'coach-b',
+      substituteResponse: 'pending',
+      attendanceState: 'on_time',
+    }),
+  ], 'coach-a')
+  assert.equal(coveredBySomeoneElse.expected, 1)
+  assert.equal(coveredBySomeoneElse.attended, 0)
 })
 
 test('管理員四個狀態可下鑽，代班未簽到併入未簽到，待班與完成分開', () => {
