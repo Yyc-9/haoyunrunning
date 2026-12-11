@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+html[data-hy-known='1'] [data-hy-auth-wait],
+html[data-hy-admin='1'] [data-hy-admin-wait] {
+  display: none !important;
+}
+
 @layer base {
   html {
     overflow-y: scroll;

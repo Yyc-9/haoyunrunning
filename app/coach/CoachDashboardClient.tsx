@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarCheck2, ClipboardList, LockKeyhole, RefreshCw, UsersRound } from 'lucide-react'
 import { useAuth } from '@/app/providers'
@@ -12,6 +12,7 @@ import CoachPointQueue from '@/components/CoachPointQueue'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
 import type { CoachPublicProfile } from '@/lib/coach-profiles'
+import { readSignedInView, readStoredSupabaseSession, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
 
 type GroupSignup = {
   id: string
@@ -29,6 +30,17 @@ async function getAccessToken() {
   if (!supabase) return null
   const { data: { session } } = await supabase.auth.getSession()
   return session?.access_token ?? null
+}
+
+type CoachWorkspaceCache = {
+  seasonId: string
+  roster: CoachRosterPayload
+  signups: GroupSignup[]
+  profile: CoachPublicProfile | null
+}
+
+function cachedCoachWorkspace(userId: string, seasonId: string) {
+  return readSignedInView<CoachWorkspaceCache>(userId, signedInView.coachWorkspace(seasonId))
 }
 
 async function fetchCoachWorkspace(seasonId: string) {
@@ -71,40 +83,66 @@ export default function CoachDashboardClient({ preview }: {
   const [error, setError] = useState('')
   const hasCoachAccess = Boolean(preview) || user?.role === 'coach' || user?.role === 'admin'
 
-  const loadWorkspace = useCallback(async () => {
+  const applyWorkspace = useCallback((data: CoachWorkspaceCache) => {
+    setRoster(data.roster)
+    setGroupSignups(data.signups)
+    setCoachProfile(data.profile)
+    setIsWorkspaceLoading(false)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (preview || !user?.id) return
+    const cached = cachedCoachWorkspace(user.id, seasonId)
+    if (cached?.roster) applyWorkspace(cached)
+  }, [applyWorkspace, preview, seasonId, user?.id])
+
+  const loadWorkspace = useCallback(async (background = false) => {
     const requestId = ++latestRequest.current
-    setIsWorkspaceLoading(true)
+    if (!background) setIsWorkspaceLoading(true)
     setError('')
     try {
       const data = await fetchCoachWorkspace(seasonId)
       if (requestId !== latestRequest.current) return
+      const entry = { seasonId, ...data }
       setRoster(data.roster)
       setGroupSignups(data.signups)
       setCoachProfile(data.profile)
+      const sessionUserId = user?.id || readStoredSupabaseSession()?.user.id
+      if (sessionUserId) {
+        writeSignedInView(sessionUserId, signedInView.coachWorkspace(seasonId), entry)
+        if (data.roster.selectedSeasonId) {
+          writeSignedInView(sessionUserId, signedInView.coachWorkspace(data.roster.selectedSeasonId), {
+            ...entry,
+            seasonId: data.roster.selectedSeasonId,
+          })
+        }
+      }
     } catch (loadError) {
       if (requestId !== latestRequest.current) return
-      setError(loadError instanceof Error ? loadError.message : '讀取教練工作台失敗。')
+      if (!background) setError(loadError instanceof Error ? loadError.message : '讀取教練工作台失敗。')
     } finally {
       if (requestId === latestRequest.current) setIsWorkspaceLoading(false)
     }
-  }, [seasonId])
+  }, [seasonId, user?.id])
 
   useEffect(() => {
     if (preview || isAuthLoading) return
     if (!hasCoachAccess) return
-    loadWorkspace()
-  }, [hasCoachAccess, isAuthLoading, loadWorkspace, preview])
+    const cached = user?.id ? cachedCoachWorkspace(user.id, seasonId) : null
+    void loadWorkspace(Boolean(cached?.roster))
+  }, [hasCoachAccess, isAuthLoading, loadWorkspace, preview, seasonId, user?.id])
 
   const summary = coachRosterSummary(roster?.courses ?? [])
   const ownCourses = roster?.courses.filter(course => course.isOwn) ?? []
   const statusLabels = paymentOrderStatusLabels['zh-TW']
   const hour = new Date().getHours()
   const greeting = hour < 11 ? '早安' : hour < 18 ? '午安' : '晚安'
-  const coachName = preview?.coachName || coachProfile?.displayName || '教練'
+  const coachName = preview?.coachName || coachProfile?.displayName || user?.name || '教練'
+  const showWorkspaceLoading = isWorkspaceLoading || Boolean(seasonId && roster && roster.selectedSeasonId !== seasonId)
   const selectedSeason = roster?.seasons.find((season) => season.id === (seasonId || roster.selectedSeasonId))
 
   if (!preview && isAuthLoading) {
-    return <div className="flex min-h-screen items-center justify-center bg-apple-gray-50 pt-24"><RefreshCw className="h-7 w-7 animate-spin text-apple-gray-400" /></div>
+    return <div data-hy-auth-wait="" className="flex min-h-screen items-center justify-center bg-apple-gray-50 pt-24"><RefreshCw className="h-7 w-7 animate-spin text-apple-gray-400" /></div>
   }
 
   if (!hasCoachAccess) {
@@ -140,7 +178,7 @@ export default function CoachDashboardClient({ preview }: {
               <h1 className="mt-1 truncate text-2xl font-black text-black sm:text-4xl">{greeting}{language === 'en' ? ', ' : '，'}{coachName}</h1>
             </div>
             <label className="flex items-center gap-3 text-sm font-bold">{language === 'en' ? 'Quarter' : '季度'}
-              <select aria-label={language === 'en' ? 'Quarter' : '季度'} value={seasonId || roster?.selectedSeasonId || ''} disabled={isWorkspaceLoading || !roster?.seasons.length} onChange={event => setSeasonId(event.target.value)} className="coach-filter-select min-h-11 rounded-lg border border-black/15 bg-white px-3 pr-8 focus:outline-none focus:ring-2 focus:ring-apple-blue">
+              <select aria-label={language === 'en' ? 'Quarter' : '季度'} value={seasonId || roster?.selectedSeasonId || ''} disabled={showWorkspaceLoading || !roster?.seasons.length} onChange={event => setSeasonId(event.target.value)} className="coach-filter-select min-h-11 rounded-lg border border-black/15 bg-white px-3 pr-8 focus:outline-none focus:ring-2 focus:ring-apple-blue">
                 {!roster?.seasons.length && <option value="">{language === 'en' ? 'Loading…' : '讀取中…'}</option>}
                 {roster?.seasons.map(season => <option key={season.id} value={season.id}>{season.name}{season.isCurrent ? (language === 'en' ? ' · Current enrollment' : ' · 目前招生') : season.status === 'archived' ? (language === 'en' ? ' · Archived' : ' · 已封存') : ''}</option>)}
               </select>
@@ -169,7 +207,7 @@ export default function CoachDashboardClient({ preview }: {
             ].map(({ label, value, icon: Icon }) => (
               <div key={label} className="rounded-lg border border-black/10 bg-white p-3 shadow-sm sm:p-5">
                 <Icon className="h-4 w-4 text-apple-gray-500 sm:h-5 sm:w-5" />
-                <p className="mt-3 text-2xl font-black text-black sm:text-3xl">{isWorkspaceLoading ? '—' : value}</p>
+                <p className="mt-3 text-2xl font-black text-black sm:text-3xl">{showWorkspaceLoading ? '—' : value}</p>
                 <p className="mt-1 text-xs font-semibold text-apple-gray-500 sm:text-sm">{label}</p>
               </div>
             ))}
@@ -183,7 +221,7 @@ export default function CoachDashboardClient({ preview }: {
               </div>
 
               <p className="mt-3 text-sm leading-6 text-apple-gray-600">{language === 'en' ? 'Includes all registrations, before and after payment confirmation. Each class counts its own registrations.' : '包含已核帳與尚未核帳的所有報名；同一人報名不同班級，各班分別計數。'}</p>
-              {isWorkspaceLoading ? <p role="status" className="mt-4 text-sm text-apple-gray-500">{language === 'en' ? 'Loading class rosters…' : '正在讀取班級名單…'}</p> : ownCourses.length ? (
+              {showWorkspaceLoading ? <p role="status" className="mt-4 text-sm text-apple-gray-500">{language === 'en' ? 'Loading class rosters…' : '正在讀取班級名單…'}</p> : ownCourses.length ? (
                 <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {ownCourses.map(course => <Link key={course.id} href={`/coach/students?seasonId=${roster!.selectedSeasonId}&courseId=${course.id}`} className="rounded-lg border border-black/10 bg-white p-4 motion-safe:transition-colors hover:bg-blue-50">
                     <span className="flex items-start justify-between gap-3"><span className="text-sm font-black leading-6">{course.name}</span><ArrowRight aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /></span>

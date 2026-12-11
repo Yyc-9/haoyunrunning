@@ -17,7 +17,7 @@ import { medalsForDisplay } from '@/lib/achievement-catalog'
 import MedalRow from '@/components/MedalRow'
 import PointShopPanel from '@/components/PointShopPanel'
 import { isFinanceViewer } from '@/lib/finance-viewers'
-import ProfileLoading from './loading'
+import ProfileLoading from './ProfileLoading'
 
 const StudentAttendancePanel = dynamic(() => import('@/components/StudentAttendancePanel'), {
   loading: () => <p role="status" className="text-sm font-semibold text-apple-gray-600">正在讀取點名表...</p>,

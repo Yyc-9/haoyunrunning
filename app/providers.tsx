@@ -1,11 +1,21 @@
 'use client'
 
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
+import React, { createContext, useContext, useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { socialProviderScopes, type SocialProvider } from '@/lib/auth-providers'
 import { normalizeProfileGender, type ProfileGender } from '@/lib/profile-gender'
 import { emptyProfile, type AccountProfile, type Achievement } from '@/lib/runner-profile'
+import {
+  clearAllSignedInViews,
+  clearSignedInView,
+  clearSignedInViewsByPrefix,
+  readSignedInView,
+  readStoredSupabaseSession,
+  signedInView,
+  writeSignedInView,
+} from '@/lib/signed-in-view-cache'
+import { warmSignedInViews } from '@/lib/warm-signed-in-views'
 import type { CoachAccountState } from '@/components/CoachAccountStatus'
 
 export interface User {
@@ -190,6 +200,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [accountError, setAccountError] = useState('')
   const currentSession = useRef<Session | null>(null)
   const pendingProfile = useRef<Promise<ProfileRead> | null>(null)
+  const accountReady = useRef(false)
+  const backgroundRefreshStarted = useRef(false)
 
   const applySession = useCallback((session: Session | null) => {
     const previous = currentSession.current
@@ -198,6 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     currentSession.current = session
     pendingProfile.current = null
     if (!session || previous?.user.id !== session.user.id) {
+      accountReady.current = false
       setAccount(null)
       setAccountError('')
       setUser(session ? userFromSession(session.user) : null)
@@ -255,6 +268,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (response.status === 401 && payload.code === 'SESSION_REVOKED') {
           const error = new Error(payload.error || '此帳號已在其他裝置登入，目前裝置已登出。')
+          clearAllSignedInViews()
           applySession(null)
           setIsLoading(false)
           setSessionNotice(error.message)
@@ -267,19 +281,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         const profileValues = Object.entries(payload.profile).filter(([, value]) => value != null)
-        setAccount({
+        const nextAccount: AccountDetails = {
           profile: { ...emptyProfile, ...Object.fromEntries(profileValues) },
           achievements: payload.achievements ?? [],
           coachAccount: payload.coachAccount ?? null,
-        })
+        }
+        setAccount(nextAccount)
         setAccountError('')
-        return { user: applyProfile(payload.profile, authUser.email) }
+        accountReady.current = true
+        const nextUser = applyProfile(payload.profile, authUser.email)
+        writeSignedInView(nextUser.id, signedInView.account, { user: nextUser, account: nextAccount })
+        if (nextUser.role !== 'admin') clearSignedInView(nextUser.id, signedInView.adminDashboard)
+        if (nextUser.role !== 'coach' && nextUser.role !== 'admin') {
+          clearSignedInViewsByPrefix(nextUser.id, 'coach-workspace:')
+          clearSignedInView(nextUser.id, signedInView.coachDuty)
+        }
+        void warmSignedInViews(token, nextUser.id, nextUser.role)
+        return { user: nextUser }
       } catch (cause) {
         if (!isCurrent()) return { user: null }
         console.error('Load server profile error:', cause)
         const error = cause instanceof Error && !['TypeError', 'AbortError'].includes(cause.name)
           ? cause
           : new Error('帳戶資料暫時無法載入，請稍後重試。')
+        if (accountReady.current && currentSession.current?.user.id === authUser.id) return { user: null, error }
         setAccountError(error.message)
 
         const { data } = await client.from('profiles')
@@ -314,6 +339,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     applySession(session)
     return session ? (await loadProfile(session, force)).user : null
   }, [applySession, loadProfile])
+
+  useLayoutEffect(() => {
+    const session = readStoredSupabaseSession()
+    if (!session?.user?.id) return
+    const snapshot = readSignedInView<{ user: User; account: AccountDetails }>(session.user.id, signedInView.account)
+    if (!snapshot?.user || snapshot.user.id !== session.user.id || snapshot.account?.profile.id !== session.user.id) return
+    if (snapshot.user.role !== 'student' && snapshot.user.role !== 'coach' && snapshot.user.role !== 'admin') return
+    currentSession.current = session
+    accountReady.current = true
+    setUser(snapshot.user)
+    setAccount(snapshot.account)
+    setAccountError('')
+    setIsLoading(false)
+  }, [])
 
   const userId = user?.id
   useEffect(() => {
@@ -352,11 +391,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const previous = currentSession.current
       applySession(session)
       if (!session) {
+        if (event === 'SIGNED_OUT') clearAllSignedInViews()
         window.clearTimeout(timer)
         setIsLoading(false)
         return
       }
-      if (previous?.access_token === session.access_token && event !== 'USER_UPDATED') return
+      if (previous?.access_token === session.access_token && event !== 'USER_UPDATED') {
+        if (!backgroundRefreshStarted.current) {
+          backgroundRefreshStarted.current = true
+          window.clearTimeout(timer)
+          timer = window.setTimeout(() => {
+            void loadProfile(session, true).catch(error => {
+              console.error('Load fallback profile error:', error)
+            })
+          }, 0)
+        }
+        return
+      }
 
       if (previous?.user.id !== session.user.id) setIsLoading(true)
       window.clearTimeout(timer)
@@ -440,6 +491,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
+    clearAllSignedInViews()
     applySession(null)
     if (supabase) {
       void supabase.auth.signOut({ scope: 'local' })

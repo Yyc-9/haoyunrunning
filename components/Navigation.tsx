@@ -415,7 +415,7 @@ export default function Navigation() {
               <NotificationBell />
               {languageSwitcher}
               {isLoading ? (
-                <div className="h-9 w-28 animate-pulse rounded-full bg-white/70 ring-1 ring-black/10" />
+                <div data-hy-auth-wait="" className="h-9 w-28 animate-pulse rounded-full bg-white/70 ring-1 ring-black/10" />
               ) : isLoggedIn ? (
                 <div
                   data-account-menu-root
@@ -461,7 +461,7 @@ export default function Navigation() {
               {pathname === '/' && <FeedbackButton />}
               <NotificationBell mobile />
               {isLoading ? (
-                <div className="mobile-account-control h-10 w-20 animate-pulse rounded-full bg-apple-gray-100 ring-1 ring-black/10" />
+                <div data-hy-auth-wait="" className="mobile-account-control h-10 w-20 animate-pulse rounded-full bg-apple-gray-100 ring-1 ring-black/10" />
               ) : isLoggedIn ? (
                 <div data-account-menu-root className="mobile-account-control relative">
                   <button
@@ -581,7 +581,7 @@ export default function Navigation() {
                     </div>
                   )}
                   {isLoading ? (
-                    <div className="h-11 w-full animate-pulse rounded-full bg-apple-gray-200" />
+                    <div data-hy-auth-wait="" className="h-11 w-full animate-pulse rounded-full bg-apple-gray-200" />
                   ) : isLoggedIn ? (
                     <>
                       <div className="space-y-2">

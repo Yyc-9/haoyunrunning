@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useLanguage } from '@/app/language-context'
 import {
@@ -32,6 +32,7 @@ import {
 import { groupCoachDutySessions } from '@/lib/coach-duty-sessions'
 import { isAssignedDuty, isWorkbenchSeasonStatus } from '@/lib/coach-workspace-focus'
 import { supabase } from '@/lib/supabase'
+import { readSignedInView, readStoredSupabaseSession, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
 
 const weekdays = ['週一', '週二', '週三', '週四', '週五', '週六', '週日']
 
@@ -79,6 +80,13 @@ type DutyPayload = {
   error?: string
 }
 
+type DutyCache = {
+  items: DutyItem[]
+  viewerId: string
+  coaches: CoachOption[]
+  serverTime: string
+}
+
 export type CoachDutyPreview = {
   items: DutyItem[]
   viewerId: string
@@ -111,6 +119,26 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   const dateRefs = useRef(new Map<string, HTMLButtonElement>())
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const requestInFlightRef = useRef(false)
+  const restoredDuty = useRef(false)
+
+  useLayoutEffect(() => {
+    if (preview) return
+    const userId = readStoredSupabaseSession()?.user.id
+    if (!userId) return
+    const cached = readSignedInView<DutyCache>(userId, signedInView.coachDuty)
+    if (!cached || !Array.isArray(cached.items)) return
+    restoredDuty.current = true
+    setItems(cached.items)
+    setViewerId(cached.viewerId)
+    setCoaches(cached.coaches)
+    setServerTime(cached.serverTime)
+    if (cached.serverTime) {
+      const today = taipeiDateKey(cached.serverTime)
+      setViewYear((current) => current || Number(today.slice(0, 4)))
+      setViewMonth((current) => current || Number(today.slice(5, 7)))
+    }
+    setLoading(false)
+  }, [preview])
 
   useEffect(() => {
     if (!selectedId || (!error && !message)) return
@@ -135,10 +163,21 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
 
       const nextItems = payload.items ?? []
       const nextServerTime = payload.serverTime || ''
+      const nextViewerId = payload.viewerId || ''
+      const nextCoaches = payload.coaches ?? []
       setItems(nextItems)
-      setViewerId(payload.viewerId || '')
-      setCoaches(payload.coaches ?? [])
+      setViewerId(nextViewerId)
+      setCoaches(nextCoaches)
       setServerTime(nextServerTime)
+      const userId = readStoredSupabaseSession()?.user.id
+      if (userId) {
+        writeSignedInView(userId, signedInView.coachDuty, {
+          items: nextItems,
+          viewerId: nextViewerId,
+          coaches: nextCoaches,
+          serverTime: nextServerTime,
+        })
+      }
       if (nextServerTime) {
         const today = taipeiDateKey(nextServerTime)
         setViewYear((current) => current || Number(today.slice(0, 4)))
@@ -158,7 +197,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
 
   useEffect(() => {
     if (preview) return
-    void load()
+    void load(restoredDuty.current)
   }, [load, preview])
 
   useEffect(() => {
