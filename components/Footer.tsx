@@ -58,11 +58,10 @@ export default function Footer() {
 
   return (
     <footer className="site-footer mt-auto border-t border-white/10 bg-black text-white">
-      <div className="site-footer-inner container mx-auto px-4 py-12 sm:px-6 lg:px-8">
-        <div className="site-footer-grid grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-6 lg:gap-10">
-          {/* Brand Column */}
-          <div className="site-footer-brand lg:col-span-2">
-            <div className="site-footer-brand-lockup mb-6 flex items-center space-x-3">
+      <div className="site-footer-inner container mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="site-footer-grid">
+          <div className="site-footer-brand">
+            <div className="site-footer-brand-lockup">
               <div className="relative h-12 w-12 overflow-hidden rounded-full border border-white/15 bg-white shadow-sm">
                 <Image
                   src={brand.logoUrl}
@@ -83,19 +82,18 @@ export default function Footer() {
               </div>
             </div>
 
-            <p className="site-footer-description mb-6 max-w-md text-white/65">
+            <p className="site-footer-description text-white/65">
               {brand.footerDescription}
             </p>
 
-            {/* Contact Info */}
-            <div className="site-footer-contact space-y-3">
+            <div className="site-footer-contact">
               {contactInfo.map((item, index) => {
                 const Icon = item.icon
 
                 return (
                   <div
                     key={index}
-                    className={`site-footer-contact-item flex items-center space-x-3 ${index === 2 ? 'site-footer-contact-wide' : ''}`}
+                    className="site-footer-contact-item"
                   >
                     <Icon aria-hidden="true" className="h-4 w-4 text-white/40" />
                     <span className="text-sm text-white/60">
@@ -107,63 +105,61 @@ export default function Footer() {
             </div>
           </div>
 
-          {/* Links Columns */}
-          {footerLinks.map((column) => (
-            <div key={column.title} className="site-footer-link-column">
-              <h3 className="site-footer-link-title mb-4 font-semibold text-white">
-                {column.title}
-              </h3>
+          <div className="site-footer-links">
+            {footerLinks.map((column) => (
+              <div key={column.title} className="site-footer-link-column">
+                <h3 className="site-footer-link-title font-semibold text-white">
+                  {column.title}
+                </h3>
 
-              <ul className="site-footer-link-list space-y-2">
-                {column.links.map((link) => (
-                  <li key={link.name}>
-                    {link.href.startsWith('http') ? (
-                      <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="site-footer-link inline-flex min-h-11 items-center text-sm text-white/60 transition-colors duration-200 hover:text-white active:text-white"
-                      >
-                        {link.name}
-                      </a>
-                    ) : (
-                      <Link
-                        href={link.href}
-                        className="site-footer-link inline-flex min-h-11 items-center text-sm text-white/60 transition-colors duration-200 hover:text-white active:text-white"
-                      >
-                        {link.name}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+                <ul className="site-footer-link-list">
+                  {column.links.map((link) => (
+                    <li key={link.name}>
+                      {link.href.startsWith('http') ? (
+                        <a
+                          href={link.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="site-footer-link text-sm text-white/60 transition-colors duration-200 hover:text-white active:text-white"
+                        >
+                          {link.name}
+                        </a>
+                      ) : (
+                        <Link
+                          href={link.href}
+                          className="site-footer-link text-sm text-white/60 transition-colors duration-200 hover:text-white active:text-white"
+                        >
+                          {link.name}
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div id="site-footer-admin-feedback" />
 
-        {/* Divider */}
-        <div className="site-footer-divider my-8 border-t border-white/15" />
+        <div className="site-footer-divider border-t border-white/15" />
 
-        {/* Bottom Section */}
-        <div className="site-footer-bottom flex flex-col items-center justify-between gap-4 md:flex-row">
-          <p className="site-footer-copyright mb-4 text-sm text-white/45 md:mb-0">
+        <div className="site-footer-bottom">
+          <p className="site-footer-copyright text-sm text-white/45">
             © {currentYear} {brand.brandName}. {t.footer.copyright}
           </p>
 
-          {/* Social Media */}
-          <div className="site-footer-actions flex items-center space-x-4">
+          <div className="site-footer-actions">
             <Link
               href="/courses"
-              className="site-footer-action inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-white hover:text-black active:bg-white/20"
+              className="site-footer-action inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-white hover:text-black active:bg-white/20"
             >
               <TicketCheck aria-hidden="true" className="h-4 w-4" />
               查看課程
             </Link>
             <Link
               href="/shop"
-              className="site-footer-action inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-white hover:text-black active:bg-white/20"
+              className="site-footer-action inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-white hover:text-black active:bg-white/20"
             >
               <ShoppingBag aria-hidden="true" className="h-4 w-4" />
               前往商店
@@ -177,7 +173,7 @@ export default function Footer() {
                   href={social.href}
                   aria-label="在 Instagram 關注好運跑班"
                   title="Instagram"
-                  className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-200 ${social.isPrimary
+                  className={`site-footer-social inline-flex items-center justify-center rounded-full transition-colors duration-200 ${social.isPrimary
                       ? 'bg-gradient-to-br from-orange-400 to-pink-500 text-white'
                       : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                     }`}

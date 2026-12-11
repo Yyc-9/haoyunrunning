@@ -442,7 +442,8 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                 {agendaSessions.map((session) => (
                   <article key={session.key} data-testid="coach-session-card" className="rounded-2xl border border-black/10 p-4 sm:p-5">
                     <div className="mb-4">
-                      <span className="text-xl font-black tabular-nums text-[#0d3b3a]">{formatDutyTime(session.items[0].startTime) || '未設定'}</span>
+                      <p className="text-sm font-black tracking-wide text-[#176b67]">{formatDutyDate(session.items[0].sessionDate, language)}</p>
+                      <span className="mt-1 block text-xl font-black tabular-nums text-[#0d3b3a]">{formatDutyTime(session.items[0].startTime) || '未設定'}</span>
                       <h4 className="mt-2 text-lg font-black text-black">{session.items[0].courseName}</h4>
                       <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-apple-gray-600"><MapPin className="h-4 w-4 shrink-0 text-[#176b67]" aria-hidden="true" />{session.items[0].location || '地點待確認'}</p>
                     </div>

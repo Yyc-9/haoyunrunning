@@ -1,3 +1,5 @@
+import { hydrateAdminDashboard, writeAdminDashboardCache } from '@/lib/admin-dashboard-cache'
+import type { AdminDashboardPayload } from '@/app/admin/AdminDashboardClient'
 import { readSignedInViewSavedAt, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
 
 const FRESH_MS = 5 * 60 * 1000
@@ -45,12 +47,11 @@ async function warmCoachDuty(userId: string, headers: HeadersInit) {
 }
 
 async function warmAdminDashboard(userId: string, headers: HeadersInit) {
-  const response = await fetch('/api/admin', { cache: 'no-store', headers })
+  const response = await fetch('/api/admin?scope=overview', { cache: 'no-store', headers })
   if (!response.ok) return
-  const payload = await readJson(response)
-  const admin = payload.admin
-  if (!admin || typeof admin !== 'object' || (admin as { id?: unknown }).id !== userId) return
-  writeSignedInView(userId, signedInView.adminDashboard, payload)
+  const payload = (await readJson(response)) as Partial<AdminDashboardPayload>
+  if (!payload.admin || payload.admin.id !== userId || !payload.overview) return
+  writeAdminDashboardCache(userId, hydrateAdminDashboard({ ...payload, admin: payload.admin, overview: payload.overview }))
 }
 
 export async function warmSignedInViews(token: string, userId: string, role: string | undefined) {

@@ -7,6 +7,7 @@ const memory = new Map<string, { savedAt: number; value: unknown }>()
 export const signedInView = {
   account: 'account',
   adminDashboard: 'admin-dashboard',
+  adminDashboardOwner: 'admin-owner',
   coachDuty: 'coach-duty',
   coachWorkspace: (seasonId = '') => `coach-workspace:${seasonId || 'default'}`,
 } as const
