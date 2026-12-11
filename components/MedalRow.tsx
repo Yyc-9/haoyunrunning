@@ -10,11 +10,11 @@ export default function MedalRow({ medals }: { medals: DisplayMedal[] }) {
 
   return (
     <div>
-      <ul className="flex gap-3 overflow-x-auto px-1 pb-4 pt-1" aria-label="積分徽章">
+      <ul className="flex gap-3 overflow-x-auto px-1 pb-6 pt-2" aria-label="積分徽章">
         {medals.map((medal) => {
           const active = medal.slug === current?.slug
           return (
-            <li key={medal.slug} className="w-[6rem] shrink-0">
+            <li key={medal.slug} className="w-[5.5rem] shrink-0 sm:w-[6.5rem]">
               <button
                 type="button"
                 aria-pressed={active}

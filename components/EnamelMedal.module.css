@@ -1,11 +1,19 @@
 .pin {
   display: block;
-  width: 5.75rem;
-  height: 5.75rem;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   object-fit: contain;
+  filter:
+    drop-shadow(0 7px 6px rgba(55, 42, 30, 0.2))
+    drop-shadow(0 1px 1px rgba(40, 30, 20, 0.12));
 }
 
 .locked {
-  filter: grayscale(1) brightness(1.05) contrast(0.94);
-  opacity: 0.88;
+  filter:
+    grayscale(1)
+    brightness(1.06)
+    contrast(0.93)
+    drop-shadow(0 7px 6px rgba(55, 42, 30, 0.16));
+  opacity: 0.86;
 }

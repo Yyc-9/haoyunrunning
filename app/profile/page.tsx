@@ -227,10 +227,7 @@ export default function ProfilePage() {
         <section className="border-t border-black/10 py-6 sm:py-10">
           <div className="flex items-end justify-between gap-4">
             <div><p className="text-xs font-bold text-apple-blue sm:text-sm">ACHIEVEMENTS</p><h2 className="mt-1 text-2xl font-black text-black">積分徽章</h2></div>
-            <div className="flex items-center gap-3">
-              <Link href="/achievements" className="text-xs font-black text-apple-blue hover:underline sm:text-sm">查看取得方式</Link>
-              <p className="text-sm font-black">{earnedCount} / {achievements.length}</p>
-            </div>
+            <p className="text-sm font-black">{earnedCount} / {achievements.length}</p>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-apple-gray-200"><div className="h-full rounded-full bg-black" style={{ width: `${completion}%` }} /></div>
 
