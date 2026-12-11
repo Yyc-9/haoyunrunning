@@ -1,28 +1,10 @@
--- Student medal points and offline gift queue.
--- Keep this file on the branch only. Do not apply it to the shared database.
--- It does not insert enrollments, coach assignments, seasons, class times, or any account.
+-- Additive only: a new badge row and a new redemption table.
+-- Does not update or delete existing rows, enrollments, coach assignments, or class times.
 
 insert into public.achievement_badges (slug, name, description, unlock_hint, icon, category, rarity, display_order)
 values
-  ('daily-checkin', '日常打卡', '用 GPS 完成一次課堂打卡，立刻解鎖當天課表。', '課堂 GPS 打卡成功後取得。這不算官方到課。', 'map-pin', '課程', 'common', 25)
-on conflict (slug) do update set
-  name = excluded.name,
-  description = excluded.description,
-  unlock_hint = excluded.unlock_hint,
-  icon = excluded.icon,
-  category = excluded.category,
-  rarity = excluded.rarity,
-  display_order = excluded.display_order,
-  active = true,
-  updated_at = now();
-
-update public.achievement_badges
-set unlock_hint = '第一筆課程報名成立後取得。', updated_at = now()
-where slug = 'first-course';
-
-update public.achievement_badges
-set unlock_hint = '上傳一筆完賽成績後取得。', updated_at = now()
-where slug = 'first-finish';
+  ('daily-checkin', '日常打卡', '用 GPS 完成一次課堂打卡，立刻解鎖當天課表。', '課堂 GPS 打卡成功後取得。自己打卡只解鎖當天課表。', 'map-pin', '課程', 'common', 25)
+on conflict (slug) do nothing;
 
 create table if not exists public.point_redemptions (
   id uuid primary key default gen_random_uuid(),
