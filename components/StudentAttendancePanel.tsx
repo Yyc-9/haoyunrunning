@@ -19,7 +19,7 @@ import AcceptanceTestCheckin from '@/components/AcceptanceTestCheckin'
 import { supabase } from '@/lib/supabase'
 import { displayCourseTime } from '@/lib/course-sort'
 import { attendanceVerification, studentCheckinOpen, type StudentCheckin } from '@/lib/student-checkin'
-import { validStudentGps } from '@/lib/attendance-mark'
+import { readStudentGps } from '@/lib/student-gps-client'
 
 type AttendancePayload = {
   season?: { id: string; name: string; code: string; endsOn: string }
@@ -170,23 +170,11 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
     setBusyKey(key)
     setError('')
     setMessage('')
-    if (!navigator.geolocation) {
-      setError('GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
-      setBusyKey('')
-      return
-    }
-    let position: GeolocationPosition
+    let position: { latitude: number; longitude: number }
     try {
-      position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, () => reject(new Error('gps')), { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 })
-      })
-    } catch {
-      setError('GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
-      setBusyKey('')
-      return
-    }
-    if (!validStudentGps(position.coords.latitude, position.coords.longitude)) {
-      setError('GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
+      position = await readStudentGps()
+    } catch (gpsError) {
+      setError(gpsError instanceof Error ? gpsError.message : 'GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。')
       setBusyKey('')
       return
     }
@@ -202,8 +190,8 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
       enrollmentId,
       courseSeasonCourseId,
       sessionDate,
-      latitude: position.coords.latitude,
-      longitude: position.coords.longitude,
+      latitude: position.latitude,
+      longitude: position.longitude,
     })
   }
 

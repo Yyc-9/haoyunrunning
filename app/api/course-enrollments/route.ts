@@ -412,6 +412,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: error?.message || '建立網站報名記錄失敗。' }, { status: 500 })
     }
 
+    const { data: enrolledProfile } = await supabaseAdmin.from('profiles').select('id').ilike('email', email).maybeSingle()
+    if (enrolledProfile?.id) {
+      await awardProfileBadge(enrolledProfile.id, 'first-course', `完成 ${data.preferred_course || '課程'} 報名`)
+    }
+
     return NextResponse.json({ enrollment: courseEnrollmentPayload(data) }, { status: 201 })
   }
 
@@ -470,4 +475,5 @@ export async function PATCH(request: NextRequest) {
 
   return NextResponse.json({ enrollment: courseEnrollmentPayload(data) })
 }
+import { awardProfileBadge } from '@/lib/award-profile-badge'
 import { archivedSeasonResponse } from '@/lib/season-write-guard'

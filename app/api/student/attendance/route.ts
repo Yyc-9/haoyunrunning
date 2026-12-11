@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { awardProfileBadge } from '@/lib/award-profile-badge'
 import { validStudentGps } from '@/lib/attendance-mark'
 import {
   attendanceCourseLabel,
@@ -265,6 +266,7 @@ export async function POST(request: NextRequest) {
       p_enrollment_id: enrollment.id, p_course_id: courseId, p_session_date: sessionDate, p_actor_id: context.user.id,
     })
     if (error) return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders })
+    await awardProfileBadge(context.user.id, 'daily-checkin', '完成課堂 GPS 打卡')
     return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId }, { headers: noStoreHeaders })
   }
   if (testAccount) {

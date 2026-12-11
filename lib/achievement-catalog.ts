@@ -22,8 +22,17 @@ export const publicAchievementCatalog: PublicAchievement[] = [
     slug: 'first-course',
     name: '初次集結',
     description: '完成第一門好運跑班課程報名。',
-    unlockHint: '第一筆課程款項經財務核對並確認後取得。',
+    unlockHint: '第一筆課程報名成立後取得。',
     icon: 'ticket-check',
+    category: '課程',
+    rarity: 'common',
+  },
+  {
+    slug: 'daily-checkin',
+    name: '日常打卡',
+    description: '用 GPS 完成一次課堂打卡，立刻解鎖當天課表。',
+    unlockHint: '課堂 GPS 打卡成功後取得。這不算官方到課。',
+    icon: 'map-pin',
     category: '課程',
     rarity: 'common',
   },
@@ -58,7 +67,7 @@ export const publicAchievementCatalog: PublicAchievement[] = [
     slug: 'first-finish',
     name: '初次完賽',
     description: '完成第一場正式目標賽事。',
-    unlockHint: '提交完賽資料並由管理員確認後取得。',
+    unlockHint: '上傳一筆完賽成績後取得。',
     icon: 'medal',
     category: '賽事',
     rarity: 'rare',
@@ -91,3 +100,65 @@ export const publicAchievementCatalog: PublicAchievement[] = [
     rarity: 'legendary',
   },
 ]
+
+export const triggerMedalSlugs = ['runner-profile', 'first-course', 'daily-checkin', 'first-finish'] as const
+
+export const medalPointValue: Record<string, number> = {
+  'runner-profile': 20,
+  'first-course': 40,
+  'daily-checkin': 10,
+  'first-finish': 60,
+  'first-feedback': 15,
+  'four-week-streak': 30,
+  'hundred-km': 40,
+  'pb-breakthrough': 80,
+  'team-spirit': 50,
+  'full-cycle': 100,
+}
+
+export type MedalEarned = {
+  slug: string
+  earned: boolean
+  reason?: string
+  awardedAt?: string | null
+}
+
+export type DisplayMedal = PublicAchievement & {
+  earned: boolean
+  reason: string
+  awardedAt: string | null
+  points: number
+}
+
+const triggerOrder = new Map<string, number>(triggerMedalSlugs.map((slug, index) => [slug, index]))
+
+export function medalsForDisplay(earned: readonly MedalEarned[]): DisplayMedal[] {
+  const bySlug = new Map(earned.map((item) => [item.slug, item]))
+  return [...publicAchievementCatalog]
+    .map((item) => {
+      const got = bySlug.get(item.slug)
+      return {
+        ...item,
+        earned: Boolean(got?.earned),
+        reason: got?.reason ?? '',
+        awardedAt: got?.awardedAt ?? null,
+        points: medalPointValue[item.slug] ?? 10,
+      }
+    })
+    .sort((first, second) => {
+      const trigger = (triggerOrder.get(first.slug) ?? 100) - (triggerOrder.get(second.slug) ?? 100)
+      if (trigger !== 0) return trigger
+      return publicAchievementCatalog.findIndex((item) => item.slug === first.slug)
+        - publicAchievementCatalog.findIndex((item) => item.slug === second.slug)
+    })
+}
+
+export function pointsFromMedals(slugs: readonly string[]) {
+  return [...new Set(slugs)].reduce((sum, slug) => sum + (medalPointValue[slug] ?? 10), 0)
+}
+
+export function pointsBalance(earnedSlugs: readonly string[], spent: number) {
+  const earned = pointsFromMedals(earnedSlugs)
+  const safeSpent = Number.isFinite(spent) && spent > 0 ? spent : 0
+  return { earned, spent: safeSpent, available: Math.max(0, earned - safeSpent) }
+}

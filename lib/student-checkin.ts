@@ -12,6 +12,17 @@ export function studentCheckinOpen(date: string, startTime: string, now = new Da
   return Number.isFinite(start) && now.getTime() >= start - 15 * 60_000 && now.getTime() <= start + 15 * 60_000
 }
 
+export const studentGpsFailureMessage = 'GPS 沒有成功，不能改成手動簽到。請口頭詢問其他學員。'
+
+export function openCheckinSession(input: {
+  sessionDates: readonly string[]
+  cancelledDates: ReadonlySet<string>
+  startTime: string
+  now: Date
+}) {
+  return input.sessionDates.find((date) => !input.cancelledDates.has(date) && studentCheckinOpen(date, input.startTime, input.now)) ?? null
+}
+
 export function attendanceVerification(checkedIn: boolean, coachStatus?: string) {
   if (checkedIn && coachStatus === 'present') return '學員已解鎖課表，教練已點名到課'
   if (checkedIn && coachStatus && coachStatus !== 'present') return '學員已解鎖課表，教練點名不是到課'

@@ -37,6 +37,19 @@ function sessionStart(sessionDate: string, startTime: string) {
   return Number.isFinite(time) ? time : null
 }
 
+export function todayPlanState(input: {
+  sessionDate: string
+  startTime: string
+  now: Date
+  published: boolean
+  gpsUnlocked: boolean
+}) {
+  const visible = classPlanVisible(input)
+  if (visible) return 'open' as const
+  if (!input.published) return 'unpublished' as const
+  return 'locked' as const
+}
+
 /** 已發布的課表：GPS 打卡成功立刻可見；否則要到上課前 1 小時。 */
 export function classPlanVisible(input: {
   sessionDate: string

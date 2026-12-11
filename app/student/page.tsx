@@ -26,6 +26,8 @@ import Link from 'next/link'
 import { useAuth } from '@/app/providers'
 import { useLanguage } from '@/app/language-context'
 import { localizeTrainingFeedback } from '@/lib/training-feedback-language'
+import RaceResultUpload from '@/components/RaceResultUpload'
+import StudentClassHome from '@/components/StudentClassHome'
 import StudentCoachBindingPanel from '@/components/StudentCoachBindingPanel'
 import CoachStudentHandoff from '@/components/coach/CoachStudentHandoff'
 import { paymentOrderStatusLabels } from '@/lib/payment'
@@ -666,7 +668,8 @@ export default function StudentPage() {
     return (
       <div className="min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
         <section className="px-4 py-12 sm:px-6 lg:px-8">
-          <div className="container mx-auto max-w-4xl">
+            <div className="container mx-auto max-w-4xl">
+            <StudentClassHome />
             <div className="apple-card p-8 md:p-10">
               <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-apple-blue">
                 報名審核
@@ -744,6 +747,8 @@ export default function StudentPage() {
               </p>
             </div>
           </div>
+
+          <StudentClassHome />
 
           {dataError && (
             <div className="mb-6 rounded-3xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">
@@ -1122,6 +1127,9 @@ export default function StudentPage() {
 
                   {raceMessage && <p className="mt-4 rounded-2xl bg-green-50 p-3 text-sm font-semibold text-green-800">{raceMessage}</p>}
                   {raceError && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{raceError}</p>}
+                </div>
+                <div className="mt-4">
+                  <RaceResultUpload />
                 </div>
               </article>
 
