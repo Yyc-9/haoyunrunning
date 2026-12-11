@@ -86,7 +86,7 @@ export default function StudentHomePreview() {
       </section>
       <section id="unlocked">
         <h2 className="mb-3 text-lg font-black">GPS 打卡成功後</h2>
-        <p className="mb-3 text-sm leading-6 text-apple-gray-600">還沒到上課前 1 小時，課表已因打卡解鎖。官方到課與剩餘課次維持原樣，因為自己打卡不算到課。</p>
+        <p className="mb-3 text-sm leading-6 text-apple-gray-600">還沒到上課前 1 小時，當天課表已解鎖。剩餘課次維持原樣，因為自己打卡只解鎖課表。</p>
         <StudentClassHome preview={{ attendance: payload, plan, now: beforeClass, unlocked: true }} />
       </section>
       <section id="gps">

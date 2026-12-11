@@ -112,7 +112,7 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
       const position = await readStudentGps()
       if (preview) {
         setUnlocked((current) => ({ ...current, [`${course.courseSeasonCourseId}:${openSession}`]: true }))
-        setMessage('GPS 打卡成功，當天課表已解鎖。這不算官方到課。')
+        setMessage('GPS 打卡成功，當天課表已解鎖。')
         return
       }
       const token = await getAccessToken()
@@ -130,7 +130,7 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
       })
       const result = await response.json().catch(() => ({})) as { error?: string; message?: string }
       if (!response.ok) throw new Error(result.error || studentGpsFailureMessage)
-      setMessage(result.message || 'GPS 打卡成功，當天課表已解鎖。這不算官方到課。')
+      setMessage(result.message || 'GPS 打卡成功，當天課表已解鎖。')
       await loadAttendance()
     } catch (checkError) {
       setError(checkError instanceof Error ? checkError.message : studentGpsFailureMessage)
@@ -144,7 +144,7 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
       <div className="apple-card p-5 md:p-6">
         <p className="text-sm font-semibold text-apple-blue">{course?.courseName || '今天的課'}</p>
         <h2 className="mt-1 text-2xl font-black text-apple-gray-900">打卡</h2>
-        <p className="mt-2 text-sm leading-6 text-apple-gray-600">GPS 成功會立刻解鎖當天課表。失敗不能改用手填，請口頭詢問其他學員。自己打卡不算官方到課。</p>
+        <p className="mt-2 text-sm leading-6 text-apple-gray-600">GPS 成功會立刻解鎖當天課表。失敗不能改用手填，請口頭詢問其他學員。自己打卡只解鎖當天課表。</p>
         <button
           type="button"
           disabled={!openSession || busy || checkedToday}
@@ -177,12 +177,12 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
 
       <div className="apple-card p-5 md:p-6">
         <h2 className="flex items-center gap-2 text-2xl font-black text-apple-gray-900"><CalendarCheck2 className="h-6 w-6" />歷史到課與剩餘課次</h2>
-        <p className="mt-2 text-sm leading-6 text-apple-gray-600">官方到課只看教練點名。自己的打卡只解鎖課表，不會把剩餘課次扣掉。</p>
+        <p className="mt-2 text-sm leading-6 text-apple-gray-600">到課紀錄只看教練點名。自己的打卡只解鎖課表，不會把剩餘課次扣掉。</p>
         {balance ? (
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               ['本季課次', balance.total],
-              ['官方到課', balance.present],
+              ['教練點名到課', balance.present],
               ['已扣除', balance.deducted],
               ['剩餘課次', balance.remaining],
             ].map(([label, value]) => (

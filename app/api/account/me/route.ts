@@ -176,7 +176,7 @@ async function accountResponse(profile: Record<string, unknown>, coachAccount: C
     profile: {
       ...profile,
       ...(testAccount ? {
-        role: testAccount.currentMode,
+        ...(testAccount.previewOnly ? {} : { role: testAccount.currentMode }),
         test_account: {
           enabled: true,
           mode: testAccount.currentMode,

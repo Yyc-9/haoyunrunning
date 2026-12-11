@@ -31,7 +31,7 @@ export const publicAchievementCatalog: PublicAchievement[] = [
     slug: 'daily-checkin',
     name: '日常打卡',
     description: '用 GPS 完成一次課堂打卡，立刻解鎖當天課表。',
-    unlockHint: '課堂 GPS 打卡成功後取得。這不算官方到課。',
+    unlockHint: '課堂 GPS 打卡成功後取得。自己打卡只解鎖當天課表。',
     icon: 'map-pin',
     category: '課程',
     rarity: 'common',
