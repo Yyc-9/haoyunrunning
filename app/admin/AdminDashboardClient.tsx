@@ -42,7 +42,8 @@ import AdminFeedback, { FeedbackOverview, useFeedbackSummary } from '@/component
 import AdminMobileDashboard from '@/components/admin/AdminMobileDashboard'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { announceSiteContentUpdated } from '@/lib/site-content-sync'
-import { clearSignedInView, readSignedInView, readStoredSupabaseSession, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
+import { readStoredSupabaseSession } from '@/lib/signed-in-view-cache'
+import { clearAdminDashboardCache, hydrateAdminDashboard, readCachedAdminDashboard, writeAdminDashboardCache } from '@/lib/admin-dashboard-cache'
 
 type AdminTab = 'overview' | 'students' | 'coaches' | 'seasons' | 'products' | 'content' | 'reconciliation' | 'paymentAccounts' | 'feedback' | 'accounts'
 
@@ -73,6 +74,7 @@ export type AdminDashboardPayload = {
   coachOptions: Array<{ id: string; name: string; email: string }>
   coachAccounts: AdminCoachAccount[]
   coachPublicProfiles: Array<{ coachKey: string; displayName: string; ownerProfileId: string | null; verificationEmail: string }>
+  details?: 'pending' | 'ready'
 }
 
 export type AdminCoachAccount = {
@@ -256,27 +258,41 @@ async function getAccessToken() {
   return session?.access_token ?? null
 }
 
-async function fetchAdminDashboard() {
+async function fetchAdminDashboard(scope: 'overview' | 'lists') {
   const token = await getAccessToken()
   if (!token) {
     throw new Error('請先登入管理員帳號。')
   }
 
-  const response = await fetch('/api/admin', {
+  const response = await fetch(scope === 'overview' ? '/api/admin?scope=overview' : '/api/admin?scope=lists', {
     cache: 'no-store',
     headers: {
       Authorization: `Bearer ${token}`,
     },
   })
 
-  const payload = (await response.json().catch(() => ({}))) as AdminDashboardPayload & { error?: string }
+  const payload = (await response.json().catch(() => ({}))) as Partial<AdminDashboardPayload> & { error?: string }
   if (!response.ok) {
     const error = new Error(payload.error || '讀取管理員後台失敗。') as Error & { status?: number }
     error.status = response.status
     throw error
   }
+  if (!payload.admin?.id || !payload.overview) {
+    throw new Error('讀取管理員後台失敗。')
+  }
+  const sessionUserId = readStoredSupabaseSession()?.user.id
+  if (sessionUserId && payload.admin.id !== sessionUserId) {
+    const error = new Error('目前帳號沒有管理員權限。') as Error & { status?: number }
+    error.status = 403
+    throw error
+  }
 
-  return payload
+  return hydrateAdminDashboard({ ...payload, admin: payload.admin, overview: payload.overview })
+}
+
+function rememberDashboard(data: AdminDashboardPayload) {
+  const sessionUserId = readStoredSupabaseSession()?.user.id
+  if (sessionUserId && data.admin?.id === sessionUserId) writeAdminDashboardCache(sessionUserId, data)
 }
 
 async function adminAction(body: Record<string, unknown>) {
@@ -309,11 +325,13 @@ async function adminAction(body: Record<string, unknown>) {
   return payload
 }
 
-function cachedAdminDashboard(userId: string) {
-  const account = readSignedInView<{ user?: { id?: string; role?: string } }>(userId, signedInView.account)
-  if (account?.user?.id !== userId || account.user.role !== 'admin') return null
-  const cached = readSignedInView<AdminDashboardPayload>(userId, signedInView.adminDashboard)
-  return cached?.admin?.id === userId ? cached : null
+function ListsPending() {
+  return (
+    <div role="status" className="apple-card flex flex-col items-center p-10 text-center text-sm font-semibold text-apple-gray-600">
+      <Loader2 className="mb-3 h-5 w-5 animate-spin text-apple-gray-500" />
+      正在讀取名單...
+    </div>
+  )
 }
 
 export default function AdminDashboardClient() {
@@ -355,29 +373,41 @@ export default function AdminDashboardClient() {
     if (!background) setIsLoading(true)
     if (!quiet) setError('')
 
-    try {
-      const nextData = await fetchAdminDashboard()
-      if (requestId !== dashboardRequestId.current) return false
-      const sessionUserId = readStoredSupabaseSession()?.user.id
-      if (sessionUserId && nextData.admin?.id === sessionUserId) {
-        writeSignedInView(sessionUserId, signedInView.adminDashboard, nextData)
-      }
-      if (quiet && editedDuringInitialRefresh.current) return true
-      setData(nextData)
-      return true
-    } catch (loadError) {
+    const fail = (loadError: unknown) => {
       if (requestId !== dashboardRequestId.current) return false
       const status = loadError instanceof Error && 'status' in loadError ? Number((loadError as { status?: number }).status) : 0
       const sessionUserId = readStoredSupabaseSession()?.user.id
       if ((status === 401 || status === 403) && sessionUserId) {
-        clearSignedInView(sessionUserId, signedInView.adminDashboard)
+        clearAdminDashboardCache(sessionUserId)
         setData(null)
-      } else if (!background) setData(null)
-      else setMessage('')
+      } else if (!background) setMessage('')
       if (!(quiet && status !== 401 && status !== 403)) {
         setError(background && !quiet ? '變更已儲存，但重新讀取失敗。請重新整理確認最新資料，不必重複提交。' : loadError instanceof Error ? loadError.message : '讀取管理員後台失敗。')
       }
       return false
+    }
+
+    try {
+      if (!background) {
+        const overview = await fetchAdminDashboard('overview')
+        if (requestId !== dashboardRequestId.current) return false
+        rememberDashboard(overview)
+        if (!(quiet && editedDuringInitialRefresh.current)) setData(overview)
+        setIsLoading(false)
+      }
+
+      const lists = await fetchAdminDashboard('lists')
+      if (requestId !== dashboardRequestId.current) return false
+      const ready = { ...lists, details: 'ready' as const }
+      rememberDashboard(ready)
+      if (quiet && editedDuringInitialRefresh.current) {
+        setData((current) => current?.details === 'ready' ? current : ready)
+        return true
+      }
+      setData(ready)
+      return true
+    } catch (loadError) {
+      return fail(loadError)
     } finally {
       if (!background && requestId === dashboardRequestId.current) setIsLoading(false)
     }
@@ -386,7 +416,7 @@ export default function AdminDashboardClient() {
   useLayoutEffect(() => {
     const userId = readStoredSupabaseSession()?.user.id
     if (!userId) return
-    const cached = cachedAdminDashboard(userId)
+    const cached = readCachedAdminDashboard(userId)
     if (!cached) return
     setData(cached)
     setIsLoading(false)
@@ -394,14 +424,14 @@ export default function AdminDashboardClient() {
 
   useEffect(() => {
     const userId = readStoredSupabaseSession()?.user.id
-    const cached = userId ? cachedAdminDashboard(userId) : null
+    const cached = userId ? readCachedAdminDashboard(userId) : null
     initialQuietRefresh.current = Boolean(cached)
     void loadDashboard(Boolean(cached))
   }, [loadDashboard])
 
   useEffect(() => {
     if (isAuthLoading || !user || user.role === 'admin') return
-    clearSignedInView(user.id, signedInView.adminDashboard)
+    clearAdminDashboardCache(user.id)
     setData(null)
     setIsLoading(false)
     setError((current) => current || '目前帳號沒有管理員權限。')
@@ -551,7 +581,7 @@ export default function AdminDashboardClient() {
     )
   }
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return (
       <div className="admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
         <div data-hy-admin-wait="" className="container mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
@@ -581,7 +611,7 @@ export default function AdminDashboardClient() {
 
   return (
     <div onChangeCapture={() => { editedDuringInitialRefresh.current = true }} className={`admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
-      {data ? <AdminMobileDashboard data={data} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} /> : null}
+      {data ? <AdminMobileDashboard data={data} listsReady={data.details !== 'pending'} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} /> : null}
       <section className="admin-desktop-shell px-4 py-10 sm:px-6 lg:px-8">
         <div className="admin-dashboard-grid container mx-auto max-w-[1600px]">
           <div className="admin-dashboard-header mb-8 lg:mb-7">
@@ -675,10 +705,11 @@ export default function AdminDashboardClient() {
             aria-labelledby={`admin-tab-${activeTab}`}
             className="admin-dashboard-workspace"
           >
+            {data?.details === 'pending' && ['students', 'products', 'content', 'seasons', 'reconciliation', 'paymentAccounts'].includes(activeTab) ? <ListsPending /> : null}
             {activeTab === 'overview' && data ? <><FeedbackOverview summary={feedbackSummary} onOpen={()=>setActiveTab('feedback')} /><AdminSeasonOverview data={data} /></> : null}
             {activeTab === 'feedback' && data ? <AdminFeedback /> : null}
 
-          {activeTab === 'students' && data ? (
+          {activeTab === 'students' && data && data.details !== 'pending' ? (
             <section className="apple-card overflow-hidden">
               {editingStudentId ? <div className="space-y-3 border-b p-5"><button type="button" className="apple-button-outline" onClick={() => { if (confirmAdminWorkspaceChange()) setEditingStudentId('') }}>關閉學員編輯</button><AdminStudentEditor key={editingStudentId} studentId={editingStudentId} onSaved={async () => { await loadDashboard(true) }} /></div> : null}
               <div className="border-b border-black/10 p-5">
@@ -818,6 +849,7 @@ export default function AdminDashboardClient() {
             <section className="apple-card overflow-hidden">
               <AdminCoachDuty />
               <div className="p-5"><AdminCoachCreator runAction={runAction} /></div>
+              {data.details === 'pending' ? <ListsPending /> : <>
               <div className="border-b border-black/10 bg-apple-gray-100 p-5">
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                   <div>
@@ -951,18 +983,19 @@ export default function AdminDashboardClient() {
                 })}
               </div>
               {filteredCoachAccounts.length === 0 ? <div className="p-8 text-center text-sm font-semibold text-apple-gray-500">目前沒有符合條件的教練帳號。</div> : null}
+              </>}
             </section>
           ) : null}
 
-          {activeTab === 'products' && data ? (
+          {activeTab === 'products' && data && data.details !== 'pending' ? (
             <AdminProductWorkspace products={data.products} runAction={runAction} onStateChange={setProductEditState} />
           ) : null}
 
-              {activeTab === 'content' && data ? (
+              {activeTab === 'content' && data && data.details !== 'pending' ? (
                 <AdminContentManager content={data.siteContent} courses={data.courses} seasons={data.courseSeasons} scope="content" runAction={runAction} />
               ) : null}
 
-              {activeTab === 'seasons' && data ? (
+              {activeTab === 'seasons' && data && data.details !== 'pending' ? (
                 <section className="space-y-5">
                   <div className="flex flex-col gap-4 border-b border-black/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -982,11 +1015,11 @@ export default function AdminDashboardClient() {
                 </section>
               ) : null}
 
-	          {activeTab === 'reconciliation' && data ? (
+	          {activeTab === 'reconciliation' && data && data.details !== 'pending' ? (
 	            <AdminBankReconciliation paymentAccounts={data.paymentAccounts} />
 	          ) : null}
 
-          {activeTab === 'paymentAccounts' && data ? (
+          {activeTab === 'paymentAccounts' && data && data.details !== 'pending' ? (
 	            <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]"><div className="lg:col-span-2"><AdminPaymentDisplay /></div>
 	              <div className="apple-card p-5">
 	                <h2 className="text-xl font-black text-apple-gray-900">新增收款帳戶</h2>

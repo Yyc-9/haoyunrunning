@@ -24,6 +24,8 @@ export const adminEnglishCopy: Record<string, string> = {
   '尚無已入帳班級關聯。': 'No confirmed paid class assignment yet.',
   '如需調整任課教練，請到季度管理修改班級；臨時代班請在教練管理處理。': 'To change a class coach, edit the class in Seasons. Manage temporary substitutions in Coaches.',
   '正在讀取管理員後台...': 'Loading administrator workspace…',
+  '正在讀取名單...': 'Loading the list…',
+  '返回首頁': 'Back to home',
   '集中管理學員、教練、季度、網站內容與課程匯款資料。': 'Manage students, coaches, seasons, website content, and class payment details in one place.',
   '目前工作區': 'Current workspace',
   '管理員後台導航': 'Administrator navigation',

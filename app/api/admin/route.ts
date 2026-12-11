@@ -496,7 +496,156 @@ function firstByKey<T extends Record<string, unknown>>(rows: T[], key: keyof T) 
   return map
 }
 
+async function countExact(
+  query: PromiseLike<{ count: number | null; error: { message?: string; code?: string } | null }>,
+  optional = false,
+) {
+  const result = await query
+  if (result.error) {
+    if (optional && isOptionalSchemaError(result.error)) return 0
+    throw new Error(result.error.message || '讀取管理員後台失敗。')
+  }
+  return result.count ?? 0
+}
+
+async function getAdminOverview(request: NextRequest) {
+  const auth = await requireAdmin(request)
+  if (auth.error) return auth.error
+
+  try {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
+    const [
+      studentCount,
+      coursePendingCount,
+      courseApprovedCount,
+      shopPendingCount,
+      shopApprovedCount,
+      productCount,
+      lowStockCount,
+      recentFeedbackCount,
+      paymentAccountCount,
+      coachCount,
+      leadsResult,
+      courseSeasons,
+    ] = await Promise.all([
+      countExact(supabaseAdmin!.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student')),
+      countExact(supabaseAdmin!.from('signup_leads').select('id', { count: 'exact', head: true }).eq('source', 'course_payment').eq('status', 'pending_review')),
+      countExact(supabaseAdmin!.from('signup_leads').select('id', { count: 'exact', head: true }).eq('source', 'course_payment').eq('status', 'approved')),
+      countExact(supabaseAdmin!.from('shop_orders').select('id', { count: 'exact', head: true }).eq('status', 'pending_review'), true),
+      countExact(supabaseAdmin!.from('shop_orders').select('id', { count: 'exact', head: true }).eq('status', 'approved'), true),
+      countExact(supabaseAdmin!.from('shop_products').select('id', { count: 'exact', head: true }).is('deleted_at', null), true),
+      countExact(supabaseAdmin!.from('shop_products').select('id', { count: 'exact', head: true }).is('deleted_at', null).or('is_preorder.eq.false,is_preorder.is.null').lte('stock_quantity', 3), true),
+      countExact(supabaseAdmin!.from('training_feedback').select('id', { count: 'exact', head: true }).gte('created_at', sevenDaysAgo)),
+      countExact(supabaseAdmin!.from('shop_payment_accounts').select('id', { count: 'exact', head: true }).eq('active', true), true),
+      countExact(supabaseAdmin!.from('coach_account_allowlist').select('id', { count: 'exact', head: true }).eq('status', 'enabled'), true),
+      readAllRowsResult((from, to) => supabaseAdmin!.from('signup_leads')
+        .select('id, name, email, preferred_course, course_slug, season_id, status, registration_status, payment_submitted_at, created_at')
+        .eq('source', 'course_payment')
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(from, to)),
+      getCourseSeasons(),
+    ])
+    if (leadsResult.error) return json({ error: leadsResult.error.message }, { status: 500 })
+
+    const coursePaymentOrders = ((leadsResult.data ?? []) as Array<Pick<SignupLeadRow, 'id' | 'name' | 'email' | 'preferred_course' | 'course_slug' | 'season_id' | 'status' | 'registration_status' | 'payment_submitted_at' | 'created_at'>>)
+      .sort((left, right) => String(right.payment_submitted_at || right.created_at).localeCompare(String(left.payment_submitted_at || left.created_at)))
+    const courseCapacity = courseSeasons.flatMap((season) =>
+      applyCourseOverrides(season.courseOverrides, { includeInactive: true, onlyConfigured: true }).map((course) => {
+        const courseOrders = coursePaymentOrders.filter((order) => order.course_slug === course.slug && order.season_id === season.id)
+        const paidCount = courseOrders.filter((order) => isActiveEnrollment(order) && order.status === 'approved').length
+        const capacity = season.courseCapacities[course.slug] ?? 40
+        return {
+          slug: course.slug,
+          name: course.name,
+          seasonId: season.id,
+          seasonName: season.name,
+          capacity,
+          paidCount,
+          pendingTransferCount: courseOrders.filter((order) => isActiveEnrollment(order) && order.status === 'pending_transfer').length,
+          pendingReviewCount: courseOrders.filter((order) => isActiveEnrollment(order) && order.status === 'pending_review').length,
+          ...courseSeatAvailability(capacity, courseOrders.filter((order) => isActiveEnrollment(order) && (SEAT_HOLDING_STATUSES as readonly string[]).includes(order.status)).length),
+        }
+      }),
+    )
+    const orders = coursePaymentOrders.map((order) => ({
+      id: order.id,
+      orderKind: 'course' as const,
+      orderNumber: '',
+      studentName: order.name,
+      email: order.email,
+      courseName: courseSeasons.find((season) => season.id === order.season_id)?.courseOverrides[order.course_slug || '']?.name || order.preferred_course,
+      courseSlug: order.course_slug || '',
+      seasonId: order.season_id || '',
+      seasonName: courseSeasons.find((season) => season.id === order.season_id)?.name || '',
+      amountText: '',
+      transferLastFive: '',
+      status: isPaymentOrderStatus(order.status) ? order.status : 'pending_review' as const,
+      submittedAt: order.payment_submitted_at || order.created_at,
+      notes: '',
+      reviewNote: null,
+      paymentReference: '',
+      paymentChannelLabel: '',
+      assignedAccount: '',
+      inventoryReserved: false,
+      items: [] as string[],
+      registrationDetails: [] as Array<{ label: string; value: string }>,
+      attendanceAnomalies: [] as AdminOrderAnomaly[],
+      openAttendanceAnomalyCount: 0,
+    }))
+
+    return json({
+      admin: auth.adminProfile,
+      overview: {
+        studentCount,
+        coachCount,
+        pendingOrderCount: coursePendingCount + shopPendingCount,
+        approvedOrderCount: courseApprovedCount + shopApprovedCount,
+        unopenedPlanCount: 0,
+        recentFeedbackCount,
+        productCount,
+        lowStockCount,
+        paymentAccountCount,
+        openAttendanceAnomalyCount: 0,
+      },
+      students: [],
+      coaches: [],
+      orders,
+      courseCapacity,
+      products: [],
+      paymentAccounts: [],
+      courseSeasons: courseSeasons.map((season) => ({
+        ...season,
+        courseOverrides: {},
+        courseBillingConfigs: {},
+        courseOfferingIds: {},
+      })),
+      seasonSyncSources: [],
+      courses: [],
+      coachOptions: [],
+      coachAccounts: [],
+      coachPublicProfiles: [],
+      details: 'pending',
+    })
+  } catch (error) {
+    return json({ error: error instanceof Error ? error.message : '讀取管理員後台失敗。' }, { status: 500 })
+  }
+}
+
+type AdminOrderAnomaly = {
+  attendanceId: string
+  sessionDate: string
+  billingStartSessionDate: string
+  status: 'open' | 'resolved'
+  outcome: '' | 'supplement_paid' | 'waived'
+  resolutionNote: string
+  resolvedAt: string | null
+  markedAt: string
+}
+
 export async function GET(request: NextRequest) {
+  if (request.nextUrl.searchParams.get('scope') === 'overview') return getAdminOverview(request)
+
   const auth = await requireAdmin(request)
   if (auth.error) return auth.error
 

@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   Boxes,
   CalendarRange,
+  Home,
   Landmark,
   LayoutDashboard,
   Menu,
@@ -52,6 +53,7 @@ type MobileAction = (id: string, action: Record<string, unknown>) => Promise<boo
 type Props = {
   feedbackSummary: FeedbackSummary | null
   data: AdminDashboardPayload
+  listsReady: boolean
   runAction: MobileAction
   updatingId: string
   actionMessage: string
@@ -102,7 +104,7 @@ function accountMask(account: PaymentAccount) {
   return `${number.slice(0, 4)} ${'•'.repeat(Math.max(2, number.length - 8))} ${number.slice(-4)}`
 }
 
-export default function AdminMobileDashboard({ data, feedbackSummary, runAction, updatingId, actionMessage, actionError, onTransferred }: Props) {
+export default function AdminMobileDashboard({ data, listsReady, feedbackSummary, runAction, updatingId, actionMessage, actionError, onTransferred }: Props) {
   const { language } = useLanguage()
   const dashboardRef = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -298,9 +300,11 @@ export default function AdminMobileDashboard({ data, feedbackSummary, runAction,
           <span className="admin-mobile-topcopy"><strong>{data.siteContent.brand.brandName}</strong><small>{currentTitle}</small></span>
         </Link>
         <div className="flex items-center gap-2"><NotificationBell mobile />
-        <button type="button" className="admin-mobile-iconbutton" aria-label="開啟更多管理功能" onClick={() => setMoreOpen(true)}>
-          <Menu className="h-5 w-5" aria-hidden="true" />
-        </button></div>
+        <Link href="/" className="admin-mobile-iconbutton" aria-label="返回首頁" onClick={(event) => {
+          if (view === 'products' && (productEditState.busy || (productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and return home?' : '商品仍有未儲存變更，確定要放棄並返回首頁嗎？')))) event.preventDefault()
+        }}>
+          <Home className="h-5 w-5" aria-hidden="true" />
+        </Link></div>
       </header>
 
       <div ref={contentRef} className="admin-mobile-content">
@@ -308,14 +312,16 @@ export default function AdminMobileDashboard({ data, feedbackSummary, runAction,
         {view === 'overview' ? <><FeedbackOverview mobile summary={feedbackSummary} onOpen={()=>navigate('feedback')} /><AdminSeasonOverview data={data} /></> : null}
         {view === 'feedback' ? <section className="admin-mobile-screen"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={()=>navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><AdminFeedback /></section> : null}
 
-        {view === 'reconciliation' ? (
+        {view === 'reconciliation' && !listsReady ? <section className="admin-mobile-screen"><p role="status" className="admin-mobile-boundary">正在讀取名單...</p></section> : null}
+        {view === 'reconciliation' && listsReady ? (
           <section className="admin-mobile-screen admin-mobile-external">
             <div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div>
             <AdminBankReconciliation paymentAccounts={data.paymentAccounts} />
           </section>
         ) : null}
 
-        {view === 'students' && !selectedStudent ? (
+        {view === 'students' && !listsReady ? <section className="admin-mobile-screen"><p role="status" className="admin-mobile-boundary">正在讀取名單...</p></section> : null}
+        {view === 'students' && listsReady && !selectedStudent ? (
           <section className="admin-mobile-screen">
             <div className="admin-mobile-eyeline"><span>學員管理</span><span>共 {data.students.length} 位</span></div>
             <h1 className="admin-mobile-page-title">快速找到學員</h1>
@@ -340,7 +346,7 @@ export default function AdminMobileDashboard({ data, feedbackSummary, runAction,
           </section>
         ) : null}
 
-        {view === 'students' && selectedStudent ? (
+        {view === 'students' && listsReady && selectedStudent ? (
           <section className="admin-mobile-screen">
             <div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => { if (confirmAdminWorkspaceChange()) { setSelectedStudentId(''); navigate('students') } }}><ArrowLeft className="h-4 w-4" />返回學員列表</button><span className="admin-mobile-status" data-tone="ok">帳號資料</span></div>
             <article className="admin-mobile-card admin-mobile-detail-card"><div className="admin-mobile-detail-head"><span className="admin-mobile-detail-avatar">{studentInitial(selectedStudent)}</span><div><h2>{selectedStudent.name}</h2><p>{selectedStudent.email || '未提供信箱'}</p></div></div><div className="admin-mobile-info"><div className="admin-mobile-info-line"><span>加入時間</span><strong>{formatDate(selectedStudent.createdAt, language)}</strong></div><div className="admin-mobile-info-line"><span>課表權限</span><strong>{selectedStudent.planEnabled ? '已開通' : '尚未開通'}</strong></div></div></article>
@@ -363,6 +369,7 @@ export default function AdminMobileDashboard({ data, feedbackSummary, runAction,
             <div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div>
             <div className="admin-mobile-coach"><AdminCoachDuty /></div>
             <div className="mt-4"><AdminCoachCreator runAction={mobileAction} /></div>
+            {!listsReady ? <p role="status" className="admin-mobile-boundary">正在讀取名單...</p> : <>
             <div className="admin-mobile-card admin-mobile-detail-card" style={{ marginTop: 14 }}>
               <div className="admin-mobile-sectionhead" style={{ marginTop: 0 }}><h2>教練帳號登記</h2><span>{data.coachAccounts.length} 筆</span></div>
               <p className="admin-mobile-boundary">只登記既有公開教練資料的登入信箱；未註冊者等首次登入，已停用者不會自動恢復。</p>
@@ -381,14 +388,19 @@ export default function AdminMobileDashboard({ data, feedbackSummary, runAction,
               })}
               {!filteredCoachAccounts.length ? <p className="admin-mobile-boundary">沒有符合條件的教練帳號。</p> : null}
             </div>
+            </>}
           </section>
         ) : null}
 
-        {view === 'seasons' ? <section className="admin-mobile-screen admin-mobile-external"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><div className="admin-mobile-segmented" role="tablist" aria-label="季度管理分段"><button type="button" role="tab" aria-selected={seasonSection === 'students'} data-active={seasonSection === 'students'} onClick={() => setSeasonSection('students')}>學員與統計</button><button type="button" role="tab" aria-selected={seasonSection === 'settings'} data-active={seasonSection === 'settings'} onClick={() => setSeasonSection('settings')}>季度設定</button></div>{seasonSection === 'students' ? <div className="admin-mobile-enrollment"><AdminEnrollmentAnalytics orders={data.orders} courseCapacity={data.courseCapacity} seasons={data.courseSeasons} syncSources={data.seasonSyncSources} runAction={mobileAction} updatingId={updatingId} onTransferred={onTransferred} /></div> : <div className="admin-mobile-content-manager"><AdminContentManager content={data.siteContent} courses={data.courses} seasons={data.courseSeasons} scope="seasons" onBack={() => setSeasonSection('students')} runAction={mobileAction} /></div>}</section> : null}
-        {view === 'products' ? <section className="admin-mobile-screen admin-mobile-external"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><div className="admin-mobile-product"><AdminProductWorkspace products={data.products} runAction={mobileAction} onStateChange={setProductEditState} /></div><div className="admin-mobile-boundary"><strong>未儲存保護：</strong>{productEditState.dirty ? '目前商品有未儲存變更，請先儲存或放棄後再離開。' : '商品編輯器沿用現有圖片裁切、規格、上下架與刪除保護。'}</div></section> : null}
-        {view === 'content' ? <section className="admin-mobile-screen admin-mobile-external"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><AdminContentManager content={data.siteContent} courses={data.courses} seasons={data.courseSeasons} scope="content" runAction={mobileAction} /></section> : null}
+        {view === 'seasons' && !listsReady ? <section className="admin-mobile-screen"><p role="status" className="admin-mobile-boundary">正在讀取名單...</p></section> : null}
+        {view === 'seasons' && listsReady ? <section className="admin-mobile-screen admin-mobile-external"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><div className="admin-mobile-segmented" role="tablist" aria-label="季度管理分段"><button type="button" role="tab" aria-selected={seasonSection === 'students'} data-active={seasonSection === 'students'} onClick={() => setSeasonSection('students')}>學員與統計</button><button type="button" role="tab" aria-selected={seasonSection === 'settings'} data-active={seasonSection === 'settings'} onClick={() => setSeasonSection('settings')}>季度設定</button></div>{seasonSection === 'students' ? <div className="admin-mobile-enrollment"><AdminEnrollmentAnalytics orders={data.orders} courseCapacity={data.courseCapacity} seasons={data.courseSeasons} syncSources={data.seasonSyncSources} runAction={mobileAction} updatingId={updatingId} onTransferred={onTransferred} /></div> : <div className="admin-mobile-content-manager"><AdminContentManager content={data.siteContent} courses={data.courses} seasons={data.courseSeasons} scope="seasons" onBack={() => setSeasonSection('students')} runAction={mobileAction} /></div>}</section> : null}
+        {view === 'products' && !listsReady ? <section className="admin-mobile-screen"><p role="status" className="admin-mobile-boundary">正在讀取名單...</p></section> : null}
+        {view === 'products' && listsReady ? <section className="admin-mobile-screen admin-mobile-external"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><div className="admin-mobile-product"><AdminProductWorkspace products={data.products} runAction={mobileAction} onStateChange={setProductEditState} /></div><div className="admin-mobile-boundary"><strong>未儲存保護：</strong>{productEditState.dirty ? '目前商品有未儲存變更，請先儲存或放棄後再離開。' : '商品編輯器沿用現有圖片裁切、規格、上下架與刪除保護。'}</div></section> : null}
+        {view === 'content' && !listsReady ? <section className="admin-mobile-screen"><p role="status" className="admin-mobile-boundary">正在讀取名單...</p></section> : null}
+        {view === 'content' && listsReady ? <section className="admin-mobile-screen admin-mobile-external"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><AdminContentManager content={data.siteContent} courses={data.courses} seasons={data.courseSeasons} scope="content" runAction={mobileAction} /></section> : null}
 
-        {view === 'paymentAccounts' ? <section className="admin-mobile-screen"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button><button type="button" className="admin-mobile-back" onClick={() => setAccountOpen(true)}>＋ 新增</button></div><h1 className="admin-mobile-page-title">收款帳戶</h1><AdminPaymentDisplay /><p className="admin-mobile-subtitle">上方維護對外匯款資料，下方帳戶池供內部對帳使用。</p><div className="admin-mobile-stack" style={{ marginTop: 14 }}>{data.paymentAccounts.map((account) => <article key={account.id} className="admin-mobile-card admin-mobile-detail-card"><div className="admin-mobile-cardtop"><div><span className="admin-mobile-status" data-tone={account.active ? 'ok' : 'wait'}>{account.active ? '啟用中' : '已停用'}</span><h2 style={{ margin: '7px 0 0', color: '#092d3a', fontSize: 16 }}>{account.label}</h2><p className="admin-mobile-subtitle" style={{ marginTop: 4 }}>{account.bank_name}{account.bank_code ? `（${account.bank_code}）` : ''} · {account.account_name}</p></div><span className="admin-mobile-status">權重 {account.weight}</span></div><div className="admin-mobile-boundary" style={{ marginTop: 12, color: '#092d3a', fontSize: 13, fontWeight: 900 }}>{accountMask(account)}</div><div className="admin-mobile-cardtop" style={{ marginTop: 10 }}><span className="admin-mobile-subtitle" style={{ margin: 0 }}>最近分配：{formatDate(account.last_assigned_at, language)}</span><button type="button" className="admin-mobile-button" disabled={updatingId === `account-${account.id}`} onClick={() => void mobileAction(`account-${account.id}`, { action: 'toggle_payment_account', accountId: account.id, active: !account.active })}>{account.active ? '停用' : '啟用'}</button></div></article>)}</div><button type="button" className="admin-mobile-button" data-tone="primary" style={{ width: '100%', marginTop: 12 }} onClick={() => setAccountOpen(true)}>＋ 新增收款帳戶</button></section> : null}
+        {view === 'paymentAccounts' && !listsReady ? <section className="admin-mobile-screen"><p role="status" className="admin-mobile-boundary">正在讀取名單...</p></section> : null}
+        {view === 'paymentAccounts' && listsReady ? <section className="admin-mobile-screen"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button><button type="button" className="admin-mobile-back" onClick={() => setAccountOpen(true)}>＋ 新增</button></div><h1 className="admin-mobile-page-title">收款帳戶</h1><AdminPaymentDisplay /><p className="admin-mobile-subtitle">上方維護對外匯款資料，下方帳戶池供內部對帳使用。</p><div className="admin-mobile-stack" style={{ marginTop: 14 }}>{data.paymentAccounts.map((account) => <article key={account.id} className="admin-mobile-card admin-mobile-detail-card"><div className="admin-mobile-cardtop"><div><span className="admin-mobile-status" data-tone={account.active ? 'ok' : 'wait'}>{account.active ? '啟用中' : '已停用'}</span><h2 style={{ margin: '7px 0 0', color: '#092d3a', fontSize: 16 }}>{account.label}</h2><p className="admin-mobile-subtitle" style={{ marginTop: 4 }}>{account.bank_name}{account.bank_code ? `（${account.bank_code}）` : ''} · {account.account_name}</p></div><span className="admin-mobile-status">權重 {account.weight}</span></div><div className="admin-mobile-boundary" style={{ marginTop: 12, color: '#092d3a', fontSize: 13, fontWeight: 900 }}>{accountMask(account)}</div><div className="admin-mobile-cardtop" style={{ marginTop: 10 }}><span className="admin-mobile-subtitle" style={{ margin: 0 }}>最近分配：{formatDate(account.last_assigned_at, language)}</span><button type="button" className="admin-mobile-button" disabled={updatingId === `account-${account.id}`} onClick={() => void mobileAction(`account-${account.id}`, { action: 'toggle_payment_account', accountId: account.id, active: !account.active })}>{account.active ? '停用' : '啟用'}</button></div></article>)}</div><button type="button" className="admin-mobile-button" data-tone="primary" style={{ width: '100%', marginTop: 12 }} onClick={() => setAccountOpen(true)}>＋ 新增收款帳戶</button></section> : null}
       </div>
 
       <nav className="admin-mobile-bottomnav" aria-label="管理員主要導航">

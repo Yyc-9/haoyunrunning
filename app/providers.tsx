@@ -15,6 +15,7 @@ import {
   signedInView,
   writeSignedInView,
 } from '@/lib/signed-in-view-cache'
+import { clearAdminDashboardCache } from '@/lib/admin-dashboard-cache'
 import { warmSignedInViews } from '@/lib/warm-signed-in-views'
 import type { CoachAccountState } from '@/components/CoachAccountStatus'
 
@@ -291,7 +292,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         accountReady.current = true
         const nextUser = applyProfile(payload.profile, authUser.email)
         writeSignedInView(nextUser.id, signedInView.account, { user: nextUser, account: nextAccount })
-        if (nextUser.role !== 'admin') clearSignedInView(nextUser.id, signedInView.adminDashboard)
+        if (nextUser.role !== 'admin') clearAdminDashboardCache(nextUser.id)
         if (nextUser.role !== 'coach' && nextUser.role !== 'admin') {
           clearSignedInViewsByPrefix(nextUser.id, 'coach-workspace:')
           clearSignedInView(nextUser.id, signedInView.coachDuty)
