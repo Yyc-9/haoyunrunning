@@ -199,7 +199,7 @@ export const publicEnglishCopy: Record<string, string> = {
   '登入查看': 'Sign in to view',
   '科學訓練，跑出好運': 'Science-based training for better running',
   '登入後建立你的跑者檔案': 'Sign in to create your runner profile',
-  '記錄跑步目標、個人最佳與榮耀徽章。': 'Track your running goals, personal bests, and achievement badges.',
+  '記錄跑步目標、個人最佳與積分徽章。': 'Track your running goals, personal bests, and points badges.',
   '一個帳戶，記錄每次進步': 'One account for every step forward',
   '登入後修改跑者資料': 'Sign in to edit your runner profile',
   '登入後會留在此頁，繼續編輯你的跑者檔案。': 'After signing in, you will stay here to continue editing your runner profile.',

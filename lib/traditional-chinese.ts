@@ -16,6 +16,7 @@ export const simplifiedToTraditionalPhrases: ReadonlyArray<readonly [string, str
   ['看见', '看見'],
   ['曾经', '曾經'],
   ['荣耀徽章', '榮耀徽章'],
+  ['积分徽章', '積分徽章'],
   ['全马', '全馬'],
   ['半马', '半馬'],
   ['波士顿马拉松', '波士頓馬拉松'],
