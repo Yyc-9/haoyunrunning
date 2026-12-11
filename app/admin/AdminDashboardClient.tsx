@@ -3,6 +3,7 @@
 import { confirmAdminWorkspaceChange } from '@/lib/admin-unsaved-changes'
 
 import AdminPaymentDisplay from '@/components/admin/AdminPaymentDisplay'
+import PrivateClassNotice from '@/components/PrivateClassNotice'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAdminVisualViewport } from '@/components/admin/use-admin-visual-viewport'
@@ -533,6 +534,7 @@ export default function AdminDashboardClient() {
 
   return (
     <div className={`admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
+      <div className="container mx-auto max-w-3xl px-4 empty:hidden"><PrivateClassNotice focus="both" /></div>
       {data ? <AdminMobileDashboard data={data} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} /> : null}
       <section className="admin-desktop-shell px-4 py-10 sm:px-6 lg:px-8">
         <div className="admin-dashboard-grid container mx-auto max-w-[1600px]">

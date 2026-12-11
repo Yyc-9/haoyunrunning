@@ -27,6 +27,7 @@ import { useAuth } from '@/app/providers'
 import { useLanguage } from '@/app/language-context'
 import { localizeTrainingFeedback } from '@/lib/training-feedback-language'
 import RaceResultUpload from '@/components/RaceResultUpload'
+import PrivateClassNotice from '@/components/PrivateClassNotice'
 import StudentClassHome from '@/components/StudentClassHome'
 import StudentCoachBindingPanel from '@/components/StudentCoachBindingPanel'
 import CoachStudentHandoff from '@/components/coach/CoachStudentHandoff'
@@ -596,7 +597,12 @@ export default function StudentPage() {
   }
 
   if (isCoach && !canAccessTraining) {
-    return <CoachStudentHandoff name={displayName} />
+    return (
+      <>
+        <div className="mx-auto max-w-3xl px-4 pt-24"><PrivateClassNotice focus="enrollment" /></div>
+        <CoachStudentHandoff name={displayName} />
+      </>
+    )
   }
 
   if (!isLoggedIn || !user) {
@@ -669,6 +675,7 @@ export default function StudentPage() {
       <div className="min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
         <section className="px-4 py-12 sm:px-6 lg:px-8">
             <div className="container mx-auto max-w-4xl">
+            <PrivateClassNotice focus="enrollment" />
             <StudentClassHome />
             <div className="apple-card p-8 md:p-10">
               <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-apple-blue">
@@ -748,6 +755,7 @@ export default function StudentPage() {
             </div>
           </div>
 
+          <PrivateClassNotice focus="enrollment" />
           <StudentClassHome />
 
           {dataError && (

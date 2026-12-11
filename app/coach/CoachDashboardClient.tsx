@@ -9,6 +9,7 @@ import CoachSubNav from '@/components/CoachSubNav'
 import { coachRosterSummary, type CoachRosterPayload } from '@/lib/coach-roster'
 import CoachDutyPanel, { type CoachDutyPreview } from '@/app/coach/attendance/CoachDutyPanel'
 import CoachPointQueue from '@/components/CoachPointQueue'
+import PrivateClassNotice from '@/components/PrivateClassNotice'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
 import type { CoachPublicProfile } from '@/lib/coach-profiles'
@@ -146,6 +147,8 @@ export default function CoachDashboardClient({ preview }: {
               </select>
             </label>
           </header>
+
+          {preview ? null : <PrivateClassNotice focus="duty" />}
 
           {error ? <p className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800">{error}</p> : null}
 

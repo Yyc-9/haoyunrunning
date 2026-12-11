@@ -16,6 +16,7 @@ import {
 import { medalsForDisplay } from '@/lib/achievement-catalog'
 import MedalRow from '@/components/MedalRow'
 import PointShopPanel from '@/components/PointShopPanel'
+import PrivateClassNotice from '@/components/PrivateClassNotice'
 import { isFinanceViewer } from '@/lib/finance-viewers'
 import ProfileLoading from './loading'
 
@@ -186,6 +187,8 @@ export default function ProfilePage() {
             </div>
           </div>
         </section>
+
+        <PrivateClassNotice focus="both" />
 
         {coachAccount ? <CoachAccountStatus account={coachAccount} /> : null}
 
