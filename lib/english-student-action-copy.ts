@@ -53,6 +53,7 @@ export const studentActionEnglishCopy: Record<string, string> = {
   '隔離測試帳號不會寫入正式簽到，請使用測試資料庫驗收。': 'Isolated test accounts cannot create live check-ins. Use the test database for verification.',
   '無效的簽到課次。': 'Invalid check-in session.',
   '簽到已記錄，請等候教練現場核實。': 'Check-in recorded. Wait for your coach to verify attendance in person.',
+  '打卡已記錄。今天的訓練計劃已解鎖。這筆簽到不算官方到課。': 'Check-in recorded. Today’s plan is unlocked. This check-in is not official attendance.',
   '請假課次不屬於測試班級。': 'This leave session does not belong to the test class.',
   '測試請假已送出，可繼續驗證本季度補課選擇；不會寫入正式名單。': 'Test leave submitted. You can test makeup selections for this season; the live roster is unchanged.',
   '找不到測試請假資料。': 'Test leave record not found.',

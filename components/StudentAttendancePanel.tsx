@@ -18,7 +18,8 @@ import {
 import AcceptanceTestCheckin from '@/components/AcceptanceTestCheckin'
 import { supabase } from '@/lib/supabase'
 import { displayCourseTime } from '@/lib/course-sort'
-import { attendanceVerification, studentCheckinOpen, type StudentCheckin } from '@/lib/student-checkin'
+import { studentCheckinOpen, type StudentCheckin } from '@/lib/student-checkin'
+import StudentSelfCheckIn from '@/components/StudentSelfCheckIn'
 
 type AttendancePayload = {
   season?: { id: string; name: string; code: string; endsOn: string }
@@ -163,7 +164,7 @@ export default function StudentAttendancePanel() {
     }).sort((first, second) => first.startsAt - second.startsAt || first.label.localeCompare(second.label, 'zh-TW'))
   }
 
-  async function runAction(key: string, body: Record<string, string>) {
+  async function runAction(key: string, body: Record<string, string | number>) {
     setBusyKey(key)
     setError('')
     setMessage('')
@@ -201,11 +202,14 @@ export default function StudentAttendancePanel() {
     const cancelled = cancellations.some((item) => item.course_season_course_id === course.courseSeasonCourseId && item.session_date === sessionDate)
     const open = !cancelled && studentCheckinOpen(sessionDate, course.startTime ?? '', now)
     const key = `checkin:${enrollmentId}:${course.courseSeasonCourseId}:${sessionDate}`
-    return <div className="mt-3 rounded-lg border border-black/10 bg-white p-3">
-      <p className="text-xs font-bold text-apple-gray-700">{cancelled ? '本堂停課' : attendanceVerification(Boolean(checked), marked?.status)}</p>
-      <p className="mt-1 text-xs text-apple-gray-500">學員自主簽到與教練現場點名分別記錄。開課前後各 15 分鐘開放簽到。</p>
-      {!checked && open ? <button type="button" disabled={Boolean(busyKey)} className="apple-button-primary mt-3 min-h-11 w-full sm:w-auto" onClick={() => void runAction(key, { intent: 'check_in', enrollmentId, courseSeasonCourseId: course.courseSeasonCourseId, sessionDate })}>{busyKey === key ? '正在簽到…' : '我已到場，簽到'}</button> : null}
-    </div>
+    return <StudentSelfCheckIn
+      checked={Boolean(checked)}
+      open={open}
+      busy={busyKey === key}
+      cancelled={cancelled}
+      coachStatus={marked?.status}
+      onCheckIn={(latitude, longitude) => void runAction(key, { intent: 'check_in', enrollmentId, courseSeasonCourseId: course.courseSeasonCourseId, sessionDate, latitude, longitude })}
+    />
   }
 
   if (isLoading && !payload.season) {

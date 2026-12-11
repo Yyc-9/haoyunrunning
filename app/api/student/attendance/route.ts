@@ -10,6 +10,8 @@ import { preferredStudentSeasonId } from '@/lib/coach-workspace-focus'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
+import { GPS_CHECKIN_FAILED_MESSAGE } from '@/lib/class-session-plan'
+import { validStudentGpsFix } from '@/lib/student-checkin'
 
 const noStoreHeaders = { 'Cache-Control': 'no-store' }
 
@@ -21,6 +23,8 @@ type StudentAttendanceRequest = {
   requestId?: string
   targetCourseSeasonCourseId?: string
   targetSessionDate?: string
+  latitude?: unknown
+  longitude?: unknown
 }
 
 function cleanText(value: unknown, maxLength = 120) {
@@ -250,6 +254,9 @@ export async function POST(request: NextRequest) {
   const testAccount = 'testAccount' in context ? context.testAccount : undefined
   if (intent === 'check_in') {
     if (testAccount) return NextResponse.json({ error: '隔離測試帳號不會寫入正式簽到，請使用測試資料庫驗收。' }, { status: 409, headers: noStoreHeaders })
+    if (!validStudentGpsFix(body.latitude, body.longitude)) {
+      return NextResponse.json({ error: GPS_CHECKIN_FAILED_MESSAGE }, { status: 400, headers: noStoreHeaders })
+    }
     const courseId = cleanText(body.courseSeasonCourseId, 80)
     const sessionDate = cleanText(body.sessionDate, 10)
     if (!context.courses.some((course) => course.courseSeasonCourseId === courseId && course.sessionDates.includes(sessionDate))) {
@@ -259,7 +266,7 @@ export async function POST(request: NextRequest) {
       p_enrollment_id: enrollment.id, p_course_id: courseId, p_session_date: sessionDate, p_actor_id: context.user.id,
     })
     if (error) return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders })
-    return NextResponse.json({ message: '簽到已記錄，請等候教練現場核實。' }, { headers: noStoreHeaders })
+    return NextResponse.json({ message: '打卡已記錄。今天的訓練計劃已解鎖。這筆簽到不算官方到課。' }, { headers: noStoreHeaders })
   }
   if (testAccount) {
     const now = new Date().toISOString()

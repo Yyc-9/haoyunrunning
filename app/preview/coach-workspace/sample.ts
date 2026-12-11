@@ -205,8 +205,26 @@ export function sampleAttendance(today: string) {
         emergency_contact_phone: '',
       },
     ],
-    attendance: [],
-    checkins: [],
+    attendance: [
+      {
+        id: 'sample-attendance-1',
+        course_season_course_id: 'early',
+        session_date: today,
+        enrollment_id: 'sample-1',
+        status: 'present' as const,
+        note: '',
+        marked_at: `${today}T01:00:00.000Z`,
+        updated_at: `${today}T01:00:00.000Z`,
+      },
+    ],
+    checkins: [
+      {
+        enrollment_id: 'sample-2',
+        course_season_course_id: 'early',
+        session_date: today,
+        checked_in_at: `${today}T01:05:00.000Z`,
+      },
+    ],
     makeups: [],
     cancellations: [],
   }

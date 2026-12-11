@@ -8,7 +8,7 @@ import { CheckCircle2, ChevronDown, Loader2, RefreshCw, ShieldCheck, UserRoundCh
 import type { AcceptanceTestPhase } from '@/lib/attendance-acceptance-test'
 import { supabase } from '@/lib/supabase'
 import AdminBulkCoachAttendance from '@/components/admin/AdminBulkCoachAttendance'
-import { dutyStatusBuckets, periodExpectedBreakdown, type DutyDrill } from '@/lib/coach-duty-summary'
+import { coachAttendanceRate, dutyRowMatchesCoach, dutyStatusBuckets, periodExpectedBreakdown, type DutyDrill } from '@/lib/coach-duty-summary'
 
 export type DutyItem = {
   id: string
@@ -120,7 +120,7 @@ const dutyDrillLabels: Record<DutyDrill, string> = {
   substituteCompleted: '完成',
 }
 
-export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyItem[] } = {}) {
+export default function AdminCoachDuty({ previewItems, initialCoachFilter = 'all' }: { previewItems?: DutyItem[]; initialCoachFilter?: string } = {}) {
   const { language } = useLanguage()
   const formatDate = (value: string, withTime = false) => formatDutyDate(value, withTime, language)
   const currentPeriod = taipeiYearMonth()
@@ -137,7 +137,7 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
   const [seasonFilter, setSeasonFilter] = useState('all')
   const [monthFilter, setMonthFilter] = useState(currentPeriod.month)
   const [courseFilter, setCourseFilter] = useState('all')
-  const [coachFilter, setCoachFilter] = useState('all')
+  const [coachFilter, setCoachFilter] = useState(initialCoachFilter)
   const [statusFilter, setStatusFilter] = useState('all')
   const [scheduleFilter, setScheduleFilter] = useState('all')
   const [priorityFilter, setPriorityFilter] = useState<'today' | 'pending' | 'all'>('today')
@@ -262,8 +262,19 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
     if (monthFilter !== 'all' && item.sessionDate.slice(5, 7) !== monthFilter) return false
     return true
   }), [items, monthFilter, yearFilter, seasonFilter])
-  const expected = useMemo(() => periodExpectedBreakdown(periodItems), [periodItems])
-  const buckets = useMemo(() => dutyStatusBuckets(periodItems), [periodItems])
+  const expected = useMemo(() => periodExpectedBreakdown(periodItems, coachFilter), [coachFilter, periodItems])
+  const coachRate = useMemo(() => coachAttendanceRate(periodItems, coachFilter), [coachFilter, periodItems])
+  const statusRows = useMemo(() => periodItems.filter((item) => dutyRowMatchesCoach(item, coachFilter)), [coachFilter, periodItems])
+  const buckets = useMemo(() => dutyStatusBuckets(statusRows), [statusRows])
+  const coachOptions = useMemo(() => {
+    const map = new Map<string, CoachOption>(coaches.map((coach) => [coach.id, coach]))
+    for (const item of items) {
+      if (item.scheduledCoachId && item.scheduledCoachName && !map.has(item.scheduledCoachId)) map.set(item.scheduledCoachId, { id: item.scheduledCoachId, name: item.scheduledCoachName, email: '' })
+      if (item.actualCoachId && item.actualCoachName && !map.has(item.actualCoachId)) map.set(item.actualCoachId, { id: item.actualCoachId, name: item.actualCoachName, email: '' })
+      if (item.substituteCoachId && item.substituteCoachName && !map.has(item.substituteCoachId)) map.set(item.substituteCoachId, { id: item.substituteCoachId, name: item.substituteCoachName, email: '' })
+    }
+    return [...map.values()]
+  }, [coaches, items])
 
   const courseOptions = [...new Map(items.map((item) => [item.courseSeasonCourseId, item.courseName])).entries()]
   const scheduledCoachesBySession = useMemo(() => {
@@ -422,10 +433,12 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
             </div>
           </details>
         ) : null}
+        <div data-testid="admin-duty-summary">
         <div data-testid="admin-duty-stats" className="rounded-lg border border-black/10 bg-white p-3">
           <p className="text-xs font-black text-apple-gray-500">期間應到</p>
           <p className="mt-1 text-2xl font-black text-black">{expected.expected} <span className="text-sm font-bold text-apple-gray-600">節</span></p>
-          <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-600">課表 {expected.timetable} 節，扣請假 {expected.leaveSessions}、代班 {expected.substituteSessions}。同一班同一天只算一節；請假與代班落在同一節只扣一次。停課不算，也不是報名人數。</p>
+          <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-600"><span>{coachFilter === 'all' ? '各教練分開計算後加總。' : `只算${coachOptions.find((coach) => coach.id === coachFilter)?.name || '這位教練'}被排到的節。`}</span> 課表 {expected.timetable} 節，扣請假 {expected.leaveSessions}、代班已生效 {expected.substituteSessions}。<span>同一節只扣一次。代班拒絕算回原教練。停課不算，也不是報名人數。</span></p>
+          <p data-testid="coach-attendance-rate" className="mt-1 text-xs font-bold leading-5 text-apple-gray-800"><span>教練到課率</span> {coachRate.rate == null ? '尚無應到節' : `${Math.round(coachRate.rate * 100)}%（準時或遲到 ${coachRate.attended} / 應到 ${coachRate.expected}）`}<span>。與學員到課率分開計算。</span></p>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(['checkedIn', 'late', 'missed', 'leave'] as const).map((key) => (
@@ -440,6 +453,7 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
           {(['awaitingSubstitute', 'substituteCompleted'] as const).map((key) => (
             <button key={key} type="button" aria-pressed={drill === key} onClick={() => setDrill((current) => current === key ? null : key)} className={drill === key ? 'inline-flex min-h-11 items-center rounded-full bg-black px-3 text-xs font-black text-white' : key === 'awaitingSubstitute' ? 'inline-flex min-h-11 items-center rounded-full bg-amber-50 px-3 text-xs font-black text-amber-800' : 'inline-flex min-h-11 items-center rounded-full bg-blue-50 px-3 text-xs font-black text-blue-800'}>{dutyDrillLabels[key]} {buckets[key].length}</button>
           ))}
+        </div>
         </div>
         {drill ? <p className="mt-3 text-sm font-bold text-apple-gray-700">正在查看{dutyDrillLabels[drill]} {buckets[drill].length} 筆課次。<button type="button" onClick={() => setDrill(null)} className="ml-2 underline">回到原列表</button></p> : null}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -464,7 +478,7 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
             {Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0')).map((month) => <option key={month} value={month}>{language === 'en' ? new Intl.DateTimeFormat('en', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, Number(month) - 1, 1))) : `${Number(month)} 月`}</option>)}
           </select>
           <select value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)} className="apple-input"><option value="all">全部課程</option>{courseOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
-          <select value={coachFilter} onChange={(event) => setCoachFilter(event.target.value)} className="apple-input"><option value="all">全部教練</option>{coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}</select>
+          <select value={coachFilter} onChange={(event) => { setCoachFilter(event.target.value); setDrill(null) }} className="apple-input" aria-label="教練篩選"><option value="all">全部教練</option>{coachOptions.map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}</select>
           <select value={scheduleFilter} onChange={(event) => setScheduleFilter(event.target.value)} className="apple-input"><option value="all">全部排班</option><option value="leave">只看請假</option><option value="substitute">只看代班</option><option value="regular">原定出勤</option></select>
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="apple-input"><option value="all">全部狀態</option><option value="anomaly">只看異常</option><option value="on_time">準時</option><option value="late">遲到</option><option value="not_checked_in">未簽到待確認</option><option value="substitute_absent">未簽到待確認（代班）</option><option value="missing_start_time">未設定時間</option></select>
         </div>
@@ -485,7 +499,7 @@ export default function AdminCoachDuty({ previewItems }: { previewItems?: DutyIt
               {item.leaveReason ? <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs font-bold text-amber-800">請假原因：<span translate="no">{item.leaveReason}</span>{item.recommendedSubstituteName ? <span>{language === 'en' ? ' | Invited by original coach: ' : '｜原教練邀請：'}<span translate="no">{item.recommendedSubstituteName}</span></span> : null}</p> : null}
               <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {item.leaveStatus === 'requested' && !isDirectInvitation ? <><button type="button" disabled={saving === item.id} onClick={() => openActionForm({ kind: 'leave_review', item, decision: 'approved', required: false })} className="min-h-11 rounded-lg bg-black px-3 py-2.5 text-xs font-bold text-white">核准請假</button><button type="button" disabled={saving === item.id} onClick={() => openActionForm({ kind: 'leave_review', item, decision: 'rejected', required: true })} className="min-h-11 rounded-lg border border-red-200 bg-white px-3 py-2.5 text-xs font-bold text-red-700">拒絕請假</button></> : null}
-                {item.leaveStatus === 'approved' || item.leaveStatus === 'requested' ? <><select value={substituteByItem[item.id] ?? item.substituteCoachId} onChange={(event) => setSubstituteByItem((current) => ({ ...current, [item.id]: event.target.value }))} className="apple-input min-h-11 py-2 text-xs"><option value="">選擇代班教練</option>{coaches.filter((coach) => coach.id !== item.scheduledCoachId).map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}</select><button type="button" disabled={!substituteByItem[item.id] && !item.substituteCoachId} onClick={() => openActionForm({ kind: 'assign_substitute', item, required: courseHasStarted(item) })} className="min-h-11 rounded-lg border border-black/10 bg-white px-3 py-2.5 text-xs font-bold">指定／更換代班</button></> : null}
+                {item.leaveStatus === 'approved' || item.leaveStatus === 'requested' ? <><select value={substituteByItem[item.id] ?? item.substituteCoachId} onChange={(event) => setSubstituteByItem((current) => ({ ...current, [item.id]: event.target.value }))} className="apple-input min-h-11 py-2 text-xs"><option value="">選擇代班教練</option>{coachOptions.filter((coach) => coach.id !== item.scheduledCoachId).map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}</select><button type="button" disabled={!substituteByItem[item.id] && !item.substituteCoachId} onClick={() => openActionForm({ kind: 'assign_substitute', item, required: courseHasStarted(item) })} className="min-h-11 rounded-lg border border-black/10 bg-white px-3 py-2.5 text-xs font-bold">指定／更換代班</button></> : null}
                 {item.substituteResponse === 'accepted' && !isDirectSubstituteActive ? <button type="button" onClick={() => openActionForm({ kind: 'confirm_substitute', item, emergency: false, required: false })} className="min-h-11 rounded-lg bg-blue-700 px-3 py-2.5 text-xs font-bold text-white">最終確認代班</button> : null}
                 {item.substituteCoachId && item.substituteResponse !== 'accepted' ? <button type="button" onClick={() => openActionForm({ kind: 'confirm_substitute', item, emergency: true, required: true })} className="min-h-11 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-800">緊急確認代班</button> : null}
                 <button type="button" onClick={() => openCorrection(item)} className="rounded-lg border border-black/10 bg-white px-3 py-2.5 text-xs font-bold">人工修正出勤</button>
