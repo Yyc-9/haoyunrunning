@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 
 import { isProxyAttendance, noteForCoachMark, studentOfficialRate, validStudentGps } from '../lib/attendance-mark.ts'
-import { classPlanVisible, coachPlanReminderDue, encodeClassSessionPlan, parseClassSessionPlan, visibleClassPlans } from '../lib/class-session-plan.ts'
+import { classPlanQueryDates, classPlanVisible, classSessionPlansFromPayload, coachPlanNoticeState, coachPlanReminderDue, encodeClassSessionPlan, matchPublishedClassPlans, parseClassSessionPlan, unpublishedClassPlanDraft, visibleClassPlans, type ClassSessionPlan } from '../lib/class-session-plan.ts'
 
 test('教練代打會留下標記，學員自打卡只解鎖課表', () => {
   assert.equal(noteForCoachMark('補記', 'present'), '【代打】補記')
@@ -61,4 +62,90 @@ test('班級課表可以從既有備註欄讀回', () => {
   })
   assert.equal(parseClassSessionPlan(note)?.title, '節奏跑')
   assert.equal(parseClassSessionPlan('一般備註'), null)
+})
+
+function plan(overrides: Partial<ClassSessionPlan> = {}): ClassSessionPlan {
+  return {
+    courseSeasonCourseId: 'class-a',
+    sessionDate: '2026-12-11',
+    startTime: '19:30',
+    title: '節奏跑',
+    body: '熱身後 3 公里',
+    publishedAt: '2026-12-10T01:00:00.000Z',
+    ...overrides,
+  }
+}
+
+test('讀回只對上同一班級、同一上課日、同一開始時間', () => {
+  const sessions = [
+    { id: 'a-1930', courseSeasonCourseId: 'class-a', sessionDate: '2026-12-11', startTime: '19:30' },
+    { id: 'a-2030', courseSeasonCourseId: 'class-a', sessionDate: '2026-12-11', startTime: '20:30' },
+    { id: 'b-1930', courseSeasonCourseId: 'class-b', sessionDate: '2026-12-11', startTime: '19:30' },
+    { id: 'a-next', courseSeasonCourseId: 'class-a', sessionDate: '2026-12-12', startTime: '19:30' },
+  ]
+  const matched = matchPublishedClassPlans(sessions, [plan({ startTime: '19:30:00' })])
+  assert.deepEqual(matched.published, { 'a-1930': true })
+  assert.equal(matched.bodies['a-1930'], '熱身後 3 公里')
+  assert.equal(matched.bodies['a-2030'], undefined)
+  assert.deepEqual(classPlanQueryDates([{ sessionDate: '2026-12-11' }, { sessionDate: 'bad' }, { sessionDate: '2026-12-11' }, { sessionDate: '2026-12-18' }]), ['2026-12-11', '2026-12-18'])
+})
+
+test('重新進入後已發布的課讀回內容，且不再彈未發布通知', () => {
+  const now = new Date('2026-12-11T10:40:00.000Z')
+  const sessions = [
+    { id: 'first', courseName: '台北夜跑', courseSeasonCourseId: 'class-a', sessionDate: '2026-12-11', startTime: '19:30' },
+    { id: 'second', courseName: '新竹晨跑', courseSeasonCourseId: 'class-b', sessionDate: '2026-12-11', startTime: '19:30' },
+  ]
+  const saved = coachPlanNoticeState({
+    sessions,
+    plans: [plan({ body: '主課 8 公里節奏' })],
+    now,
+  })
+  assert.equal(saved.published.first, true)
+  assert.equal(saved.drafts.first, '主課 8 公里節奏')
+  assert.equal(saved.published.second, undefined)
+  assert.equal(saved.drafts.second, unpublishedClassPlanDraft)
+  assert.deepEqual(saved.reminders.map((session) => session.id), ['second'])
+
+  const fresh = coachPlanNoticeState({ sessions: [sessions[1]], plans: [], now })
+  assert.equal(fresh.published.second, undefined)
+  assert.equal(fresh.drafts.second, unpublishedClassPlanDraft)
+  assert.equal(fresh.reminders.length, 1)
+
+  const editing = coachPlanNoticeState({
+    sessions,
+    plans: [plan({ body: '主課 8 公里節奏' })],
+    now,
+    draft: '教練正在改',
+    draftSessionId: 'first',
+  })
+  assert.equal(editing.drafts.first, '教練正在改')
+  assert.equal(editing.published.first, true)
+  assert.equal(editing.reminders.length, 1)
+})
+
+test('課表讀回只收下帶有班級、日期與發布時間的資料', () => {
+  const parsed = classSessionPlansFromPayload({
+    plans: [
+      plan(),
+      { id: 'extra', ...plan({ courseSeasonCourseId: 'class-b', body: '另一堂' }) },
+      { courseSeasonCourseId: 'class-c', sessionDate: '2026-12-11' },
+      null,
+    ],
+  })
+  assert.equal(parsed.length, 2)
+  assert.equal(parsed[1].body, '另一堂')
+  assert.deepEqual(classSessionPlansFromPayload({}), [])
+  assert.deepEqual(classSessionPlansFromPayload(null), [])
+})
+
+test('發布框會讀回課表，仍只列出第一堂，未發布時保留原來的預設句', () => {
+  const source = readFileSync(new URL('../components/coach/ClassSessionPlanNotice.tsx', import.meta.url), 'utf8')
+  assert.match(source, /\/api\/coach\/class-plans\?sessionDate=/)
+  assert.match(source, /cache: 'no-store'/)
+  assert.match(source, /if \(preview\) return/)
+  assert.match(source, /today\.slice\(0, 1\)/)
+  assert.match(source, /coachPlanNoticeState/)
+  assert.match(source, /unpublishedClassPlanDraft/)
+  assert.equal(unpublishedClassPlanDraft, '熱身後按配速完成今天的主課。')
 })
