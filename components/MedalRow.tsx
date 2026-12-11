@@ -14,7 +14,7 @@ export default function MedalRow({ medals }: { medals: DisplayMedal[] }) {
         {medals.map((medal) => {
           const active = medal.slug === current?.slug
           return (
-            <li key={medal.slug} className="w-[5.5rem] shrink-0">
+            <li key={medal.slug} className="w-[6rem] shrink-0">
               <button
                 type="button"
                 aria-pressed={active}
