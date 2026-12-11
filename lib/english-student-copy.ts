@@ -195,6 +195,7 @@ export const studentEnglishCopy: Record<string, string> = {
   '收合': 'Collapse',
   '展開': 'Expand',
   '查看取得方式': 'View requirements',
+  '積分徽章': 'Points Badges',
   '已獲得': 'Earned',
   '常用入口': 'Quick links',
   '聯絡好運跑班': 'Contact Nurture Running Team',
