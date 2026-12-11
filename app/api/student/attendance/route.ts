@@ -265,7 +265,7 @@ export async function POST(request: NextRequest) {
       p_enrollment_id: enrollment.id, p_course_id: courseId, p_session_date: sessionDate, p_actor_id: context.user.id,
     })
     if (error) return NextResponse.json({ error: error.message }, { status: 409, headers: noStoreHeaders })
-    return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。這不算官方到課。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId }, { headers: noStoreHeaders })
+    return NextResponse.json({ message: 'GPS 打卡成功，當天課表已解鎖。', unlockedSessionDate: sessionDate, courseSeasonCourseId: courseId }, { headers: noStoreHeaders })
   }
   if (testAccount) {
     const now = new Date().toISOString()

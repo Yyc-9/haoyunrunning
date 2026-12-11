@@ -4,7 +4,7 @@ import test from 'node:test'
 import { isProxyAttendance, noteForCoachMark, studentOfficialRate, validStudentGps } from '../lib/attendance-mark.ts'
 import { classPlanVisible, coachPlanReminderDue, encodeClassSessionPlan, parseClassSessionPlan, visibleClassPlans } from '../lib/class-session-plan.ts'
 
-test('教練代打會留下標記，學員自打卡不算官方到課', () => {
+test('教練代打會留下標記，學員自打卡只解鎖課表', () => {
   assert.equal(noteForCoachMark('補記', 'present'), '【代打】補記')
   assert.equal(noteForCoachMark('【代打】補記', 'excused'), '補記')
   assert.equal(isProxyAttendance('present', '【代打】'), true)

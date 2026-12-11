@@ -193,7 +193,7 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
     if (previewPayload) {
       window.sessionStorage.setItem(`class-plan-unlock:${courseSeasonCourseId}:${sessionDate}`, '1')
       setUnlockedKeys((current) => ({ ...current, [`${enrollmentId}:${courseSeasonCourseId}:${sessionDate}`]: true }))
-      setMessage('GPS 打卡成功，當天課表已解鎖。這不算官方到課。')
+      setMessage('GPS 打卡成功，當天課表已解鎖。')
       setBusyKey('')
       return
     }
@@ -247,7 +247,7 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
     const key = `checkin:${enrollmentId}:${course.courseSeasonCourseId}:${sessionDate}`
     return <div className="mt-3 rounded-lg border border-black/10 bg-white p-3">
       <p className="text-xs font-bold text-apple-gray-700">{cancelled ? '本堂停課' : attendanceVerification(Boolean(checked), marked?.status)}</p>
-      <p className="mt-1 text-xs text-apple-gray-500">GPS 打卡成功會立刻解鎖當天課表。打卡失敗不能改用手填，請口頭詢問其他學員。這不算官方到課。</p>
+      <p className="mt-1 text-xs text-apple-gray-500">GPS 打卡成功會立刻解鎖當天課表。打卡失敗不能改用手填，請口頭詢問其他學員。</p>
       {!checked && open ? <button type="button" disabled={Boolean(busyKey)} className="apple-button-primary mt-3 min-h-11 w-full sm:w-auto" onClick={() => void gpsCheckIn(key, enrollmentId, course.courseSeasonCourseId, sessionDate)}>{busyKey === key ? '正在取得 GPS…' : 'GPS 打卡'}</button> : null}
     </div>
   }
