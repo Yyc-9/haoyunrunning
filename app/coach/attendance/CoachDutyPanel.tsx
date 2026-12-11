@@ -29,7 +29,7 @@ import {
   groupCoachDutyCalendarItems,
   selectCoachDutyCalendarDate,
 } from '@/lib/coach-duty-calendar'
-import { groupCoachDutySessions } from '@/lib/coach-duty-sessions'
+import { groupCoachDutySessions, selectCoachAgendaSessions } from '@/lib/coach-duty-sessions'
 import { isAssignedDuty, isWorkbenchSeasonStatus } from '@/lib/coach-workspace-focus'
 import { supabase } from '@/lib/supabase'
 import { readSignedInView, readStoredSupabaseSession, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
@@ -232,7 +232,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   const oversightSessions = useMemo(() => groupCoachDutySessions(oversightToday), [oversightToday])
   const todaySessions = useMemo(() => groupCoachDutySessions(todayItems), [todayItems])
   const nextSessions = useMemo(() => groupCoachDutySessions(nextItems), [nextItems])
-  const agendaSessions = todaySessions.length ? todaySessions : nextSessions.slice(0, 3)
+  const agendaSessions = useMemo(() => selectCoachAgendaSessions(todaySessions, nextSessions), [nextSessions, todaySessions])
   const pendingInvitations = useMemo(() => assignedItems
     .filter((item) => item.canRespondSubstitute)
     .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [assignedItems])
