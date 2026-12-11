@@ -1,6 +1,6 @@
 export default function ProfileLoading() {
   return (
-    <div className="min-h-screen bg-apple-gray-50 pt-20 sm:pt-24">
+    <div data-hy-auth-wait="" className="min-h-screen bg-apple-gray-50 pt-20 sm:pt-24">
       <section className="container mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-12">
         <div className="rounded-lg border border-black/10 bg-white p-5 shadow-sm sm:p-8">
           <h1 className="text-2xl font-black text-black sm:text-4xl">我的帳戶</h1>

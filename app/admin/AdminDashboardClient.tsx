@@ -3,9 +3,10 @@
 import { confirmAdminWorkspaceChange } from '@/lib/admin-unsaved-changes'
 
 import AdminPaymentDisplay from '@/components/admin/AdminPaymentDisplay'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAdminVisualViewport } from '@/components/admin/use-admin-visual-viewport'
 import { useLanguage } from '@/app/language-context'
+import { useAuth } from '@/app/providers'
 import Link from 'next/link'
 import {
   AlertTriangle,
@@ -41,6 +42,7 @@ import AdminFeedback, { FeedbackOverview, useFeedbackSummary } from '@/component
 import AdminMobileDashboard from '@/components/admin/AdminMobileDashboard'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { announceSiteContentUpdated } from '@/lib/site-content-sync'
+import { clearSignedInView, readSignedInView, readStoredSupabaseSession, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
 
 type AdminTab = 'overview' | 'students' | 'coaches' | 'seasons' | 'products' | 'content' | 'reconciliation' | 'paymentAccounts' | 'feedback' | 'accounts'
 
@@ -269,7 +271,9 @@ async function fetchAdminDashboard() {
 
   const payload = (await response.json().catch(() => ({}))) as AdminDashboardPayload & { error?: string }
   if (!response.ok) {
-    throw new Error(payload.error || '讀取管理員後台失敗。')
+    const error = new Error(payload.error || '讀取管理員後台失敗。') as Error & { status?: number }
+    error.status = response.status
+    throw error
   }
 
   return payload
@@ -305,13 +309,23 @@ async function adminAction(body: Record<string, unknown>) {
   return payload
 }
 
+function cachedAdminDashboard(userId: string) {
+  const account = readSignedInView<{ user?: { id?: string; role?: string } }>(userId, signedInView.account)
+  if (account?.user?.id !== userId || account.user.role !== 'admin') return null
+  const cached = readSignedInView<AdminDashboardPayload>(userId, signedInView.adminDashboard)
+  return cached?.admin?.id === userId ? cached : null
+}
+
 export default function AdminDashboardClient() {
   useAdminVisualViewport()
   const { language } = useLanguage()
+  const { user, isLoading: isAuthLoading } = useAuth()
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
   const [data, setData] = useState<AdminDashboardPayload | null>(null)
   const feedbackSummary = useFeedbackSummary(Boolean(data))
   const dashboardRequestId = useRef(0)
+  const initialQuietRefresh = useRef(false)
+  const editedDuringInitialRefresh = useRef(false)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -336,27 +350,62 @@ export default function AdminDashboardClient() {
 
   const loadDashboard = useCallback(async (background = false) => {
     const requestId = ++dashboardRequestId.current
+    const quiet = initialQuietRefresh.current
+    initialQuietRefresh.current = false
     if (!background) setIsLoading(true)
-    setError('')
+    if (!quiet) setError('')
 
     try {
       const nextData = await fetchAdminDashboard()
-      if (requestId === dashboardRequestId.current) setData(nextData)
+      if (requestId !== dashboardRequestId.current) return false
+      const sessionUserId = readStoredSupabaseSession()?.user.id
+      if (sessionUserId && nextData.admin?.id === sessionUserId) {
+        writeSignedInView(sessionUserId, signedInView.adminDashboard, nextData)
+      }
+      if (quiet && editedDuringInitialRefresh.current) return true
+      setData(nextData)
       return true
     } catch (loadError) {
-      if (requestId !== dashboardRequestId.current) return
-      if (!background) setData(null)
+      if (requestId !== dashboardRequestId.current) return false
+      const status = loadError instanceof Error && 'status' in loadError ? Number((loadError as { status?: number }).status) : 0
+      const sessionUserId = readStoredSupabaseSession()?.user.id
+      if ((status === 401 || status === 403) && sessionUserId) {
+        clearSignedInView(sessionUserId, signedInView.adminDashboard)
+        setData(null)
+      } else if (!background) setData(null)
       else setMessage('')
-      setError(background ? '變更已儲存，但重新讀取失敗。請重新整理確認最新資料，不必重複提交。' : loadError instanceof Error ? loadError.message : '讀取管理員後台失敗。')
+      if (!(quiet && status !== 401 && status !== 403)) {
+        setError(background && !quiet ? '變更已儲存，但重新讀取失敗。請重新整理確認最新資料，不必重複提交。' : loadError instanceof Error ? loadError.message : '讀取管理員後台失敗。')
+      }
       return false
     } finally {
       if (!background && requestId === dashboardRequestId.current) setIsLoading(false)
     }
   }, [])
 
+  useLayoutEffect(() => {
+    const userId = readStoredSupabaseSession()?.user.id
+    if (!userId) return
+    const cached = cachedAdminDashboard(userId)
+    if (!cached) return
+    setData(cached)
+    setIsLoading(false)
+  }, [])
+
   useEffect(() => {
-    loadDashboard()
+    const userId = readStoredSupabaseSession()?.user.id
+    const cached = userId ? cachedAdminDashboard(userId) : null
+    initialQuietRefresh.current = Boolean(cached)
+    void loadDashboard(Boolean(cached))
   }, [loadDashboard])
+
+  useEffect(() => {
+    if (isAuthLoading || !user || user.role === 'admin') return
+    clearSignedInView(user.id, signedInView.adminDashboard)
+    setData(null)
+    setIsLoading(false)
+    setError((current) => current || '目前帳號沒有管理員權限。')
+  }, [isAuthLoading, user])
 
   useEffect(() => {
     if (!message && !(error && data)) return
@@ -505,7 +554,7 @@ export default function AdminDashboardClient() {
   if (isLoading) {
     return (
       <div className="admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
-        <div className="container mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
+        <div data-hy-admin-wait="" className="container mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-apple-gray-500" />
           <p className="mt-4 font-semibold text-apple-gray-600">正在讀取管理員後台...</p>
         </div>
@@ -531,7 +580,7 @@ export default function AdminDashboardClient() {
   }
 
   return (
-    <div className={`admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
+    <div onChangeCapture={() => { editedDuringInitialRefresh.current = true }} className={`admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
       {data ? <AdminMobileDashboard data={data} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} /> : null}
       <section className="admin-desktop-shell px-4 py-10 sm:px-6 lg:px-8">
         <div className="admin-dashboard-grid container mx-auto max-w-[1600px]">

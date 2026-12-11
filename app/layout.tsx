@@ -10,6 +10,7 @@ import { LanguageProvider } from './language-context'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { SiteContentProvider } from './site-content-provider'
 import { getPublicSiteContent } from '@/lib/public-site-content-server'
+import { supabaseProjectRef } from '@/lib/signed-in-view-cache'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,9 +53,12 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const initialContent = await getPublicSiteContent().then((result) => result.content).catch(() => null)
+  const projectRef = supabaseProjectRef()
+  const knownSessionScript = `(function(){try{var ref=${JSON.stringify(projectRef)};if(!ref)return;var raw=localStorage.getItem("sb-"+ref+"-auth-token");var session=raw?JSON.parse(raw):null;var user=session&&(session.user||(session.currentSession&&session.currentSession.user));var userId=user&&user.id;if(!userId)return;var saved=JSON.parse(sessionStorage.getItem("hy-view:"+userId+":account")||"null");var savedUser=saved&&saved.value&&saved.value.user;var profile=saved&&saved.value&&saved.value.account&&saved.value.account.profile;if(!savedUser||savedUser.id!==userId||!profile||profile.id!==userId)return;if(savedUser.role!=="student"&&savedUser.role!=="coach"&&savedUser.role!=="admin")return;document.documentElement.setAttribute("data-hy-known","1");if(savedUser.role==="admin"&&sessionStorage.getItem("hy-view:"+userId+":admin-dashboard"))document.documentElement.setAttribute("data-hy-admin","1");}catch(e){}})()`
   return (
-    <html lang="zh-TW" className="scroll-smooth">
+    <html lang="zh-TW" className="scroll-smooth" suppressHydrationWarning>
       <body className="min-h-screen bg-white text-black">
+        <script dangerouslySetInnerHTML={{ __html: knownSessionScript }} />
         <LanguageProvider>
           <SiteContentProvider initialContent={initialContent}>
             <AuthProvider>
