@@ -102,6 +102,55 @@ export function isBeforeCourseStart(sessionDate: string, classTime: string, now 
   return now.getTime() < courseSessionStart(sessionDate, classTime).getTime()
 }
 
+const DEFAULT_PUBLISHED_SESSION_HOURS = 2
+
+function courseSessionStartInstant(sessionDate: string, classTime: string, startTime = '') {
+  const clock = startTime.match(/^([01]\d|2[0-3]):([0-5]\d)/)
+  if (clock) return new Date(`${sessionDate}T${clock[1]}:${clock[2]}:00+08:00`)
+  return courseSessionStart(sessionDate, classTime)
+}
+
+function publishedSessionHours(classTime: string) {
+  const range = classTime.match(/(\d+(?:\.\d+)?)\s*[-–—－~～至到]\s*(\d+(?:\.\d+)?)\s*(?:小時|小时)/u)
+  const single = classTime.match(/(\d+(?:\.\d+)?)\s*(?:小時|小时)/u)
+  const hours = Number(range?.[2] ?? single?.[1])
+  return Number.isFinite(hours) && hours > 0 ? hours : DEFAULT_PUBLISHED_SESSION_HOURS
+}
+
+/**
+ * A session stays on the personal list until it ends. Published listings use an
+ * explicit range such as 19:00–20:30, or a length such as 19:27（1.5-2 小時）.
+ * When neither is present, the site's published class length is 2 hours after
+ * the stored start. This does not change the start time shown to students.
+ */
+export function courseSessionEnd(sessionDate: string, classTime: string, startTime = '') {
+  const start = courseSessionStartInstant(sessionDate, classTime, startTime)
+  const ranged = classTime.match(/([01]?\d|2[0-3])[:：]([0-5]\d)\s*[-–—－~～至到]\s*([01]?\d|2[0-3])[:：]([0-5]\d)/)
+  if (ranged) {
+    const end = new Date(`${sessionDate}T${ranged[3].padStart(2, '0')}:${ranged[4]}:00+08:00`)
+    if (end.getTime() > start.getTime()) return end
+  }
+  return new Date(start.getTime() + publishedSessionHours(classTime) * 60 * 60 * 1000)
+}
+
+export type TimedCourseSession = {
+  key: string
+  sessionDate: string
+  classTime: string
+  startTime?: string
+}
+
+/** Closest session that has not ended yet, in Asia/Taipei. Past and later sessions are omitted. */
+export function featuredAttendanceKey(sessions: readonly TimedCourseSession[], now = new Date()) {
+  const ranked = sessions.flatMap((session, index) => {
+    const end = courseSessionEnd(session.sessionDate, session.classTime, session.startTime ?? '').getTime()
+    const start = courseSessionStartInstant(session.sessionDate, session.classTime, session.startTime ?? '').getTime()
+    if (!Number.isFinite(end) || !(now.getTime() < end)) return []
+    return [{ key: session.key, start: Number.isFinite(start) ? start : Number.MAX_SAFE_INTEGER, index }]
+  }).sort((first, second) => first.start - second.start || first.index - second.index)
+  return ranked[0]?.key ?? null
+}
+
 export function nearestUpcomingCourseSession(
   sessionDates: readonly string[],
   classTime: string,
