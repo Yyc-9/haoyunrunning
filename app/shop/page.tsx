@@ -98,9 +98,9 @@ export default function ShopPage() {
             <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋商品" className="apple-input pl-10" />
           </label>
           <div className="shop-categories flex gap-2 overflow-x-auto pb-1 md:pb-0" role="group" aria-label="商品分類">
-            <button type="button" aria-pressed={!category} onClick={() => setCategory('')} className={`whitespace-nowrap rounded-md border px-3 py-2 text-sm font-bold transition ${!category ? 'border-black bg-black text-white' : 'border-black/10 bg-white text-apple-gray-700 hover:border-black/30'}`}>全部</button>
+            <button type="button" aria-pressed={!category} onClick={() => setCategory('')} className={`min-h-11 whitespace-nowrap rounded-md border px-3 py-2 text-sm font-bold transition ${!category ? 'border-black bg-black text-white' : 'border-black/10 bg-white text-apple-gray-700 hover:border-black/30'}`}>全部</button>
             {categories.map((item) => (
-              <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`whitespace-nowrap rounded-md border px-3 py-2 text-sm font-bold transition ${category === item ? 'border-black bg-black text-white' : 'border-black/10 bg-white text-apple-gray-700 hover:border-black/30'}`}>{item}</button>
+              <button key={item} type="button" aria-pressed={category === item} onClick={() => setCategory(item)} className={`min-h-11 whitespace-nowrap rounded-md border px-3 py-2 text-sm font-bold transition ${category === item ? 'border-black bg-black text-white' : 'border-black/10 bg-white text-apple-gray-700 hover:border-black/30'}`}>{item}</button>
             ))}
           </div>
           <div className="shop-sort relative contents md:w-40 lg:block">

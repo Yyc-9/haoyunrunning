@@ -82,6 +82,7 @@ export const publicEnglishCopy: Record<string, string> = {
   '本班名額': 'Class capacity',
   '人': 'participants',
   '登入或註冊後填寫報名表': 'Sign in or create an account to register',
+  '登入後即可確認你的實際費用並填寫報名資料。': 'Sign in to confirm your fee and fill in the registration form.',
   '已有帳戶可直接登入；第一次使用可在下一個視窗切換到註冊。網站會使用登入信箱建立報名記錄，避免重複報名，並讓你隨時查看匯款核對狀態。': 'Sign in with an existing account, or switch to registration in the next window to create one. Your signed-in email links your registration, helps prevent duplicates, and lets you check payment review status.',
   '登入或註冊後開始填寫': 'Sign in or create an account to begin',
   '我的報名狀態': 'My registration status',

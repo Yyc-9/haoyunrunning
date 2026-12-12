@@ -37,7 +37,7 @@ function ActivityCard({ activity, sourceActivity, icon: Icon, index }: ActivityC
             <summary className="min-h-11 cursor-pointer py-2 text-base font-bold text-apple-blue">{activity.title}</summary>
             <p className="announcement-copy group-practice-summary whitespace-pre-wrap break-words pb-3 text-base leading-7 text-apple-gray-600">{activity.description}</p>
           </details>
-          <Link href={explainerHref} className="mt-2 inline-flex shrink-0 items-center text-sm font-semibold text-apple-blue">
+          <Link href={explainerHref} className="mt-2 inline-flex min-h-11 shrink-0 items-center px-1 text-sm font-semibold text-apple-blue">
             {action}
             <ArrowUpRight className="ml-1 h-4 w-4" />
           </Link>
@@ -158,7 +158,7 @@ export default function UpcomingActivitiesSection() {
             whileInView={{ opacity: 1, y: 0 }}
             transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.6, delay: 0.08, ease: ENTRANCE_EASE }}
             viewport={{ once: true, amount: 0.35 }}
-            className="max-w-2xl text-lg leading-8 text-apple-gray-600"
+            className="cjk-title max-w-2xl text-lg leading-8 text-apple-gray-600"
           >
             {home.activitiesDescription}
           </motion.p>
