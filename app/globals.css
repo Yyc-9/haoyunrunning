@@ -2746,6 +2746,10 @@ html[lang="en"] .home-hero-copy h1 {
   .course-detail-page.mobile-focused-main {
     padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px) + 28px) !important;
   }
+
+  body:has(.mobile-course-detail-actions) > div > footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 
