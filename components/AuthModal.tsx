@@ -255,7 +255,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                         setSuccessMessage('')
                       }}
                       className={clsx(
-                        'flex-1 py-2 rounded-xl text-sm font-medium transition-all duration-200',
+                        'min-h-11 flex-1 rounded-xl py-2 text-sm font-medium transition-all duration-200',
                         activeMode === mode
                           ? 'bg-white shadow-sm'
                           : 'text-apple-gray-500 hover:text-apple-gray-700'
@@ -428,7 +428,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                       setErrorMessage('')
                       setSuccessMessage('')
                     }}
-                    className="text-apple-blue hover:underline text-sm font-medium"
+                    className="inline-flex min-h-11 items-center justify-center px-3 text-sm font-medium text-apple-blue hover:underline"
                   >
                     {activeMode === 'login'
                       ? t.auth.switchToRegister
