@@ -2559,23 +2559,31 @@ body:has(.profile-guest) main {
 
 @media (min-width: 768px) {
   .team-coach-card {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    height: auto;
   }
 
   .team-coach-card-body {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
+    display: contents;
   }
 
   .team-coach-nickname {
     min-height: 1.75rem;
   }
 
+  .team-coach-card-body > :not(.team-coach-card-open-overlay) {
+    padding-right: 1.5rem;
+    padding-left: 1.5rem;
+  }
+
+  .team-coach-card-body > div:first-child {
+    padding-top: 1.5rem;
+  }
+
   .team-coach-card-footer {
-    margin-top: auto;
+    padding-bottom: 1.5rem;
   }
 
   .team-coach-desktop-open {
