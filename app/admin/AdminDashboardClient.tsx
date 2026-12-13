@@ -40,6 +40,7 @@ import AdminStudentEditor from '@/components/admin/AdminStudentEditor'
 import AdminSeasonOverview from '@/components/admin/AdminSeasonOverview'
 import AdminFeedback, { FeedbackOverview, useFeedbackSummary } from '@/components/admin/AdminFeedback'
 import AdminMobileDashboard from '@/components/admin/AdminMobileDashboard'
+import AdminLayoutSchemes, { AdminSchemeToolbar, readAdminScheme, writeAdminScheme, type AdminScheme } from '@/components/admin/AdminLayoutSchemes'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { announceSiteContentUpdated } from '@/lib/site-content-sync'
 import { readStoredSupabaseSession } from '@/lib/signed-in-view-cache'
@@ -385,6 +386,8 @@ export default function AdminDashboardClient() {
   const { language } = useLanguage()
   const { user, isLoading: isAuthLoading } = useAuth()
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
+  const [scheme, setScheme] = useState<AdminScheme>('groups')
+  useEffect(() => { setScheme(readAdminScheme()) }, [])
   const [data, setData] = useState<AdminDashboardPayload | null>(null)
   const feedbackSummary = useFeedbackSummary(Boolean(data))
   const dashboardRequestId = useRef(0)
@@ -655,9 +658,12 @@ export default function AdminDashboardClient() {
   }
 
   return (
-    <div onChangeCapture={() => { editedDuringInitialRefresh.current = true }} className={`admin-shell admin-shell-ready min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
-      {data ? <AdminMobileDashboard data={data} listsReady={data.details !== 'pending'} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} /> : null}
+    <div onChangeCapture={() => { editedDuringInitialRefresh.current = true }} data-scheme={scheme} className={`admin-shell admin-shell-ready min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
+      {data ? <AdminMobileDashboard data={data} listsReady={data.details !== 'pending'} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} schemeToolbar={<AdminSchemeToolbar scheme={scheme} onChange={(next) => { setScheme(next); writeAdminScheme(next) }} />} /> : null}
       <section className="admin-desktop-shell px-4 py-10 sm:px-6 lg:px-8">
+        <div className="container mx-auto max-w-[1600px]">
+          <AdminSchemeToolbar scheme={scheme} onChange={(next) => { setScheme(next); writeAdminScheme(next) }} />
+        </div>
         <div className="admin-dashboard-grid container mx-auto max-w-[1600px]">
           <div className="admin-dashboard-header mb-8 lg:mb-7">
             <div className="admin-dashboard-heading">
@@ -666,66 +672,27 @@ export default function AdminDashboardClient() {
             </div>
           </div>
 
-          <nav aria-label="管理員後台導航" className="admin-dashboard-sidebar mb-8 overflow-x-auto lg:sticky lg:top-6 lg:mb-0 lg:overflow-visible">
-            <div className="admin-sidebar-panel min-w-max rounded-3xl bg-white/85 p-2 shadow-sm ring-1 ring-black/10 backdrop-blur lg:min-w-0 lg:rounded-2xl lg:shadow-none lg:backdrop-blur-none">
-              <div className="admin-sidebar-identity hidden lg:block">
-                <div className="flex items-center gap-2 text-xs font-bold text-white/70">
-                  <span className="admin-live-dot" aria-hidden="true" />
-                  正式資料已連線
-                </div>
-                <p className="mt-3 text-lg font-black text-white">管理員後台</p>
-                <p className="mt-1 truncate text-xs text-white/55">{data?.admin.name || data?.admin.email}</p>
-              </div>
-              <div className="admin-sidebar-tabs flex min-w-0 flex-col gap-1">
-                {adminSections.map((section) => (
-                  <div key={section.title} className="admin-sidebar-group-block">
-                    <p className="admin-sidebar-group" id={`admin-group-${section.title}`}>{section.title}</p>
-                    {section.items.map((tab) => {
-                      const Icon = tab.icon
-                      const active = activeTab === tab.id
-                      const count = tab.id === 'overview'
-                        ? data?.overview.pendingOrderCount ?? 0
-                        : tab.id === 'coachDuty'
-                          ? data?.overview.openAttendanceAnomalyCount ?? 0
-                          : tab.id === 'feedback' ? feedbackSummary?.unread ?? 0 : 0
-
-                      return (
-                        <button
-                          key={tab.id}
-                          id={`admin-tab-${tab.id}`}
-                          type="button"
-                          onClick={() => {
-                            if (tab.id === activeTab) return
-                            if (!confirmAdminWorkspaceChange()) return
-                            if (activeTab === 'products' && productEditState.busy) return
-                            if (activeTab === 'products' && productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and switch workspaces?' : '商品有未儲存的變更。確定放棄並切換工作區？')) return
-                            setProductEditState({ dirty: false, busy: false })
-                            setActiveTab(tab.id)
-                          }}
-                          aria-current={active ? 'page' : undefined}
-                          aria-controls={`admin-panel-${tab.id}`}
-                          aria-label={count > 0 && tab.countHint ? `${tab.label}，${count} ${tab.countHint}` : tab.label}
-                          data-active={active ? 'true' : 'false'}
-                          className={`admin-sidebar-tab inline-flex min-h-12 w-full items-center justify-start gap-2 rounded-xl px-4 py-3 text-sm font-bold transition ${
-                            active ? 'bg-black text-white' : 'text-apple-gray-600 hover:bg-apple-gray-100 hover:text-apple-gray-900'
-                          }`}
-                        >
-                          <span className="admin-sidebar-icon" aria-hidden="true"><Icon className="h-4 w-4" /></span>
-                          <span className="whitespace-nowrap">{tab.label}</span>
-                          {count > 0 ? <span className="admin-sidebar-count">{count}<span className="admin-sidebar-count-label">{tab.countHint}</span></span> : null}
-                        </button>
-                      )
-                    })}
-                  </div>
-                ))}
-              </div>
-              <div className="admin-sidebar-footer hidden lg:block">
-                <p className="text-xs font-bold text-white/55">超級管理員</p>
-                <p className="mt-1 truncate text-xs text-white/80">{data?.admin.email}</p>
-                <Link href="/" className="mt-3 inline-flex min-h-11 items-center text-xs font-bold text-white/80 underline-offset-2 hover:underline">返回首頁</Link>
-              </div>
-            </div>
-          </nav>
+          <AdminLayoutSchemes
+            scheme={scheme}
+            sections={adminSections.map((section) => ({
+              title: section.title,
+              items: section.items.map((tab) => ({
+                ...tab,
+                count: tab.id === 'overview' ? data?.overview.pendingOrderCount ?? 0 : tab.id === 'coachDuty' ? data?.overview.openAttendanceAnomalyCount ?? 0 : tab.id === 'feedback' ? feedbackSummary?.unread ?? 0 : 0,
+              })),
+            }))}
+            activeId={activeTab}
+            onSelect={(id) => {
+              if (id === activeTab) return
+              if (!confirmAdminWorkspaceChange()) return
+              if (activeTab === 'products' && productEditState.busy) return
+              if (activeTab === 'products' && productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and switch workspaces?' : '商品有未儲存的變更。確定放棄並切換工作區？')) return
+              setProductEditState({ dirty: false, busy: false })
+              setActiveTab(id as AdminTab)
+            }}
+            adminName={data?.admin.name}
+            adminEmail={data?.admin.email}
+          />
 
           {message ? (
             <div role="status" className="admin-toast fixed right-4 top-24 z-[70] flex max-w-sm items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 shadow-lg sm:right-6">

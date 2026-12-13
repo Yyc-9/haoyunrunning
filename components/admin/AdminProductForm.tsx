@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useLanguage } from '@/app/language-context'
 import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Film, ImagePlus, Loader2, Plus, Save, Settings2, Trash2, X } from 'lucide-react'
 import CroppableImageInput from '@/components/admin/CroppableImageInput'
+import AdminImageSlot from '@/components/admin/AdminImageSlot'
 import { uploadProductMedia } from '@/lib/admin-product-media'
 import { parseProductSizes, productActionPayload, productDraft, productDraftError, type AdminEditableProduct, type ProductAction, type ProductDraft, type ProductEditState, type ProductMediaUpload } from '@/lib/admin-products'
 
@@ -222,12 +223,12 @@ export default function AdminProductForm({ product, categories = [], runAction, 
             <section className="product-media-section" aria-label="媒體檔案">
               <h4>媒體檔案</h4>
               <p className="product-field-hint">{language === 'en' ? 'Use square images, ideally 1280 × 1280 px, for main images, gallery images, and all variants.' : '主圖、詳情圖與各款式圖片統一使用 1:1 正方形，建議尺寸 1280 × 1280 像素。'}</p>
+              <AdminImageSlot placement="商店商品頁主圖" label="商品主圖" src={draft.image} alt="商品主圖預覽" requirements="1:1 正方形，建議 1280 × 1280。裁切完成後先上傳，按右上角儲存商品才會更新商店。" status={draft.image !== savedDraft.image ? '主圖已更換，尚未儲存。' : draft.image ? '目前商店使用這張主圖。' : '尚未設定主圖。'} shape="square" busy={busy || uploadingKey === 'image'} onRemove={draft.image ? () => change('image', '') : undefined}>
+                <CroppableImageInput className="inline-flex min-h-11 items-center rounded-lg bg-[#092d3a] px-4 text-sm font-bold text-white" disabled={busy} aspectRatio={1} aspectLabel="1:1" outputWidth={1280} onCroppedFile={(file) => upload(file, 'image', 'image')}>
+                  {uploadingKey === 'image' ? '上傳中' : draft.image ? '更換主圖' : '上傳主圖'}
+                </CroppableImageInput>
+              </AdminImageSlot>
               <div className="product-media-rows">
-                <div className="product-media-row"><ImagePlus className="h-5 w-5" aria-hidden="true" /><span>主圖 <b className="text-red-600">*</b></span><MediaState ready={Boolean(draft.image)} changed={draft.image !== savedDraft.image} />
-                  <CroppableImageInput className="product-text-action product-upload-action" disabled={busy} aspectRatio={1} aspectLabel="1:1" outputWidth={1280} onCroppedFile={(file) => upload(file, 'image', 'image')}>
-                    {uploadingKey === 'image' ? '上傳中' : draft.image ? '更換' : '上傳'}<span className="sr-only">商品主圖</span>
-                  </CroppableImageInput>
-                </div>
                 <div className="product-media-row"><Film className="h-5 w-5" aria-hidden="true" /><span>影片</span><MediaState ready={Boolean(draft.video)} changed={draft.video !== savedDraft.video} />
                   <div className="product-media-actions"><label className="product-text-action product-upload-action">{uploadingKey === 'video' ? '上傳中' : draft.video ? '更換' : '上傳'}<span className="sr-only">商品影片</span><input className="sr-only" type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void upload(file, 'video', 'video') }} /></label>{draft.video ? <button type="button" className="product-icon-action" aria-label="移除商品影片" onClick={() => change('video', '')}><X className="h-3.5 w-3.5" /></button> : null}</div>
                 </div>

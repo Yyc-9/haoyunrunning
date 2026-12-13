@@ -886,6 +886,38 @@ body:has(.admin-shell-ready) .admin-shell {
   padding-top: 1.25rem;
 }
 
+.admin-shell[data-scheme='flow'] .admin-dashboard-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-shell[data-scheme='flow'] .admin-dashboard-sidebar,
+.admin-shell[data-scheme='flow'] .admin-dashboard-workspace,
+.admin-shell[data-scheme='flow'] .admin-dashboard-header {
+  grid-column: 1;
+}
+
+.admin-shell[data-scheme='flow'] .admin-dashboard-workspace {
+  grid-row: 3;
+}
+
+.admin-shell[data-scheme='rail'] .admin-dashboard-grid {
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+}
+
+.admin-rail-button .admin-sidebar-icon {
+  background: transparent;
+}
+
+.admin-rail-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #e8a72f;
+}
+
 body:has(.profile-guest) main {
   flex: none;
 }

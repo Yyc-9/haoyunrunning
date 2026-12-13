@@ -59,6 +59,7 @@ type Props = {
   actionMessage: string
   actionError: string
   onTransferred: () => Promise<void>
+  schemeToolbar?: React.ReactNode
 }
 
 const statusLabels = paymentOrderStatusLabels['zh-TW']
@@ -105,7 +106,7 @@ function accountMask(account: PaymentAccount) {
   return `${number.slice(0, 4)} ${'•'.repeat(Math.max(2, number.length - 8))} ${number.slice(-4)}`
 }
 
-export default function AdminMobileDashboard({ data, listsReady, feedbackSummary, runAction, updatingId, actionMessage, actionError, onTransferred }: Props) {
+export default function AdminMobileDashboard({ data, listsReady, feedbackSummary, runAction, updatingId, actionMessage, actionError, onTransferred, schemeToolbar }: Props) {
   const { language } = useLanguage()
   const dashboardRef = useRef<HTMLElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -309,6 +310,7 @@ export default function AdminMobileDashboard({ data, listsReady, feedbackSummary
       </header>
 
       <div ref={contentRef} className="admin-mobile-content">
+        {schemeToolbar ? <div className="mb-3">{schemeToolbar}<p className="mt-2 text-sm leading-6 text-[#526a74]">手機清單與底部導覽維持原樣。三種方案主要改變電腦版面。</p></div> : null}
         <p className="admin-mobile-connection" role="status" data-error={Boolean(actionError)}>{actionError ? '同步異常，請查看提示' : '正式資料已連線'}</p>
         {view === 'overview' ? <><FeedbackOverview mobile summary={feedbackSummary} onOpen={()=>navigate('feedback')} /><AdminSeasonOverview data={data} /></> : null}
         {view === 'feedback' ? <section className="admin-mobile-screen"><div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={()=>navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div><AdminFeedback /></section> : null}

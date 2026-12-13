@@ -60,6 +60,7 @@ import type {
 import type { CoachPublicProfile } from '@/lib/coach-profiles'
 import { getYouTubeEmbedUrl } from '@/lib/youtube'
 import CroppableImageInput from '@/components/admin/CroppableImageInput'
+import AdminImageSlot from '@/components/admin/AdminImageSlot'
 import CourseCoachAvatar from '@/components/CourseCoachAvatar'
 import { reconcileCourseField } from '@/lib/admin-course-edit-state'
 
@@ -198,32 +199,34 @@ function ImageField({
     }
   }
   return (
-    <div className="border-b border-black/10 py-5 first:pt-0 last:border-0 last:pb-0">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        {preview ? <div className="flex shrink-0 flex-col items-center gap-2 sm:w-44">{preview}<span className="text-xs text-apple-gray-500">課程顯示預覽</span></div> : <div className="relative h-28 w-44 max-w-full shrink-0 overflow-hidden rounded-lg bg-apple-gray-100">
-          {value ? <Image src={value} alt={language === 'en' ? `${toEnglishWebsiteText(label)} preview` : `${label}預覽`} fill sizes="176px" className="object-cover" style={objectPosition ? { objectPosition } : undefined} /> : <ImageIcon className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-apple-gray-400" />}
-        </div>}
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-apple-gray-900">{label}</p>
-          {description ? <p className="mt-2 max-w-xl text-sm leading-6 text-apple-gray-600">{description}</p> : null}
-          <p className="mt-1 truncate text-xs text-apple-gray-500">{value || '尚未設定圖片'}</p>
-          <CroppableImageInput
-            className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-black/10 bg-white px-4 py-2 text-sm font-bold hover:bg-apple-gray-100"
-            disabled={uploading}
-            aspectRatio={aspectRatio}
-            aspectLabel={aspectLabel}
-            outputWidth={outputWidth}
-            previewShape={previewShape}
-            minOutputWidth={previewShape === 'circle' ? 600 : 0}
-            cropHint={previewShape === 'circle' ? '將臉部置於圓框中央，保留頭頂與下巴，避免裁入手臂。' : undefined}
-            onCroppedFile={upload}
-          >
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
-            {buttonLabel}
-          </CroppableImageInput>
-        </div>
-      </div>
-    </div>
+    <AdminImageSlot
+      placement={description || '公開頁面對應區塊'}
+      label={label}
+      src={value}
+      objectPosition={objectPosition}
+      preview={preview}
+      alt={language === 'en' ? `${toEnglishWebsiteText(label)} preview` : `${label}預覽`}
+      requirements={`${aspectLabel}，輸出寬約 ${outputWidth}px。裁切完成後先進入圖庫，按本區「儲存並發布」才會換上前台。`}
+      status={uploading ? '正在處理圖片…' : value ? '目前使用中。更換或移除後，記得儲存並發布。' : '尚未設定圖片。'}
+      shape={previewShape === 'circle' ? 'circle' : 'wide'}
+      busy={uploading}
+      onRemove={value ? () => onChange('') : undefined}
+    >
+      <CroppableImageInput
+        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-[#092d3a] px-4 text-sm font-bold text-white"
+        disabled={uploading}
+        aspectRatio={aspectRatio}
+        aspectLabel={aspectLabel}
+        outputWidth={outputWidth}
+        previewShape={previewShape}
+        minOutputWidth={previewShape === 'circle' ? 600 : 0}
+        cropHint={previewShape === 'circle' ? '將臉部置於圓框中央，保留頭頂與下巴，避免裁入手臂。' : undefined}
+        onCroppedFile={upload}
+      >
+        {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+        {value ? '更換圖片' : buttonLabel}
+      </CroppableImageInput>
+    </AdminImageSlot>
   )
 }
 
@@ -339,7 +342,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
   const { language } = useLanguage()
   const english = language === 'en'
   const displayText = (value: string) => english ? toEnglishWebsiteText(value) : value
-  const [mode, setMode] = useState<ContentMode>(scope === 'seasons' ? 'seasons' : 'overview')
+  const [mode, setMode] = useState<ContentMode>(scope === 'seasons' ? 'seasons' : 'hero')
   const [slides, setSlides] = useState(content.heroSlides)
   const [activities, setActivities] = useState<HomeActivity[]>(content.activities)
   const [brand, setBrand] = useState<BrandContent>(content.brand)
@@ -509,7 +512,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
         { label: '全站設定', ids: ['brand'] as ContentMode[] },
       ]).map((group) => ({
     ...group,
-    items: modes.filter((item) => group.ids.includes(item.id)),
+    items: modes.filter((item) => group.ids.includes(item.id) && item.id !== 'overview'),
   })).filter((group) => group.items.length > 0)
 
   function changeMode(nextMode: ContentMode) {
@@ -748,30 +751,24 @@ export default function AdminContentManager({ content, courses, seasons, scope =
   )
 
   return (
-    <section className="grid min-w-0 max-w-full gap-5 lg:min-h-[720px] lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start">
-      <aside className="min-w-0 max-w-full lg:w-[232px] lg:self-start">
-        <div className="flex w-full max-w-full gap-2 overflow-x-auto border-b border-black/10 pb-3 lg:hidden">
-          {modes.map((item) => {
-            const Icon = item.icon
-            return <button key={item.id} type="button" aria-pressed={mode === item.id} aria-controls="admin-content-panel" onClick={() => changeMode(item.id)} className={`flex min-w-max shrink-0 items-center gap-3 rounded-lg px-3 py-3 text-left ring-1 ring-inset transition-colors ${mode === item.id ? 'bg-black text-white ring-black' : 'bg-white text-apple-gray-700 ring-black/10 hover:bg-apple-gray-100'}`}><Icon className="h-4 w-4 shrink-0" /><span className="text-sm font-bold">{item.label}</span></button>
-          })}
-        </div>
-        <div className="hidden space-y-5 lg:block">
+    <section className="grid min-w-0 max-w-full gap-5">
+      <nav aria-label="內容區塊" className="rounded-2xl border border-black/10 bg-white p-4">
+        <p className="text-sm font-bold text-[#526a74]">直接選要改的區塊。這裡只有一層入口，不再另開側欄。</p>
+        <div className="mt-3 space-y-3">
           {groupedModes.map((group) => (
-            <section key={group.label}>
-              <p className="mb-2 px-2 text-[11px] font-black tracking-wide text-apple-gray-400">{group.label}</p>
-              <div className="space-y-2">
-                {group.items.map((item) => {
-                  const Icon = item.icon
-                  return <button key={item.id} type="button" aria-pressed={mode === item.id} aria-controls="admin-content-panel" onClick={() => changeMode(item.id)} className={`flex min-h-[68px] w-full items-center gap-3 rounded-lg px-3 py-3 text-left ring-1 ring-inset transition-colors ${mode === item.id ? 'bg-black text-white ring-black' : 'bg-white text-apple-gray-700 ring-black/10 hover:bg-apple-gray-100'}`}><Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1"><span className="block text-sm font-bold">{item.label}</span><span className={`block text-xs leading-5 ${mode === item.id ? 'text-white/60' : 'text-apple-gray-500'}`}>{item.description}</span></span></button>
-                })}
+            <div key={group.label}>
+              <p className="mb-2 text-xs font-black tracking-wide text-[#64808b]">{group.label}</p>
+              <div className="flex flex-wrap gap-2">
+                {group.items.map((item) => (
+                  <button key={item.id} type="button" aria-pressed={mode === item.id} aria-controls="admin-content-panel" onClick={() => changeMode(item.id)} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-bold ${mode === item.id ? 'bg-[#092d3a] text-white' : 'bg-[#f4f7f8] text-[#092d3a]'}`}>{item.label}</button>
+                ))}
               </div>
-            </section>
+            </div>
           ))}
         </div>
-      </aside>
+      </nav>
 
-      <div id="admin-content-panel" className="min-w-0 lg:min-h-[720px] lg:self-start">
+      <div id="admin-content-panel" className="min-w-0">
         {scope === 'seasons' ? <button type="button" className="apple-button-outline mb-4 gap-2 px-4 py-2.5" onClick={() => {
           if (mode === 'courses') changeMode('seasons')
           else onBack?.()
@@ -798,7 +795,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'hero' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('首頁輪播圖片', '最多 8 張，可調整順序或刪除。建議使用橫式高解析度照片。', '/')}
+            {panelHeader('首頁輪播圖片', '出現在首頁首屏。最多 8 張，16:9，建議寬 2000px。調整後按「儲存輪播」才會發布。', '/')}
             <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
               {slides.map((slide, index) => <article key={`${slide}-${index}`} className="overflow-hidden rounded-lg border border-black/10"><div className="relative aspect-video bg-apple-gray-100"><Image src={slide} alt={english ? `Homepage slide ${index + 1}` : `首頁輪播 ${index + 1}`} fill sizes="360px" className="object-cover" /></div><div className="flex items-center justify-between p-3"><span className="text-xs font-bold text-apple-gray-500">{english ? `Image ${index + 1}` : `第 ${index + 1} 張`}</span><div className="flex gap-1"><button title="向前移動" type="button" disabled={index === 0} onClick={() => moveSlide(index, -1)} className="p-2 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button><button title="向後移動" type="button" disabled={index === slides.length - 1} onClick={() => moveSlide(index, 1)} className="p-2 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button><button title="刪除圖片" type="button" disabled={slides.length <= 1} onClick={() => setSlides((current) => current.filter((_, i) => i !== index))} className="p-2 text-red-500 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button></div></div></article>)}
               <CroppableImageInput
