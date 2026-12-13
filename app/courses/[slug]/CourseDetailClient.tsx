@@ -38,6 +38,17 @@ function compactCourseName(name: string) {
     .trim()
 }
 
+function withUnbrokenEnding(text: string) {
+  const chars = Array.from(text || '')
+  if (chars.length < 4) return text || ''
+  return (
+    <>
+      {chars.slice(0, -2).join('')}
+      <span className="whitespace-nowrap">{chars.slice(-2).join('')}</span>
+    </>
+  )
+}
+
 export default function CourseDetailClient({ course }: CourseDetailClientProps) {
   const { language, t } = useLanguage()
   const { courses, brand, coachProfiles, isLoading } = useSiteContent()
@@ -81,7 +92,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
   const primaryLabel = enrollmentOpen ? (language === 'en' ? 'Sign in to confirm the fee and register' : '登入後確認費用並報名') : (language === 'en' ? 'Ask about a late join' : '詢問插班或下一季')
 
   return (
-    <div className="mobile-focused-main kinetic-page min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-20 sm:pt-24">
+    <div className="course-detail-page mobile-focused-main kinetic-page min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-20 sm:pt-24">
       <MobileContextHeader backHref="/courses" backLabel="課程" title={courseText(course.title)} />
       <div className="course-detail-native-topbar sticky top-[52px] z-40 border-b border-black/10 bg-white shadow-sm sm:top-16">
         <div className="container mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 sm:px-6 lg:px-8 md:flex-row md:items-center md:justify-between">
@@ -99,10 +110,10 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
         <div className="container mx-auto max-w-7xl">
           <div className="kinetic-card rounded-[1.5rem] border border-black/5 bg-apple-gray-50 p-5 shadow-sm md:p-7">
               <p className="text-xs font-bold uppercase tracking-wide text-apple-blue">{course.campaignLabel || t.courseDetail.heroLabel}</p>
-              <h1 className="mt-2 max-w-4xl text-3xl font-black leading-[1.08] text-apple-gray-900 md:text-4xl">
-                {courseText(course.title)}
+              <h1 className="course-title mt-2 max-w-4xl text-3xl font-black leading-[1.08] text-apple-gray-900 md:text-4xl">
+                {withUnbrokenEnding(courseText(course.title))}
               </h1>
-              <p className="mt-3 max-w-2xl text-base leading-7 text-apple-gray-600">
+              <p className="course-slogan mt-3 max-w-2xl text-base leading-7 text-apple-gray-600">
                 {text(course.slogan)}
               </p>
               <div className="mt-4 max-w-3xl">

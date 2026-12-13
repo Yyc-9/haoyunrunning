@@ -198,9 +198,40 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
     #eeeae0;
 }
 
-.home-hero-mobile-media,
-.home-hero-course-link {
+.home-hero-mobile-media {
   display: none;
+}
+
+.home-hero-course-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  max-width: 100%;
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: 1px solid #e3d9ef;
+  border-radius: 999px;
+  background: #e3d9ef;
+  color: #131117;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.home-hero-course-link:hover {
+  background: #efe8f4;
+}
+
+.home-hero-course-link:active {
+  background: #c9bed8;
+}
+
+.home-hero-course-link:focus-visible {
+  outline: 3px solid #faf7f2;
+  outline-offset: 4px;
 }
 
 .home-hero::before {
@@ -433,12 +464,18 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
 
 .home-hero-copy h1 {
   margin: 0;
-  font-size: clamp(3.875rem, 6.3vw, 5.875rem);
+  font-size: clamp(3.1rem, 5.4vw, 4.9rem);
   font-weight: 850;
   line-height: 0.98;
   letter-spacing: -0.065em;
   text-shadow: 0 3px 20px rgb(19 17 23 / 48%);
   text-wrap: balance;
+}
+
+.home-hero-copy h1 span:last-child {
+  text-wrap: wrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
 }
 
 .home-hero-copy h1 span {
@@ -661,7 +698,7 @@ html[lang="en"] .home-hero-copy h1 {
   }
 
   .home-hero-copy h1 {
-    font-size: clamp(2.5rem, 10.2vw, 3.5rem);
+    font-size: clamp(1.75rem, 8.6vw, 3rem);
     line-height: 1.02;
     letter-spacing: -0.055em;
   }
@@ -2125,7 +2162,7 @@ html[lang="en"] .home-hero-copy h1 {
   }
 
   .home-hero-copy h1 {
-    font-size: clamp(2.45rem, 10.2vw, 3.5rem);
+    font-size: clamp(1.75rem, 8.6vw, 3rem);
   }
 
   #updates {
@@ -2191,15 +2228,8 @@ html[lang="en"] .home-hero-copy h1 {
   .course-filter-deck > div:nth-child(2) > div {
     display: flex;
     max-width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-
-  .course-filter-deck > div:last-child > div::-webkit-scrollbar,
-  .course-filter-deck > div:nth-child(2) > div::-webkit-scrollbar {
-    display: none;
+    overflow: visible;
+    flex-wrap: wrap;
   }
 
   .course-filter-pill {
@@ -2693,11 +2723,32 @@ html[lang="en"] .home-hero-copy h1 {
     display: none;
   }
 
+  .mobile-course-detail-actions {
+    z-index: 60;
+    align-items: center;
+    min-height: calc(68px + var(--mobile-safe-bottom));
+  }
+
   .mobile-course-detail-actions .apple-button-primary,
   .mobile-course-detail-actions .apple-button-outline {
     min-height: 48px;
     width: 100%;
     padding: 10px 12px;
+    white-space: nowrap;
+  }
+
+  .mobile-course-detail-actions .apple-button-outline {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 0.8125rem;
+  }
+
+  .course-detail-page.mobile-focused-main {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px) + 28px) !important;
+  }
+
+  body:has(.mobile-course-detail-actions) > div > footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -3094,4 +3145,39 @@ select.coach-filter-select:not([multiple]):not([size]) {
   min-height: 2.75rem;
   padding-top: .5rem;
   padding-bottom: .5rem;
+}
+
+.cjk-title {
+  text-wrap: balance;
+}
+
+.course-title {
+  word-break: keep-all;
+  overflow-wrap: normal;
+  text-wrap: wrap;
+}
+
+.course-slogan {
+  text-wrap: pretty;
+}
+
+@media (max-width: 1023px) {
+  .testimonials-hero-title {
+    text-wrap: balance;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kinetic-page .kinetic-hero h1.testimonials-hero-title {
+    text-wrap: wrap;
+  }
+}
+
+/* Readable text on white and light gray. Brand fills keep #007AFF. */
+.text-apple-gray-400 {
+  color: #66666b;
+}
+
+.text-apple-blue {
+  color: #0066d6;
 }

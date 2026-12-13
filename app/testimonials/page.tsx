@@ -24,7 +24,7 @@ export default function TestimonialsPage() {
         <div className="container relative mx-auto flex min-h-[34rem] items-end px-4 pb-14 text-white sm:min-h-[40rem] sm:px-6 sm:pb-20 lg:px-8">
           <div className="max-w-3xl">
             <p className="mb-4 text-sm font-bold uppercase tracking-wide text-white/80">{testimonials.eyebrow}</p>
-            <h1 className="text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">{testimonials.title}</h1>
+            <h1 className="testimonials-hero-title text-4xl font-black leading-tight sm:text-5xl lg:text-6xl">{testimonials.title}</h1>
             <p className="mt-5 max-w-2xl text-base leading-8 text-white/88 sm:text-lg">
               {testimonials.description}
             </p>
@@ -91,7 +91,7 @@ export default function TestimonialsPage() {
             <div className="w-full">
               <div className="max-w-3xl">
               <p className="text-sm font-black uppercase tracking-wide text-amber-300">{testimonials.pathLabel}</p>
-              <h2 className="mt-4 text-4xl font-black leading-tight sm:text-6xl">{testimonials.pathTitle}</h2>
+              <h2 className="cjk-title mt-4 text-4xl font-black leading-tight sm:text-6xl">{testimonials.pathTitle}</h2>
               <p className="mt-6 max-w-2xl text-base leading-8 text-white/80 sm:text-xl sm:leading-9">
                 {testimonials.pathDescription}
               </p>
