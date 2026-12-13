@@ -45,7 +45,7 @@ import type { ProductEditState } from '@/lib/admin-products'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import './admin-mobile-dashboard.css'
 
-type MobileView = 'overview' | 'reconciliation' | 'students' | 'coaches' | 'seasons' | 'products' | 'content' | 'paymentAccounts' | 'feedback' | 'accounts'
+type MobileView = 'overview' | 'reconciliation' | 'students' | 'coaches' | 'coachAccounts' | 'seasons' | 'products' | 'content' | 'paymentAccounts' | 'feedback' | 'accounts'
 type StudentDetailTab = 'course' | 'payments' | 'feedback' | 'notes'
 type StudentFilter = 'all' | 'plan' | 'coach' | 'payment'
 type MobileAction = (id: string, action: Record<string, unknown>) => Promise<boolean>
@@ -68,7 +68,8 @@ const titles: Record<MobileView, string> = {
   feedback: '問題回報',
   reconciliation: '銀行對帳',
   students: '學員管理',
-  coaches: '教練管理',
+  coaches: '出勤與代班',
+  coachAccounts: '教練帳號',
   seasons: '季度管理',
   products: '商城商品',
   content: '內容中心',
@@ -288,7 +289,7 @@ export default function AdminMobileDashboard({ data, listsReady, feedbackSummary
   }
 
   const currentTitle = selectedStudent && view === 'students' ? '學員詳情' : titles[view]
-  const navActive = view === 'feedback' || view === 'seasons' || view === 'products' || view === 'content' || view === 'paymentAccounts' || view === 'accounts' ? 'more' : view
+  const navActive = view === 'feedback' || view === 'coachAccounts' || view === 'seasons' || view === 'products' || view === 'content' || view === 'paymentAccounts' || view === 'accounts' ? 'more' : view
 
   return (
     <section ref={dashboardRef} className="admin-mobile-dashboard" aria-label="手機管理員後台">
@@ -363,11 +364,20 @@ export default function AdminMobileDashboard({ data, listsReady, feedbackSummary
           </section>
         ) : null}
 
-        {view === 'accounts' ? <section className="admin-mobile-screen admin-mobile-external"><AdminAccountManager onOpenCoaches={() => navigate('coaches')} onOpenSeasons={() => navigate('seasons')} /></section> : null}
+        {view === 'accounts' ? <section className="admin-mobile-screen admin-mobile-external"><AdminAccountManager onOpenCoaches={() => navigate('coachAccounts')} onOpenSeasons={() => navigate('seasons')} /></section> : null}
         {view === 'coaches' ? (
           <section className="admin-mobile-screen admin-mobile-external">
             <div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div>
+            <h1 className="admin-mobile-page-title">出勤與代班</h1>
+            <p className="admin-mobile-subtitle">簽到、請假、代班與學員出勤核對。</p>
             <div className="admin-mobile-coach"><AdminCoachDuty /></div>
+          </section>
+        ) : null}
+        {view === 'coachAccounts' ? (
+          <section className="admin-mobile-screen admin-mobile-external">
+            <div className="admin-mobile-backrow"><button type="button" className="admin-mobile-back" onClick={() => navigate('overview')}><ArrowLeft className="h-4 w-4" />返回總覽</button></div>
+            <h1 className="admin-mobile-page-title">教練帳號</h1>
+            <p className="admin-mobile-subtitle">入職、離職、新教練加入與帳號狀態。</p>
             <div className="mt-4"><AdminCoachCreator runAction={mobileAction} /></div>
             {!listsReady ? <p role="status" className="admin-mobile-boundary">正在讀取名單...</p> : <>
             <div className="admin-mobile-card admin-mobile-detail-card" style={{ marginTop: 14 }}>
@@ -412,9 +422,9 @@ export default function AdminMobileDashboard({ data, listsReady, feedbackSummary
         </div>
       </nav>
 
-      {moreOpen ? <div className="admin-mobile-sheet-layer" role="dialog" aria-modal="true" aria-labelledby="admin-mobile-more-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setMoreOpen(false) }}><section className="admin-mobile-sheet"><div className="admin-mobile-sheet-handle" /><div className="admin-mobile-sheet-head"><div><h2 id="admin-mobile-more-title">更多管理功能</h2><p>季度、商品、內容與收款帳戶集中在這裡。</p></div><button type="button" className="admin-mobile-iconbutton" aria-label="關閉更多管理功能" onClick={() => setMoreOpen(false)}><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="admin-mobile-sheet-grid"><button type="button" className="admin-mobile-more-item" onClick={() => navigate('accounts')}><UserCog className="h-5 w-5" aria-hidden="true" /><strong>帳號與權限</strong><small>管理員授權與帳號診斷</small></button><button type="button" className="admin-mobile-more-item" onClick={()=>navigate('feedback')}><MessageCircleWarning className="h-5 w-5" aria-hidden="true" /><strong>問題回報</strong><small>{feedbackSummary ? feedbackSummary.pending+' 則待處理 · '+feedbackSummary.unread+' 則未讀' : '查看網站回報與處理進度'}</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('seasons')}><CalendarRange className="h-5 w-5" aria-hidden="true" /><strong>季度管理</strong><small>招生季度、課程與統計</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('products')}><Boxes className="h-5 w-5" aria-hidden="true" /><strong>商城商品</strong><small>內容、規格、庫存與上下架</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('content')}><PanelsTopLeft className="h-5 w-5" aria-hidden="true" /><strong>內容中心</strong><small>首頁、公開頁面與教練資料</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('paymentAccounts')}><Landmark className="h-5 w-5" aria-hidden="true" /><strong>收款帳戶</strong><small>通道、權重與啟用狀態</small></button></div></section></div> : null}
+      {moreOpen ? <div className="admin-mobile-sheet-layer" role="dialog" aria-modal="true" aria-labelledby="admin-mobile-more-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setMoreOpen(false) }}><section className="admin-mobile-sheet"><div className="admin-mobile-sheet-handle" /><div className="admin-mobile-sheet-head"><div><h2 id="admin-mobile-more-title">更多管理功能</h2><p>教練帳號、季度、商品、內容與收款帳戶集中在這裡。</p></div><button type="button" className="admin-mobile-iconbutton" aria-label="關閉更多管理功能" onClick={() => setMoreOpen(false)}><X className="h-5 w-5" aria-hidden="true" /></button></div><div className="admin-mobile-sheet-grid"><button type="button" className="admin-mobile-more-item" onClick={() => navigate('coachAccounts')}><UserCog className="h-5 w-5" aria-hidden="true" /><strong>教練帳號</strong><small>入職、離職、新教練與帳號狀態</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('accounts')}><UserCog className="h-5 w-5" aria-hidden="true" /><strong>帳號與權限</strong><small>管理員授權與帳號診斷</small></button><button type="button" className="admin-mobile-more-item" onClick={()=>navigate('feedback')}><MessageCircleWarning className="h-5 w-5" aria-hidden="true" /><strong>問題回報</strong><small>{feedbackSummary ? feedbackSummary.pending+' 則待處理 · '+feedbackSummary.unread+' 則未讀' : '查看網站回報與處理進度'}</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('seasons')}><CalendarRange className="h-5 w-5" aria-hidden="true" /><strong>季度管理</strong><small>招生季度、課程與統計</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('products')}><Boxes className="h-5 w-5" aria-hidden="true" /><strong>商城商品</strong><small>內容、規格、庫存與上下架</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('content')}><PanelsTopLeft className="h-5 w-5" aria-hidden="true" /><strong>內容中心</strong><small>首頁、公開頁面與教練資料</small></button><button type="button" className="admin-mobile-more-item" onClick={() => navigate('paymentAccounts')}><Landmark className="h-5 w-5" aria-hidden="true" /><strong>收款帳戶</strong><small>通道、權重與啟用狀態</small></button></div></section></div> : null}
 
-      {bindOpen && selectedStudent ? <div className="admin-mobile-sheet-layer" role="dialog" aria-modal="true" aria-label="任課教練關聯"><section className="admin-mobile-sheet"><h2>依入帳班級自動關聯</h2><p className="mt-3">{selectedStudent.name}：{selectedStudent.bindings.map((binding) => binding.coachName).join("、") || "尚無正式教練關聯"}</p><p className="mt-3">請在季度管理調整班級任課教練；臨時代班請在教練管理處理。不再單獨新增或解除綁定。</p><button type="button" className="admin-mobile-button mt-4" onClick={() => setBindOpen(false)}>關閉</button></section></div> : null}
+      {bindOpen && selectedStudent ? <div className="admin-mobile-sheet-layer" role="dialog" aria-modal="true" aria-label="任課教練關聯"><section className="admin-mobile-sheet"><h2>依入帳班級自動關聯</h2><p className="mt-3">{selectedStudent.name}：{selectedStudent.bindings.map((binding) => binding.coachName).join("、") || "尚無正式教練關聯"}</p><p className="mt-3">請在季度管理調整班級任課教練；臨時代班請在出勤與代班處理。不再單獨新增或解除綁定。</p><button type="button" className="admin-mobile-button mt-4" onClick={() => setBindOpen(false)}>關閉</button></section></div> : null}
 
       {accountOpen ? (
         <div className="admin-mobile-sheet-layer" role="dialog" aria-modal="true" aria-labelledby="admin-mobile-account-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setAccountOpen(false) }}>

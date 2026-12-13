@@ -204,12 +204,12 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
               sizes="100vw"
               className="object-cover object-center"
             />
-            <div className="absolute inset-0 bg-black/50" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/62 to-black/40" />
             <div className="container relative z-10 mx-auto flex w-full max-w-7xl items-start px-5 py-14 sm:px-8 sm:py-20 lg:px-12">
               <div className="max-w-4xl">
                 <p className="text-sm font-black tracking-wide text-amber-200">{coursesPage.heroLabel}</p>
                 <h1 className="mt-4 text-4xl font-black sm:text-6xl">{coursesPage.heroTitle}</h1>
-                <p className="mt-6 max-w-3xl text-base leading-8 text-white/85 sm:text-xl sm:leading-9">
+                <p className="mt-6 max-w-3xl text-base font-semibold leading-8 text-white sm:text-xl sm:leading-9">
                   {coursesPage.heroDescription}
                 </p>
               </div>

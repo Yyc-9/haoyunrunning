@@ -288,7 +288,7 @@ export default function TeamRosterClient() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="text-xl font-black text-apple-gray-950 sm:text-2xl">{coach.displayName}</h3>
-                          {coach.nickname ? <p className="mt-1 text-sm font-bold text-apple-blue">{coach.nickname}</p> : null}
+                          <p className={`team-coach-nickname mt-1 text-sm font-bold text-apple-blue ${coach.nickname ? '' : 'hidden md:block'}`}>{coach.nickname || '\u00a0'}</p>
                         </div>
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black text-white">
                           <UsersRound className="h-4 w-4" />
@@ -299,9 +299,10 @@ export default function TeamRosterClient() {
 
                   <p className="team-coach-card-desktop-detail mt-5 text-sm leading-7 text-apple-gray-600">{coach.bio || '公開介紹尚未補上。'}</p>
 
+                  <div className="team-coach-card-footer">
                   {coachAssignments.length ? (
                     <div className="team-coach-card-desktop-detail mt-5 border-t border-black/10 pt-4">
-                      <p className="flex items-center gap-2 text-xs font-black text-apple-gray-400">
+                      <p className="flex items-center gap-2 text-sm font-black text-apple-gray-500">
                         <Route className="h-3.5 w-3.5" />
                         本季度負責班級
                       </p>
@@ -310,7 +311,7 @@ export default function TeamRosterClient() {
                           <Link
                             key={assignment.slug}
                             href={coursePublicPath(assignment.slug)}
-                            className="group/class inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 ring-1 ring-emerald-900/10 transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-emerald-100 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 active:translate-y-0 active:scale-[0.98]"
+                            className="group/class inline-flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-900 ring-1 ring-emerald-900/10 transition-[transform,background-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-emerald-100 hover:shadow-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/25 active:translate-y-0 active:scale-[0.98]"
                             aria-label={`查看${assignment.name}課程`}
                           >
                             {assignment.name}
@@ -331,6 +332,7 @@ export default function TeamRosterClient() {
                   >
                     擅長・經歷與證照 <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                   </button>
+                  </div>
 
                   <button
                     type="button"

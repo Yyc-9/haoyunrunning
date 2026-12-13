@@ -276,7 +276,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                     {oauthSubmitting === provider.id ? (language === 'en' ? 'Connecting...' : '連線中...') : language === 'en' ? `Continue with ${provider.label}` : `使用 ${provider.label} 繼續`}
                   </button>)}
                 </div>
-                <div className="mt-5 flex items-center gap-3 text-xs text-apple-gray-500"><span className="h-px flex-1 bg-apple-gray-200" /><span>{t.auth.email}</span><span className="h-px flex-1 bg-apple-gray-200" /></div>
+                <div className="mt-5 flex items-center gap-3 text-sm font-semibold text-apple-gray-800"><span className="h-px flex-1 bg-apple-gray-300" /><span>{language === 'en' ? 'Or use email' : '或使用電子信箱'}</span><span className="h-px flex-1 bg-apple-gray-300" /></div>
               </div>}
               <form onSubmit={handleSubmit} className="p-4 sm:p-6">
                 <div className="space-y-4">

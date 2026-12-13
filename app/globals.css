@@ -877,6 +877,25 @@ html[lang="en"] .home-hero-copy h1 {
   }
 }
 
+body:has(.admin-shell-ready) .site-navigation,
+body:has(.admin-shell-ready) .site-footer {
+  display: none !important;
+}
+
+body:has(.admin-shell-ready) .admin-shell {
+  padding-top: 1.25rem;
+}
+
+body:has(.profile-guest) main {
+  flex: none;
+}
+
+@media (min-width: 768px) {
+  .course-schedule-board .course-place-rest {
+    display: block;
+  }
+}
+
 @media (min-width: 1024px) {
   .kinetic-page {
     --kinetic-accent: #19d3e1;
@@ -1161,6 +1180,10 @@ html[lang="en"] .home-hero-copy h1 {
     box-shadow: inset 0 -0.22rem 0 var(--kinetic-accent);
   }
 
+  .course-schedule-board .course-place-rest {
+    display: block;
+  }
+
   .kinetic-page .course-event-card {
     position: relative;
     isolation: isolate;
@@ -1237,7 +1260,7 @@ html[lang="en"] .home-hero-copy h1 {
 
   .admin-dashboard-grid {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 16.5rem minmax(0, 1fr);
     column-gap: 1.5rem;
     align-items: start;
   }
@@ -1371,16 +1394,45 @@ html[lang="en"] .home-hero-copy h1 {
     transform: rotate(-4deg) scale(1.04);
   }
 
+  .admin-sidebar-group {
+    margin: 0.85rem 0.85rem 0.2rem;
+    color: rgb(255 255 255 / 62%);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .admin-sidebar-group-block:first-child .admin-sidebar-group {
+    margin-top: 0.35rem;
+  }
+
   .admin-sidebar-count {
+    display: inline-flex;
     min-width: 1.45rem;
     margin-left: auto;
+    align-items: center;
+    gap: 0.2rem;
     border-radius: 999px;
     background: #e8a72f;
-    padding: 0.15rem 0.4rem;
+    padding: 0.15rem 0.45rem;
     color: #302008;
     font-size: 0.68rem;
     font-variant-numeric: tabular-nums;
     text-align: center;
+    white-space: nowrap;
+  }
+
+  .admin-sidebar-count-label {
+    font-weight: 800;
+  }
+
+  body:has(.admin-shell-ready) .site-navigation,
+  body:has(.admin-shell-ready) .site-footer {
+    display: none !important;
+  }
+
+  body:has(.admin-shell-ready) .admin-shell {
+    padding-top: 1.25rem;
   }
 
   .admin-sidebar-footer {
@@ -1813,7 +1865,11 @@ html[lang="en"] .home-hero-copy h1 {
 
   .site-footer-link {
     min-height: 44px;
-    font-size: 0.8rem;
+    font-size: 0.875rem;
+  }
+
+  body:has(.profile-guest) main {
+    flex: none;
   }
 
   .site-footer-divider {
@@ -1961,9 +2017,9 @@ html[lang="en"] .home-hero-copy h1 {
     gap: 3px;
     flex-direction: column;
     color: rgb(17 24 39 / 68%);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 800;
-    line-height: 1;
+    line-height: 1.15;
     text-decoration: none;
   }
 
@@ -2195,8 +2251,8 @@ html[lang="en"] .home-hero-copy h1 {
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    font-size: 0.78rem;
-    line-height: 1.4;
+    font-size: 0.875rem;
+    line-height: 1.45;
   }
 
   #updates article p.announcement-copy,
@@ -2218,10 +2274,6 @@ html[lang="en"] .home-hero-copy h1 {
 
   .course-filter-deck > div {
     min-width: 0;
-  }
-
-  .course-filter-deck > div:nth-child(2) {
-    order: -1;
   }
 
   .course-filter-deck > div:last-child > div,
@@ -2506,6 +2558,26 @@ html[lang="en"] .home-hero-copy h1 {
 }
 
 @media (min-width: 768px) {
+  .team-coach-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .team-coach-card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .team-coach-nickname {
+    min-height: 1.75rem;
+  }
+
+  .team-coach-card-footer {
+    margin-top: auto;
+  }
+
   .team-coach-desktop-open {
     display: flex;
     min-height: 44px;
@@ -2554,21 +2626,30 @@ html[lang="en"] .home-hero-copy h1 {
   }
 
   .team-coach-index-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
     gap: 8px;
+    margin-right: -16px;
+    margin-left: -16px;
+    padding-right: 16px;
+    padding-left: 16px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
   }
 
   .team-coach-index-button {
-    min-width: 0;
+    min-width: 4.5rem;
     min-height: 44px;
+    flex: 0 0 auto;
     overflow: hidden;
+    scroll-snap-align: start;
     border: 1px solid rgb(0 0 0 / 12%);
     border-radius: 9px;
     background: #fff;
-    padding: 8px 6px;
+    padding: 8px 14px;
     color: #374151;
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     font-weight: 900;
     line-height: 1.2;
     text-overflow: ellipsis;

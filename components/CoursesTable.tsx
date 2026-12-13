@@ -115,8 +115,13 @@ export default function CoursesTable() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
         <p role="status" aria-live="polite" className="font-bold text-apple-gray-600">找到 {filteredCourses.length} 個班級</p>
+        <ul className="course-tone-legend flex flex-wrap items-center gap-3 text-sm font-bold text-apple-gray-700" aria-label="班級程度顏色">
+          <li className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-sky-300 bg-sky-50" aria-hidden="true" />初階</li>
+          <li className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-emerald-300 bg-emerald-50" aria-hidden="true" />進階</li>
+          <li className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm border border-amber-400 bg-amber-50" aria-hidden="true" />菁英</li>
+        </ul>
         {levelFilter !== 'all' || cityFilter !== 'all' ? <button type="button" onClick={() => { setLevelFilter('all'); setCityFilter('all') }} className="min-h-11 rounded-lg px-3 font-bold text-apple-blue hover:bg-apple-gray-50">清除篩選</button> : null}
       </div>
 
@@ -135,18 +140,18 @@ export default function CoursesTable() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="text-base font-black leading-6">{localeText(courseTimetableName(course.name, course.timetableName))}</p>
-                          <p className="mt-2 flex items-center gap-1.5 text-xs font-black opacity-75">
+                          <p className="mt-2 flex items-center gap-1.5 text-sm font-black opacity-75">
                             <Clock3 className="h-3.5 w-3.5 shrink-0" />
                             {localeText(displayCourseTime(course.classTime))}
                           </p>
                         </div>
                         <ArrowUpRight className="h-4 w-4 shrink-0 opacity-50" />
                       </div>
-                          <p className="mt-2 flex items-start gap-1.5 text-xs font-bold leading-5 opacity-70">
+                          <p className="mt-2 flex items-start gap-1.5 text-sm font-bold leading-5 opacity-70">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>{localeText(displayCourseLocation(course.location))} · {localeText(course.meetingPoint)}</span>
+                        <span>{localeText(displayCourseLocation(course.location))}<span className="course-place-rest">・ {localeText(course.meetingPoint)}</span></span>
                       </p>
-                      {course.publicPricing ? <p className="mt-2 text-xs font-bold leading-5">{course.publicPricing.kind === 'ended' ? (language === 'en' ? 'No upcoming sessions' : '本期已無新課次') : (language === 'en' ? `${course.publicPricing.sessionCount} sessions left · new student est. ${course.publicPricing.amountText}` : `剩餘 ${course.publicPricing.sessionCount} 堂 · 新學員估算 ${course.publicPricing.amountText}`)}</p> : null}
+                      {course.publicPricing ? <p className="mt-2 text-sm font-bold leading-5">{course.publicPricing.kind === 'ended' ? (language === 'en' ? 'No upcoming sessions' : '本期已無新課次') : (language === 'en' ? `${course.publicPricing.sessionCount} sessions left · new student est. ${course.publicPricing.amountText}` : `剩餘 ${course.publicPricing.sessionCount} 堂 · 新學員估算 ${course.publicPricing.amountText}`)}</p> : null}
                     </Link>
                   )
                 })}
@@ -177,16 +182,16 @@ export default function CoursesTable() {
                             <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />
                           </div>
                           {time ? (
-                            <p className="mt-2 flex items-center gap-1 text-xs font-black opacity-75">
+                            <p className="mt-2 flex items-center gap-1 text-sm font-black leading-5 opacity-75">
                               <Clock3 className="h-3.5 w-3.5 shrink-0" />
                               {time}
                             </p>
                           ) : null}
-                          <p className="mt-2 flex items-start gap-1 text-xs font-bold leading-4 opacity-70">
+                          <p className="mt-2 flex items-start gap-1 text-sm font-bold leading-5 opacity-70">
                             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                            <span>{localeText(displayCourseLocation(course.location))} · {localeText(course.meetingPoint)}</span>
+                            <span>{localeText(displayCourseLocation(course.location))}<span className="course-place-rest">・ {localeText(course.meetingPoint)}</span></span>
                           </p>
-                          {course.publicPricing ? <p className="mt-2 text-xs font-bold leading-4">{course.publicPricing.kind === 'ended' ? (language === 'en' ? 'No upcoming sessions' : '本期已無新課次') : (language === 'en' ? `${course.publicPricing.sessionCount} left · est. ${course.publicPricing.amountText}` : `剩餘 ${course.publicPricing.sessionCount} 堂 · 估算 ${course.publicPricing.amountText}`)}</p> : null}
+                          {course.publicPricing ? <p className="mt-2 text-sm font-bold leading-5">{course.publicPricing.kind === 'ended' ? (language === 'en' ? 'No upcoming sessions' : '本期已無新課次') : (language === 'en' ? `${course.publicPricing.sessionCount} left · est. ${course.publicPricing.amountText}` : `剩餘 ${course.publicPricing.sessionCount} 堂 · 估算 ${course.publicPricing.amountText}`)}</p> : null}
                         </Link>
                       )
                     })}
