@@ -139,7 +139,7 @@ export default function UpcomingActivitiesSection() {
   const singleActivity = recentActivities.length === 1
 
   return (
-    <section id="updates" className={foldedOnly || singleActivity ? 'bg-apple-gray-100 py-8 md:py-10' : 'bg-apple-gray-100 py-20'}>
+    <section id="updates" className={`${singleActivity ? 'activity-single ' : ''}${foldedOnly || singleActivity ? 'bg-apple-gray-100 py-8 md:py-10' : 'bg-apple-gray-100 py-20'}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className={foldedOnly || singleActivity ? 'mb-4 max-w-3xl' : 'mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'}>
           <motion.div
@@ -151,7 +151,7 @@ export default function UpcomingActivitiesSection() {
             <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-apple-blue">
               {home.activitiesLabel}
             </p>
-            <h2 className={singleActivity ? 'text-2xl font-bold text-apple-blue md:text-3xl' : 'text-3xl font-bold text-apple-blue md:text-4xl'}>
+            <h2 className="text-3xl font-bold text-apple-blue md:text-4xl">
               {home.activitiesTitle}
             </h2>
           </motion.div>

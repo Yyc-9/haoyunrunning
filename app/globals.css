@@ -894,6 +894,10 @@ body:has(.profile-guest) main {
   .course-schedule-board .course-place-rest {
     display: block;
   }
+
+  #updates.activity-single h2 {
+    font-size: 1.875rem;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -2239,6 +2243,10 @@ body:has(.profile-guest) main {
   #updates article > div > div:first-child {
     width: 40px;
     height: 40px;
+  }
+
+  #updates.activity-single h2 {
+    font-size: 1.5rem;
   }
 
   #updates article h3 {
