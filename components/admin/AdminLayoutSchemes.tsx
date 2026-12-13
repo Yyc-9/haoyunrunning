@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 
-export type AdminScheme = 'groups' | 'flow' | 'rail'
+export type AdminScheme = 'groups' | 'flow' | 'rail' | 'hybrid'
 
 export type SchemeTab = {
   id: string
@@ -23,8 +23,25 @@ export type SchemeSection = {
 const schemes: Array<{ id: AdminScheme; label: string; hint: string }> = [
   { id: 'groups', label: '可收合分欄', hint: '左側依功能分組，組別可收合' },
   { id: 'flow', label: '今日工作流', hint: '上方依每天要做的事切換，沒有左側目錄' },
+  { id: 'hybrid', label: '混合工作台', hint: '左側保留文字目錄：今天常用的放前面，其餘收在更多' },
   { id: 'rail', label: '窄軌工作區', hint: '只留圖示軌，標題在內容區' },
 ]
+
+const hybridDailyIds = ['coachDuty', 'reconciliation', 'content', 'students', 'feedback']
+const hybridMoreIds = ['paymentAccounts', 'seasons', 'products', 'coachAccounts', 'accounts']
+const functionAliases: Record<string, string> = {
+  overview: '今日 總覽 待處理',
+  coachDuty: '出勤 代班 點名 簽到 請假',
+  reconciliation: '對帳 入帳 訂單 收款 銀行',
+  content: '內容 文案 輪播 網站 更新',
+  students: '學員 名單',
+  feedback: '問題 回報',
+  paymentAccounts: '收款帳戶 銀行帳戶',
+  seasons: '季度 班級',
+  products: '商城 商品',
+  coachAccounts: '教練帳號 入職 離職',
+  accounts: '權限 設定 管理員',
+}
 
 const flowJobs: Array<{ id: string; label: string; ids: string[] }> = [
   { id: 'inbox', label: '待處理', ids: ['overview', 'feedback'] },
@@ -39,9 +56,9 @@ const flowJobs: Array<{ id: string; label: string; ids: string[] }> = [
 export function readAdminScheme(): AdminScheme {
   if (typeof window === 'undefined') return 'groups'
   const query = new URLSearchParams(window.location.search).get('layout')
-  if (query === 'flow' || query === 'rail' || query === 'groups') return query
+  if (query === 'flow' || query === 'rail' || query === 'groups' || query === 'hybrid') return query
   const saved = window.sessionStorage.getItem('admin-preview-layout')
-  if (saved === 'flow' || saved === 'rail' || saved === 'groups') return saved
+  if (saved === 'flow' || saved === 'rail' || saved === 'groups' || saved === 'hybrid') return saved
   return 'groups'
 }
 
@@ -95,6 +112,63 @@ function tabButton(tab: SchemeTab, active: boolean, onSelect: (id: string) => vo
   )
 }
 
+export function AdminFunctionSearch({ tabs, onSelect }: { tabs: SchemeTab[]; onSelect: (id: string) => void }) {
+  const [query, setQuery] = useState('')
+  const text = query.trim().toLowerCase()
+  const matches = text ? tabs.filter((tab) => `${tab.label} ${tab.description} ${functionAliases[tab.id] ?? ''}`.toLowerCase().includes(text)).slice(0, 8) : []
+  return (
+    <div className="relative min-w-[16rem] flex-1">
+      <label className="block text-xs font-bold text-[#526a74]">尋找功能<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="例如點名、對帳、內容" className="mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-sm font-semibold text-[#092d3a]" /></label>
+      {text ? (
+        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-black/10 bg-white shadow-lg">
+          {matches.length ? matches.map((tab) => (
+            <button key={tab.id} type="button" className="flex min-h-11 w-full items-center px-3 text-left text-sm font-bold text-[#092d3a] hover:bg-[#f4f7f8]" onClick={() => { onSelect(tab.id); setQuery('') }}>{tab.label}</button>
+          )) : <p className="px-3 py-3 text-sm text-[#526a74]">沒有這個功能名稱。左側目錄仍可直接進入。</p>}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function AdminHybridHome({ pendingOrders, anomalies, unread, onSelect }: { pendingOrders: number; anomalies: number; unread: number; onSelect: (id: string) => void }) {
+  const pending = [
+    ['待核對入帳', pendingOrders, '筆', 'reconciliation'],
+    ['出勤異常', anomalies, '筆', 'coachDuty'],
+    ['未讀回報', unread, '則', 'feedback'],
+  ] as const
+  const shortcuts = [
+    ['點名', '打開出勤與代班', 'coachDuty'],
+    ['對帳', '打開銀行對帳', 'reconciliation'],
+    ['內容更新', '打開內容中心', 'content'],
+  ] as const
+  return (
+    <div className="space-y-6">
+      <section aria-label="待處理" className="rounded-2xl border border-black/10 bg-white p-5">
+        <h2 className="text-lg font-black text-[#092d3a]">待處理</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {pending.map(([label, count, unit, id]) => (
+            <button key={id} type="button" onClick={() => onSelect(id)} className="min-h-24 rounded-2xl bg-[#f4f7f8] p-4 text-left">
+              <span className="text-sm font-bold text-[#526a74]">{label}</span>
+              <strong className="mt-2 block text-3xl font-black tabular-nums text-[#092d3a]">{count}<span className="ml-1 text-sm font-bold">{unit}</span></strong>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section aria-label="今天的工作">
+        <h2 className="text-lg font-black text-[#092d3a]">今天可以做</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {shortcuts.map(([label, detail, id]) => (
+            <button key={label} type="button" onClick={() => onSelect(id)} className="min-h-24 rounded-2xl border border-black/10 bg-white p-4 text-left">
+              <span className="block text-base font-black text-[#092d3a]">{label}</span>
+              <span className="mt-2 block text-sm text-[#526a74]">{detail}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export default function AdminLayoutSchemes({
   scheme,
   sections,
@@ -102,6 +176,7 @@ export default function AdminLayoutSchemes({
   onSelect,
   adminName,
   adminEmail,
+  recentIds = [],
 }: {
   scheme: AdminScheme
   sections: SchemeSection[]
@@ -109,8 +184,10 @@ export default function AdminLayoutSchemes({
   onSelect: (id: string) => void
   adminName?: string
   adminEmail?: string
+  recentIds?: string[]
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({})
+  const [moreOpen, setMoreOpen] = useState(false)
   const tabs = sections.flatMap((section) => section.items)
   const activeJob = flowJobs.find((job) => job.ids.includes(activeId)) ?? flowJobs[0]
   const jobTabs = tabs.filter((tab) => activeJob.ids.includes(tab.id))
@@ -123,7 +200,46 @@ export default function AdminLayoutSchemes({
       }
       return next
     })
+    if (hybridMoreIds.includes(activeId)) setMoreOpen(true)
   }, [activeId, sections])
+
+  if (scheme === 'hybrid') {
+    const byId = new Map(tabs.map((tab) => [tab.id, tab]))
+    const daily = hybridDailyIds.map((id) => byId.get(id)).filter((tab): tab is SchemeTab => Boolean(tab))
+    const more = hybridMoreIds.map((id) => byId.get(id)).filter((tab): tab is SchemeTab => Boolean(tab))
+    const recent = recentIds.map((id) => byId.get(id)).filter((tab): tab is SchemeTab => Boolean(tab)).slice(0, 3)
+    const itemClass = (id: string) => `admin-sidebar-tab inline-flex min-h-12 w-full items-center justify-start gap-2 rounded-xl px-4 py-3 text-sm font-bold ${id === activeId ? 'bg-black text-white' : ''}`
+    return (
+      <nav aria-label="混合工作台" className="admin-dashboard-sidebar mb-8 lg:sticky lg:top-6 lg:mb-0">
+        <div className="admin-sidebar-panel min-w-0 rounded-2xl p-2">
+          <div className="admin-sidebar-identity">
+            <div className="flex items-center gap-2 text-xs font-bold text-white/70"><span className="admin-live-dot" aria-hidden="true" />正式資料已連線</div>
+            <button type="button" onClick={() => onSelect('overview')} className="mt-3 text-left text-lg font-black text-white" aria-current={activeId === 'overview' ? 'page' : undefined}>今日</button>
+            <p className="mt-1 truncate text-xs text-white/55">{adminName || '管理員後台'}</p>
+          </div>
+          <div className="admin-sidebar-tabs flex flex-col gap-1">
+            {recent.length ? (
+              <div>
+                <p className="admin-sidebar-group">最近使用</p>
+                {recent.map((tab) => tabButton(tab, tab.id === activeId, onSelect, itemClass(tab.id)))}
+              </div>
+            ) : null}
+            <p className="admin-sidebar-group">每天</p>
+            {daily.map((tab) => tabButton(tab, tab.id === activeId, onSelect, itemClass(tab.id)))}
+            <button type="button" className="admin-sidebar-group flex w-full items-center justify-between text-left" aria-expanded={moreOpen} onClick={() => setMoreOpen((current) => !current)}>
+              <span>更多</span>
+              <span aria-hidden="true">{moreOpen ? '－' : '＋'}</span>
+            </button>
+            {moreOpen ? more.map((tab) => tabButton(tab, tab.id === activeId, onSelect, itemClass(tab.id))) : null}
+          </div>
+          <div className="admin-sidebar-footer">
+            <p className="text-xs font-bold text-white/55">超級管理員</p>
+            <Link href="/" className="mt-3 inline-flex min-h-11 items-center text-xs font-bold text-white/80 underline-offset-2 hover:underline">返回首頁</Link>
+          </div>
+        </div>
+      </nav>
+    )
+  }
 
   if (scheme === 'flow') {
     return (

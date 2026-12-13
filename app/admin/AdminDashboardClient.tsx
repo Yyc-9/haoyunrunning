@@ -40,7 +40,7 @@ import AdminStudentEditor from '@/components/admin/AdminStudentEditor'
 import AdminSeasonOverview from '@/components/admin/AdminSeasonOverview'
 import AdminFeedback, { FeedbackOverview, useFeedbackSummary } from '@/components/admin/AdminFeedback'
 import AdminMobileDashboard from '@/components/admin/AdminMobileDashboard'
-import AdminLayoutSchemes, { AdminSchemeToolbar, readAdminScheme, writeAdminScheme, type AdminScheme } from '@/components/admin/AdminLayoutSchemes'
+import AdminLayoutSchemes, { AdminFunctionSearch, AdminHybridHome, AdminSchemeToolbar, readAdminScheme, writeAdminScheme, type AdminScheme } from '@/components/admin/AdminLayoutSchemes'
 import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { announceSiteContentUpdated } from '@/lib/site-content-sync'
 import { readStoredSupabaseSession } from '@/lib/signed-in-view-cache'
@@ -387,7 +387,14 @@ export default function AdminDashboardClient() {
   const { user, isLoading: isAuthLoading } = useAuth()
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
   const [scheme, setScheme] = useState<AdminScheme>('groups')
-  useEffect(() => { setScheme(readAdminScheme()) }, [])
+  const [recentIds, setRecentIds] = useState<string[]>([])
+  useEffect(() => {
+    setScheme(readAdminScheme())
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem('admin-preview-recent') || '[]')
+      if (Array.isArray(saved)) setRecentIds(saved.filter((item) => typeof item === 'string'))
+    } catch { /* 最近使用只存在這個瀏覽器，讀不到就留空。 */ }
+  }, [])
   const [data, setData] = useState<AdminDashboardPayload | null>(null)
   const feedbackSummary = useFeedbackSummary(Boolean(data))
   const dashboardRequestId = useRef(0)
@@ -623,6 +630,21 @@ export default function AdminDashboardClient() {
     }
   }
 
+  function selectAdminTab(id: AdminTab) {
+    if (id === activeTab) return
+    if (!confirmAdminWorkspaceChange()) return
+    if (activeTab === 'products' && productEditState.busy) return
+    if (activeTab === 'products' && productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and switch workspaces?' : '商品有未儲存的變更。確定放棄並切換工作區？')) return
+    setProductEditState({ dirty: false, busy: false })
+    setActiveTab(id)
+    if (id === 'overview') return
+    setRecentIds((current) => {
+      const next = [id, ...current.filter((item) => item !== id)].slice(0, 4)
+      window.sessionStorage.setItem('admin-preview-recent', JSON.stringify(next))
+      return next
+    })
+  }
+
   function renderStudentBindingControls(student: AdminStudent) {
     return (
       <p className="whitespace-normal break-words text-xs leading-5 text-apple-gray-600">{student.bindings.length ? '已依入帳班級自動關聯。' : '尚無已入帳班級關聯。'}</p>
@@ -667,9 +689,10 @@ export default function AdminDashboardClient() {
         <div className="admin-dashboard-grid container mx-auto max-w-[1600px]">
           <div className="admin-dashboard-header mb-8 lg:mb-7">
             <div className="admin-dashboard-heading">
-              <h1 className="text-3xl font-black text-apple-gray-900 md:text-4xl">{activeTabDefinition.label}</h1>
-              <p className="mt-2 max-w-3xl text-base leading-7 text-apple-gray-600">{activeTabDefinition.description}</p>
+              <h1 className="text-3xl font-black text-apple-gray-900 md:text-4xl">{scheme === 'hybrid' && activeTab === 'overview' ? '今日' : activeTabDefinition.label}</h1>
+              <p className="mt-2 max-w-3xl text-base leading-7 text-apple-gray-600">{scheme === 'hybrid' && activeTab === 'overview' ? '先看待處理，再進今天的工作。搜尋只是補充，左側目錄仍可直接進入。' : activeTabDefinition.description}</p>
             </div>
+            {scheme === 'hybrid' ? <AdminFunctionSearch tabs={tabs} onSelect={(id) => selectAdminTab(id as AdminTab)} /> : null}
           </div>
 
           <AdminLayoutSchemes
@@ -682,16 +705,10 @@ export default function AdminDashboardClient() {
               })),
             }))}
             activeId={activeTab}
-            onSelect={(id) => {
-              if (id === activeTab) return
-              if (!confirmAdminWorkspaceChange()) return
-              if (activeTab === 'products' && productEditState.busy) return
-              if (activeTab === 'products' && productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and switch workspaces?' : '商品有未儲存的變更。確定放棄並切換工作區？')) return
-              setProductEditState({ dirty: false, busy: false })
-              setActiveTab(id as AdminTab)
-            }}
+            onSelect={(id) => selectAdminTab(id as AdminTab)}
             adminName={data?.admin.name}
             adminEmail={data?.admin.email}
+            recentIds={recentIds}
           />
 
           {message ? (
@@ -715,7 +732,8 @@ export default function AdminDashboardClient() {
             className="admin-dashboard-workspace"
           >
             {data?.details === 'pending' && ['students', 'products', 'content', 'seasons', 'reconciliation', 'paymentAccounts'].includes(activeTab) ? <ListsPending /> : null}
-            {activeTab === 'overview' && data ? <><FeedbackOverview summary={feedbackSummary} onOpen={()=>setActiveTab('feedback')} /><AdminSeasonOverview data={data} /></> : null}
+            {activeTab === 'overview' && data && scheme === 'hybrid' ? <AdminHybridHome pendingOrders={data.overview.pendingOrderCount ?? 0} anomalies={data.overview.openAttendanceAnomalyCount ?? 0} unread={feedbackSummary?.unread ?? 0} onSelect={(id) => selectAdminTab(id as AdminTab)} /> : null}
+            {activeTab === 'overview' && data && scheme !== 'hybrid' ? <><FeedbackOverview summary={feedbackSummary} onOpen={()=>setActiveTab('feedback')} /><AdminSeasonOverview data={data} /></> : null}
             {activeTab === 'feedback' && data ? <AdminFeedback /> : null}
 
           {activeTab === 'students' && data && data.details !== 'pending' ? (

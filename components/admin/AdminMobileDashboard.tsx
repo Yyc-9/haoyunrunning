@@ -419,7 +419,9 @@ export default function AdminMobileDashboard({ data, listsReady, feedbackSummary
         <div className="mobile-bottom-nav-inner">
         {([['overview', '總覽', LayoutDashboard], ['reconciliation', '對帳', Landmark], ['students', '學員', UsersRound], ['coaches', '教練', UserCog], ['more', '更多', Menu]] as const).map(([id, label, Icon]) => {
           const active = navActive === id
-          return <button type="button" key={id} className={`admin-mobile-navbutton mobile-bottom-nav-item${active ? ' is-active' : ''}`} data-active={active} aria-current={active ? 'page' : undefined} onClick={() => id === 'more' ? setMoreOpen(true) : navigate(id as MobileView)}><span className="mobile-bottom-nav-icon"><Icon aria-hidden="true" /></span><span>{label}</span></button>
+          const count = id === 'overview' ? (data.overview.pendingOrderCount ?? 0) + (data.overview.openAttendanceAnomalyCount ?? 0) + (feedbackSummary?.unread ?? 0) : id === 'reconciliation' ? data.overview.pendingOrderCount ?? 0 : id === 'coaches' ? data.overview.openAttendanceAnomalyCount ?? 0 : id === 'more' ? feedbackSummary?.unread ?? 0 : 0
+          const countLabel = id === 'overview' ? '項待處理' : id === 'reconciliation' ? '筆待核對' : id === 'coaches' ? '筆出勤異常' : '則未讀回報'
+          return <button type="button" key={id} className={`admin-mobile-navbutton mobile-bottom-nav-item${active ? ' is-active' : ''}`} data-active={active} aria-current={active ? 'page' : undefined} aria-label={count > 0 ? `${label}，${count} ${countLabel}` : label} onClick={() => id === 'more' ? setMoreOpen(true) : navigate(id as MobileView)}><span className="mobile-bottom-nav-icon"><Icon aria-hidden="true" /></span><span>{label}</span>{count > 0 ? <span className="admin-mobile-count">{count}</span> : null}</button>
         })}
         </div>
       </nav>
