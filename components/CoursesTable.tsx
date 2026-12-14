@@ -135,11 +135,12 @@ export default function CoursesTable() {
               <h3 className="bg-black px-4 py-3 text-sm font-black text-white">{weekdayText(weekday)}</h3>
               <div className="space-y-2 p-3">
                 {weekdayCourses.map((course) => {
+                  const cardTitle = localeText(courseTimetableName(course.name, course.timetableName))
                   return (
                     <Link key={course.slug} href={coursePublicPath(course.slug)} className={`group block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="text-base font-black leading-6">{localeText(courseTimetableName(course.name, course.timetableName))}</p>
+                          <p className="course-card-title text-base font-black leading-6" title={cardTitle}>{cardTitle}</p>
                           <p className="mt-2 flex items-center gap-1.5 text-sm font-black opacity-75">
                             <Clock3 className="h-3.5 w-3.5 shrink-0" />
                             {localeText(displayCourseTime(course.classTime))}
@@ -175,10 +176,11 @@ export default function CoursesTable() {
                   <div className="space-y-2">
                     {weekdayCourses.map((course) => {
                       const time = localeText(displayCourseTime(course.classTime))
+                      const cardTitle = localeText(courseTimetableName(course.name, course.timetableName))
                       return (
-                        <Link key={course.slug} href={coursePublicPath(course.slug)} className={`course-event-card group block rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="text-sm font-black leading-5">{localeText(courseTimetableName(course.name, course.timetableName))}</p>
+                        <Link key={course.slug} href={coursePublicPath(course.slug)} className={`course-event-card group block min-w-0 rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <p className="course-card-title flex-1 text-sm font-black leading-5" title={cardTitle}>{cardTitle}</p>
                             <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />
                           </div>
                           {time ? (

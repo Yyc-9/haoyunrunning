@@ -922,6 +922,13 @@ body:has(.profile-guest) main {
   flex: none;
 }
 
+.course-card-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (min-width: 768px) {
   .course-schedule-board .course-place-rest {
     display: block;
