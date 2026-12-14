@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Clock3, MapPin } from 'lucide-react'
 import { useLanguage } from '@/app/language-context'
@@ -36,6 +36,7 @@ export default function CoursesTable() {
   const { sourceCourses: courses } = useSiteContent()
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
   const [cityFilter, setCityFilter] = useState('all')
+  const boardRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     try {
@@ -76,6 +77,56 @@ export default function CoursesTable() {
     if (!courseMatchesCity(course.location, cityFilter)) return false
     return true
   }).sort(compareCourses), [cityFilter, courses, levelFilter])
+
+  useLayoutEffect(() => {
+    const board = boardRef.current
+    if (!board) return
+
+    const fitTitles = () => {
+      if (board.clientWidth === 0) return
+      const texts = [...board.querySelectorAll<HTMLElement>('.course-card-title-text')]
+      if (!texts.length) return
+
+      const roomFor = (node: HTMLElement) => {
+        const title = node.parentElement
+        if (!title) return 0
+        const pad = Number.parseFloat(getComputedStyle(title).paddingRight) || 0
+        return title.clientWidth - pad
+      }
+      const overflows = () => texts.some((node) => node.getBoundingClientRect().width > roomFor(node) + 0.5)
+
+      board.style.setProperty('--course-title-size', '14px')
+      board.style.setProperty('--course-board-min', '100%')
+      board.classList.remove('course-schedule-board-scroll')
+      if (!overflows()) {
+        board.dataset.titleFit = '14'
+        return
+      }
+
+      const textAt14 = Math.max(...texts.map((node) => node.getBoundingClientRect().width))
+      const room = Math.min(...texts.map(roomFor))
+      if (!(textAt14 > 0) || !(room > 0)) return
+      const fitted = Math.max(12, Math.floor(((room - 1) / textAt14) * 14 * 100) / 100)
+      board.style.setProperty('--course-title-size', `${fitted}px`)
+
+      let guard = 0
+      while (overflows() && guard < 5) {
+        const deficit = Math.max(...texts.map((node) => node.getBoundingClientRect().width - roomFor(node)))
+        const track = board.querySelector<HTMLElement>('.course-schedule-track')
+        const current = track?.getBoundingClientRect().width ?? board.clientWidth
+        board.style.setProperty('--course-board-min', `${Math.ceil(current + deficit * 7 + 7)}px`)
+        board.classList.add('course-schedule-board-scroll')
+        guard += 1
+      }
+      board.dataset.titleFit = board.classList.contains('course-schedule-board-scroll') ? `${fitted}-scroll` : String(fitted)
+    }
+
+    fitTitles()
+    const parent = board.parentElement
+    const observer = new ResizeObserver(() => fitTitles())
+    if (parent) observer.observe(parent)
+    return () => observer.disconnect()
+  }, [filteredCourses, language])
 
   const filterButtons: Array<{ value: LevelFilter; label: string }> = [
     { value: 'all', label: '全部' },
@@ -131,7 +182,7 @@ export default function CoursesTable() {
           if (!weekdayCourses.length) return null
 
           return (
-            <section key={weekday} className="overflow-hidden rounded-lg border border-black/10 bg-white shadow-sm">
+            <section key={weekday} className="overflow-x-auto rounded-lg border border-black/10 bg-white shadow-sm">
               <h3 className="bg-black px-4 py-3 text-sm font-black text-white">{weekdayText(weekday)}</h3>
               <div className="space-y-2 p-3">
                 {weekdayCourses.map((course) => {
@@ -139,8 +190,8 @@ export default function CoursesTable() {
                   return (
                     <Link key={course.slug} href={coursePublicPath(course.slug)} className={`group block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="course-card-title text-base font-black leading-6" title={cardTitle}>{cardTitle}</p>
+                        <div>
+                          <p className="whitespace-nowrap text-base font-black leading-6">{cardTitle}</p>
                           <p className="mt-2 flex items-center gap-1.5 text-sm font-black opacity-75">
                             <Clock3 className="h-3.5 w-3.5 shrink-0" />
                             {localeText(displayCourseTime(course.classTime))}
@@ -162,8 +213,8 @@ export default function CoursesTable() {
         })}
       </div>
 
-      <div className={`course-schedule-board kinetic-reveal hidden overflow-x-auto rounded-lg border border-black/10 bg-white shadow-sm ${filteredCourses.length ? 'md:block' : ''} lg:rounded-2xl`}>
-        <div className="min-w-[940px]">
+      <div ref={boardRef} className={`course-schedule-board kinetic-reveal hidden rounded-lg border border-black/10 bg-white shadow-sm ${filteredCourses.length ? 'md:block' : ''} lg:rounded-2xl`}>
+        <div className="course-schedule-track">
           <div className="course-schedule-head grid grid-cols-7 border-b border-black/10 bg-black text-white lg:bg-[#0b2d3c]">
             {weekdays.map((weekday) => <div key={weekday} className="flex min-h-16 items-center justify-center border-r border-white/15 px-3 text-sm font-black last:border-r-0">{weekdayText(weekday)}</div>)}
           </div>
@@ -172,17 +223,15 @@ export default function CoursesTable() {
             {weekdays.map((weekday) => {
               const weekdayCourses = filteredCourses.filter((course) => normalizeWeekday(course.weekday) === weekday)
               return (
-                <div key={weekday} className="min-h-40 border-r border-black/10 bg-white p-2 last:border-r-0">
+                <div key={weekday} className="course-day min-h-40 border-r border-black/10 bg-white px-0.5 py-2 last:border-r-0">
                   <div className="space-y-2">
                     {weekdayCourses.map((course) => {
                       const time = localeText(displayCourseTime(course.classTime))
                       const cardTitle = localeText(courseTimetableName(course.name, course.timetableName))
                       return (
-                        <Link key={course.slug} href={coursePublicPath(course.slug)} className={`course-event-card group block min-w-0 rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
-                          <div className="flex min-w-0 items-start justify-between gap-2">
-                            <p className="course-card-title flex-1 text-sm font-black leading-5" title={cardTitle}>{cardTitle}</p>
-                            <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />
-                          </div>
+                        <Link key={course.slug} href={coursePublicPath(course.slug)} className={`course-event-card group relative block rounded-lg border px-1.5 py-2.5 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
+                          <p className="course-card-title font-black leading-5"><span className="course-card-title-text">{cardTitle}</span></p>
+                          <ArrowUpRight className="pointer-events-none absolute right-1.5 top-2.5 h-3.5 w-3.5 opacity-45 transition group-hover:opacity-100" />
                           {time ? (
                             <p className="mt-2 flex items-center gap-1 text-sm font-black leading-5 opacity-75">
                               <Clock3 className="h-3.5 w-3.5 shrink-0" />
