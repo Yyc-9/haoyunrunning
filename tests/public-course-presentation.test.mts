@@ -82,7 +82,18 @@ test('beginner copy keeps the 5–10km line and drops 零基礎', () => {
   assert.equal(beginner.signupUrl, '/courses/xinzhuang-beginner-thursday/register')
   assert.equal(presented['zhubei-night-run-monday-3'].templateSlug, 'hsinchu-mixed-training-tuesday')
   assert.match(presented['zhubei-night-run-monday-3'].campaignLabel || '', /混合訓練/)
+  assert.equal(presented['zhubei-night-run-monday-3'].slogan, '混合訓練是獨立課期，不跟第四季一般班級同一套招生節奏。')
   assert.equal(presented['zhubei-night-run-monday-3'].classTime, '19:30（1.5-2 小時）')
+})
+
+test('class coach display order is the saved coachKeys order and does not need another column', () => {
+  const normalized = normalizeCourseOverrides({
+    'taipei-pb-tuesday': {
+      name: '星期二台北PB班',
+      coachKeys: ['wu-pei-ci', 'chen-sheng-qi', 'lin-shang-ping'],
+    },
+  })
+  assert.deepEqual(normalized['taipei-pb-tuesday'].coachKeys, ['wu-pei-ci', 'chen-sheng-qi', 'lin-shang-ping'])
 })
 
 test('logged-out pricing uses remaining December sessions without hiding the estimate', () => {
@@ -91,8 +102,13 @@ test('logged-out pricing uses remaining December sessions without hiding the est
   assert.equal(summary?.kind, 'remaining')
   assert.equal(summary?.sessionCount, 3)
   assert.equal(summary?.amount, 1500)
-  assert.match(formatPublicPricing(summary!, 'zh-TW'), /1,500/)
-  assert.match(formatPublicPricing(summary!, 'zh-TW'), /登入後/)
+  const pricingText = formatPublicPricing(summary!, 'zh-TW')
+  assert.match(pricingText, /1,500/)
+  assert.match(pricingText, /新學員估算/)
+  assert.match(pricingText, /登入後/)
+  assert.match(pricingText, /舊生或有推薦人時金額不同/)
+  assert.doesNotMatch(pricingText, /不超過整期新學員費用/)
+  assert.doesNotMatch(formatPublicPricing(summary!, 'en'), /not above the full new-student fee/)
 })
 
 test('public pages do not receive the unused seasonal banner', () => {

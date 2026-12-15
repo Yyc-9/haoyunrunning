@@ -182,7 +182,6 @@ function presentOneCourse(
   if (slug === 'taipei-night-run-wednesday') {
     next.targetAudience = '已能完成 5KM、想把跑步練成穩定習慣，並逐步提升路跑成績的跑者。'
     next.suitableFor = ['已能完成 5KM，想培養穩定習慣', '希望在教練安排下慢慢提升路跑成績']
-    next.notSuitableFor = ['完全沒有跑步經驗、還在找零基礎走跑的人', '已能完成半馬、主要想上高強度 PB 課表的人']
   }
 
   if (slug === 'zhubei-night-run-monday-3') {
@@ -315,11 +314,11 @@ export function formatPublicPricing(summary: PublicPricingSummary, language: 'zh
     ? monthDay(summary.startDate)
     : `${monthDay(summary.startDate)}–${monthDay(summary.endDate)}`
   if (language === 'en') {
-    const rate = summary.unitRate ? `NT$${summary.unitRate} per session, ` : ''
-    return `This season is already underway. Counted from today, ${summary.sessionCount} session${summary.sessionCount === 1 ? '' : 's'} remain (${range}). A new student is estimated at ${summary.amountText} (${rate}not above the full new-student fee of ${formatTwd(summary.fullPrice)}). Returning students and referrals can differ. Sign in on the registration page for your exact fee.`
+    const rate = summary.unitRate ? ` (${formatTwd(summary.unitRate)} per session)` : ''
+    return `This season is already underway. Counted from today, ${summary.sessionCount} session${summary.sessionCount === 1 ? '' : 's'} remain (${range}). A new student is estimated at ${summary.amountText}${rate}. Returning students and referrals can differ. Sign in on the registration page for your exact fee.`
   }
-  const rate = summary.unitRate ? `每堂 ${formatTwd(summary.unitRate)}，` : ''
-  return `本期進行中。以今天計算，${range} 還有 ${summary.sessionCount} 堂。新學員估算 ${summary.amountText}（${rate}不超過整期新學員費用 ${formatTwd(summary.fullPrice)}）。舊生或有推薦人時金額不同，登入後才是你的實際費用。`
+  const rate = summary.unitRate ? `（每堂 ${formatTwd(summary.unitRate)}）` : ''
+  return `本期進行中。以今天計算，${range} 還有 ${summary.sessionCount} 堂。新學員估算 ${summary.amountText}${rate}。舊生或有推薦人時金額不同，登入後才是你的實際費用。`
 }
 
 export function formatPublicSeats(seats: PublicSeatSummary, language: 'zh-TW' | 'zh-CN' | 'en' = 'zh-TW') {

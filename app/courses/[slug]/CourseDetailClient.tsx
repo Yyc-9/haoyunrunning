@@ -150,7 +150,6 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
                     {text(course.meetingPoint)}
                   </p>
                   <p className="mt-4 text-sm leading-6 text-white/80">{text(course.focus)}</p>
-                  <p className="mt-3 text-sm leading-6 text-white/70">{language === 'en' ? 'Paid classes are called 課程／班級. 團練 on this site means the free weekend run, which is separate.' : '這裡的付費班稱為課程／班級。網站上的「團練」只指免費週末團練，兩者不是同一件事。'}</p>
                   {course.meetingPointNote ? <p className="mt-3 text-sm leading-6 text-white/80">{text(course.meetingPointNote)}</p> : null}
                   {pricingText ? <p className="mt-4 text-sm font-semibold leading-6 text-white">{pricingText}</p> : null}
 
@@ -178,9 +177,6 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
                   {course.publicSeats ? (
                     <p className="mt-3 text-sm font-bold leading-6 text-amber-100">{formatPublicSeats(course.publicSeats, language === 'en' ? 'en' : 'zh-TW')}</p>
                   ) : null}
-                  {course.notSuitableFor?.length ? (
-                    <p className="mt-3 text-sm leading-6 text-white/80">{language === 'en' ? 'Less suitable' : '較不適合'}：{course.notSuitableFor.map((item) => text(item)).join('、')}</p>
-                  ) : null}
                 </div>
                 <div className="flex flex-col gap-3">
                   {enrollmentOpen ? (
@@ -194,7 +190,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
                   )}
                   {enrollmentOpen ? (
                     <a href={instagramUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/30 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
-                      <Instagram aria-hidden="true" className="h-5 w-5" />{language === 'en' ? 'Questions? Ask on Instagram' : '有問題再問 IG'}
+                      <Instagram aria-hidden="true" className="h-5 w-5" />{language === 'en' ? 'Official Instagram' : '好運官方Instagram'}
                     </a>
                   ) : null}
                 </div>
@@ -240,7 +236,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
       </div>
 
       <div className="mobile-fixed-action-bar mobile-course-detail-actions" aria-label="課程操作">
-        {enrollmentOpen ? <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-outline gap-2"><Instagram aria-hidden="true" className="h-4 w-4" />{language === 'en' ? 'Ask IG' : '有問題再問 IG'}</a> : null}
+        {enrollmentOpen ? <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-outline gap-2"><Instagram aria-hidden="true" className="h-4 w-4" />{language === 'en' ? 'Official Instagram' : '好運官方Instagram'}</a> : null}
         {enrollmentOpen ? <Link href={registerHref} className="apple-button-primary gap-2">{language === 'en' ? 'Confirm fee' : '確認費用並報名'}<ChevronRight aria-hidden="true" className="h-5 w-5" /></Link> : <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-primary col-span-2 gap-2">{primaryLabel}</a>}
       </div>
     </div>

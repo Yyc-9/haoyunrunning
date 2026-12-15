@@ -73,7 +73,7 @@ export default function HeroSection({ initialImages }: HeroSectionProps) {
         <p className="home-hero-kicker">陪伴全球跑者的系統化訓練團隊</p>
         <h1 id="home-hero-title">
           <span>認識跑步，</span>
-          <span>跑向更穩定的自己。</span>
+          <span>找回屬於自己的步調。</span>
         </h1>
         <Link href="/courses" className="home-hero-course-link">
           查看本期課程

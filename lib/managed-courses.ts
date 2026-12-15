@@ -51,7 +51,7 @@ export function applyCourseOverrides(
 
       if (!override) {
         const location = normalizeCourseLocation(course.location)
-        return { ...course, location, city: location, coach, coaches }
+        return { ...course, location, city: location, coach, coaches, notSuitableFor: [] as string[] }
       }
 
       const name = override.name || course.name
@@ -101,6 +101,7 @@ export function applyCourseOverrides(
         coach,
         coaches,
         targetAudience,
+        notSuitableFor: [] as string[],
       }
     })
     .filter((course): course is ManagedCourse => Boolean(course))

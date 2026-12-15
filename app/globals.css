@@ -2366,7 +2366,7 @@ html[lang="en"] .home-hero-copy h1 {
   }
 
   .mobile-course-detail-actions {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 
   .mobile-registration-actions {
