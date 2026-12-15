@@ -108,6 +108,9 @@ test('英文課程名稱、城市清單、停課日期與圖片說明保留完�
   assert.equal(toEnglishWebsiteText('05:37（1.5-2 小時）'), '05:37 (1.5-2 hours)')
   assert.equal(toEnglishWebsiteText('好運跑班訓練紀錄 3'), 'Nurture Running Team training photo 3')
   assert.equal(toEnglishWebsiteText('好運跑班｜認識跑步，跑向更穩定的自己'), 'Nurture Running Team | Discover running. Become a more consistent runner.')
+  assert.equal(toEnglishWebsiteText('好運跑班｜認識跑步，找回屬於自己的步調'), 'Nurture Running Team | Discover running. Find the pace that belongs to you.')
+  assert.equal(toEnglishWebsiteText('找回屬於自己的步調。'), 'Find the pace that belongs to you.')
+  assert.equal(toEnglishWebsiteText('好運官方Instagram'), 'Official Instagram')
 })
 
 test('學員選項、徽章與賽事標籤均有英文，倒數與點名日期採用所選語言', async () => {

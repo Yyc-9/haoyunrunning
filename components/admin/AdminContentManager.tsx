@@ -571,6 +571,31 @@ export default function AdminContentManager({ content, courses, seasons, scope =
     })
   }
 
+  function setClassCoachSelected(coachKey: string, selected: boolean) {
+    setDraft((current) => {
+      const keys = current.coachKeys ?? []
+      return {
+        ...current,
+        coachKeys: selected
+          ? (keys.includes(coachKey) ? keys : [...keys, coachKey])
+          : keys.filter((key) => key !== coachKey),
+      }
+    })
+  }
+
+  function moveClassCoach(coachKey: string, direction: -1 | 1) {
+    setDraft((current) => {
+      const keys = [...(current.coachKeys ?? [])]
+      const index = keys.indexOf(coachKey)
+      const target = index + direction
+      if (index < 0 || target < 0 || target >= keys.length) return current
+      const next = [...keys]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return { ...current, coachKeys: next }
+    })
+  }
+
   async function saveCourse() {
     if (!selectedCourse || !selectedSeason) return
     setLocalError('')
@@ -1306,28 +1331,52 @@ export default function AdminContentManager({ content, courses, seasons, scope =
               </div>
               <fieldset className="md:col-span-2">
                 <legend className="mb-2 text-xs font-bold text-apple-gray-500">本課程教練</legend>
-                <div className="grid gap-2 border-y border-black/10 py-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {Object.values(content.coachProfiles).filter((coach) => coach.published).map((coach) => {
-                    const checked = draft.coachKeys?.includes(coach.coachKey) ?? false
-                    return (
-                      <label key={coach.coachKey} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm font-bold transition ${checked ? 'border-black bg-black text-white' : 'border-black/10 bg-white text-apple-gray-700 hover:bg-apple-gray-50'}`}>
+                <p className="text-xs leading-5 text-apple-gray-500">勾選要帶這門課的教練，再用上移、下移排好前台「本課程教練」的順序。這個順序只屬於這一班；團隊頁的「儲存教練排序」不會改它。照片、姓名與介紹仍由超級管理員統一維護。按下儲存後才會更新前台。</p>
+                <div className="mt-4">
+                  <h3 className="text-sm font-black text-apple-gray-900">這一班的顯示順序</h3>
+                  {(draft.coachKeys ?? []).length ? (
+                    <ol className="mt-2 space-y-2">
+                      {(draft.coachKeys ?? []).map((coachKey, index, keys) => {
+                        const coach = content.coachProfiles[coachKey]
+                        const name = coach?.displayName || coachKey
+                        return (
+                          <li key={coachKey} className="flex items-center gap-2 rounded-lg border border-black/10 bg-white px-3 py-2">
+                            <span className="w-6 shrink-0 text-center text-xs font-black text-apple-gray-400">{index + 1}</span>
+                            <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-sm font-bold text-apple-gray-900">
+                              <input
+                                type="checkbox"
+                                checked
+                                onChange={() => setClassCoachSelected(coachKey, false)}
+                                className="h-4 w-4"
+                              />
+                              <span className="min-w-0 truncate">{name}</span>
+                            </label>
+                            <button type="button" disabled={index === 0} aria-label={english ? `Move ${displayText(name)} up` : `上移${name}`} onClick={() => moveClassCoach(coachKey, -1)} className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-black/15 px-3 text-sm font-bold text-apple-gray-800 disabled:opacity-25">上移</button>
+                            <button type="button" disabled={index === keys.length - 1} aria-label={english ? `Move ${displayText(name)} down` : `下移${name}`} onClick={() => moveClassCoach(coachKey, 1)} className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-black/15 px-3 text-sm font-bold text-apple-gray-800 disabled:opacity-25">下移</button>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  ) : (
+                    <p className="mt-2 text-sm leading-6 text-apple-gray-500">尚未選擇教練。勾選下方教練後，就可以調整順序。</p>
+                  )}
+                </div>
+                <div className="mt-4">
+                  <h3 className="text-sm font-black text-apple-gray-900">可加入這一班的教練</h3>
+                  <div className="mt-2 grid gap-2 border-y border-black/10 py-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {Object.values(content.coachProfiles).filter((coach) => coach.published && !(draft.coachKeys ?? []).includes(coach.coachKey)).map((coach) => (
+                      <label key={coach.coachKey} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm font-bold text-apple-gray-700 transition hover:bg-apple-gray-50">
                         <input
                           type="checkbox"
-                          checked={checked}
-                          onChange={(event) => setDraft((current) => ({
-                            ...current,
-                            coachKeys: event.target.checked
-                              ? [...(current.coachKeys ?? []), coach.coachKey]
-                              : (current.coachKeys ?? []).filter((coachKey) => coachKey !== coach.coachKey),
-                          }))}
+                          checked={false}
+                          onChange={() => setClassCoachSelected(coach.coachKey, true)}
                           className="h-4 w-4"
                         />
                         <span className="min-w-0 truncate">{coach.displayName}</span>
                       </label>
-                    )
-                  })}
+                    ))}
+                  </div>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-apple-gray-500">只在這裡設定課程歸屬；教練照片、姓名、經歷與課程介紹均由超級管理員統一維護。</p>
               </fieldset>
               <div className="md:col-span-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3"><p className="text-sm font-black text-emerald-900">報名方式：網站內建報名表</p><p className="mt-1 text-sm leading-6 text-emerald-800">發布後，「立即報名」會進入本課程的網站報名頁，不再使用 Google 表單。</p></div>
               <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={draft.active !== false} onChange={(e) => setDraft((current) => ({ ...current, active: e.target.checked }))} className="h-4 w-4" />這門課程對外顯示</label>

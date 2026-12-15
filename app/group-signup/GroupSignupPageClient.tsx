@@ -32,7 +32,7 @@ export default function GroupSignupPageClient() {
           </ol>
           <p className="mt-6 text-base font-semibold leading-7 text-apple-gray-900">團練報名與人數統計，統一以 LINE 大家庭記事本為準。網站不另外收集報名資料。</p>
           <p className="mt-4 text-base leading-7 text-apple-gray-700">週末團練是免費活動，不是付費課程／班級。付費班請從課表報名。若你還不在 LINE 大家庭，請先透過 Instagram 詢問；這個網站沒有 LINE 加入連結、ID 或 QR code。</p>
-          <a href={brand.instagramUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center text-sm font-bold text-apple-blue">有問題再問 IG</a>
+          <a href={brand.instagramUrl} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-11 items-center text-sm font-bold text-apple-blue">好運官方Instagram</a>
         </section>
       </div>
     </div>
