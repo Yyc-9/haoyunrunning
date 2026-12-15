@@ -13,6 +13,8 @@ import {
   Route,
 } from 'lucide-react'
 import { useLanguage } from '@/app/language-context'
+import { useAuth } from '@/app/providers'
+import { courseSignupButtonLabel } from '@/lib/course-signup-label'
 import type { ManagedCourse } from '@/lib/managed-courses'
 import { useSiteContent } from '@/app/site-content-provider'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
@@ -51,6 +53,7 @@ function withUnbrokenEnding(text: string) {
 
 export default function CourseDetailClient({ course }: CourseDetailClientProps) {
   const { language, t } = useLanguage()
+  const { isLoggedIn } = useAuth()
   const { courses, brand, coachProfiles, isLoading } = useSiteContent()
   const courseSlug = course?.slug
   const managedCourse = courseSlug ? courses.find((item) => item.slug === courseSlug) ?? (isLoading ? course : null) : null
@@ -89,7 +92,13 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
   const registerHref = coursePublicPath(course.slug, '/register')
   const pricingText = course.publicPricing ? formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : ''
   const enrollmentOpen = course.publicPricing?.kind !== 'ended'
-  const primaryLabel = enrollmentOpen ? (language === 'en' ? 'Sign in to confirm the fee and register' : '登入後確認費用並報名') : (language === 'en' ? 'Ask about a late join' : '詢問插班或下一季')
+  const signupLabel = (surface: 'detail' | 'mobile-bar') => courseSignupButtonLabel({
+    enrollmentOpen,
+    loggedIn: isLoggedIn,
+    english: language === 'en',
+    surface,
+  })
+  const primaryLabel = signupLabel('detail')
 
   return (
     <div className="course-detail-page mobile-focused-main kinetic-page min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-20 sm:pt-24">
@@ -237,7 +246,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
 
       <div className="mobile-fixed-action-bar mobile-course-detail-actions" aria-label="課程操作">
         {enrollmentOpen ? <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-outline gap-2"><Instagram aria-hidden="true" className="h-4 w-4" />{language === 'en' ? 'Official Instagram' : '好運官方Instagram'}</a> : null}
-        {enrollmentOpen ? <Link href={registerHref} className="apple-button-primary gap-2">{language === 'en' ? 'Confirm fee' : '確認費用並報名'}<ChevronRight aria-hidden="true" className="h-5 w-5" /></Link> : <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-primary col-span-2 gap-2">{primaryLabel}</a>}
+        {enrollmentOpen ? <Link href={registerHref} className="apple-button-primary gap-2">{signupLabel('mobile-bar')}<ChevronRight aria-hidden="true" className="h-5 w-5" /></Link> : <a href={instagramUrl} target="_blank" rel="noreferrer" className="apple-button-primary col-span-2 gap-2">{signupLabel('mobile-bar')}</a>}
       </div>
     </div>
   )
