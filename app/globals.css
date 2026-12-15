@@ -877,27 +877,25 @@ html[lang="en"] .home-hero-copy h1 {
   }
 }
 
-.course-schedule-track {
-  min-width: var(--course-board-min, 100%);
+.course-card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  min-width: 0;
+  column-gap: 0;
+  white-space: normal;
+  text-overflow: clip;
 }
 
-.course-schedule-board .course-card-title {
-  padding-right: 1rem;
-  font-size: var(--course-title-size, 14px);
+.course-card-title[data-spaced='true'] {
+  column-gap: 0.3em;
+}
+
+.course-title-phrase {
+  flex: none;
+  max-width: 100%;
+  line-height: inherit;
   white-space: nowrap;
-}
-
-.course-schedule-board .course-card-title-text {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.course-schedule-board.course-schedule-board-scroll {
-  overflow-x: auto;
-}
-
-.course-schedule-board-scroll .course-schedule-track {
-  padding-bottom: 1.25rem;
 }
 
 @media (min-width: 1024px) {
@@ -1175,10 +1173,6 @@ html[lang="en"] .home-hero-copy h1 {
     overflow: visible;
     border-color: rgb(7 24 32 / 12%);
     box-shadow: 0 2rem 5.5rem rgb(3 18 26 / 14%);
-  }
-
-  .kinetic-page .course-schedule-board.course-schedule-board-scroll {
-    overflow-x: auto;
   }
 
   .kinetic-page .course-schedule-head {
