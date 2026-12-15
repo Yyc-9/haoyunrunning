@@ -887,6 +887,14 @@ html[lang="en"] .home-hero-copy h1 {
   white-space: nowrap;
 }
 
+.course-schedule-board .course-card-title.has-badge-top-right {
+  padding-right: 2.15rem;
+}
+
+.course-schedule-board .course-card-title.has-badge-top-left {
+  padding-left: 2.15rem;
+}
+
 .course-schedule-board .course-card-title-text {
   display: inline-block;
   white-space: nowrap;

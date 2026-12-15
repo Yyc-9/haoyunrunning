@@ -3,9 +3,10 @@ import { allCourses, coachProfiles } from '@/lib/goodluck-data'
 import { isRetiredSignupUrl, officialSignupUrl } from '@/lib/public-course-presentation'
 import { coachPublicProfileToCoach, getStaticCoachKey, type CoachPublicProfileMap } from '@/lib/coach-profiles'
 import { compareCourses, normalizeCourseLocation } from '@/lib/course-sort'
+import type { ScheduleBadge } from '@/lib/schedule-badge'
 import type { CourseOverride } from '@/lib/site-content'
 
-export type ManagedCourse = Omit<(typeof allCourses)[number], 'slug'> & { slug: string; timetableName?: string }
+export type ManagedCourse = Omit<(typeof allCourses)[number], 'slug'> & { slug: string; timetableName?: string; scheduleBadge?: ScheduleBadge }
 
 const legacyTargetAudiences = new Set([
   '適合業餘跑者、目標賽事備賽者、追求 PB 的進階與菁英跑者。',

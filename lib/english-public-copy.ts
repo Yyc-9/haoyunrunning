@@ -19,6 +19,7 @@ export const publicEnglishCopy: Record<string, string> = {
   '關閉課程預覽': 'Close class preview',
   '查看課程詳情': 'View class details',
   '暫無符合篩選條件的課程': 'No classes match your filters',
+  '這些角標只為展示位置與樣式，尚未寫入課程資料，也不是已選定的新班。': 'These badges only show placement and style. They are not saved, and they are not a decision about which classes are new.',
   '試試其他城市或程度，或清除篩選查看所有班級。': 'Try another city or level, or clear the filters to see all classes.',
   '登入嘗試太頻繁，請稍後再試。': 'Too many sign-in attempts. Try again later.',
   '登入服務暫時無法完成驗證，請稍後再試。': 'The sign-in service cannot verify your account right now. Try again later.',
