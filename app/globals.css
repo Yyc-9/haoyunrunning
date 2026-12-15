@@ -877,6 +877,29 @@ html[lang="en"] .home-hero-copy h1 {
   }
 }
 
+.course-schedule-track {
+  min-width: var(--course-board-min, 100%);
+}
+
+.course-schedule-board .course-card-title {
+  padding-right: 1rem;
+  font-size: var(--course-title-size, 14px);
+  white-space: nowrap;
+}
+
+.course-schedule-board .course-card-title-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.course-schedule-board.course-schedule-board-scroll {
+  overflow-x: auto;
+}
+
+.course-schedule-board-scroll .course-schedule-track {
+  padding-bottom: 1.25rem;
+}
+
 @media (min-width: 1024px) {
   .kinetic-page {
     --kinetic-accent: #19d3e1;
@@ -1152,6 +1175,10 @@ html[lang="en"] .home-hero-copy h1 {
     overflow: visible;
     border-color: rgb(7 24 32 / 12%);
     box-shadow: 0 2rem 5.5rem rgb(3 18 26 / 14%);
+  }
+
+  .kinetic-page .course-schedule-board.course-schedule-board-scroll {
+    overflow-x: auto;
   }
 
   .kinetic-page .course-schedule-head {
