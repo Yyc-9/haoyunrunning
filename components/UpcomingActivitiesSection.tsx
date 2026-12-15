@@ -16,9 +16,10 @@ type ActivityCardProps = {
   sourceActivity: HomeActivity
   icon: LucideIcon
   index: number
+  compact?: boolean
 }
 
-function ActivityCard({ activity, sourceActivity, icon: Icon, index }: ActivityCardProps) {
+function ActivityCard({ activity, sourceActivity, icon: Icon, index, compact = false }: ActivityCardProps) {
   const prefersReducedMotion = useReducedMotion()
   const rotateX = useMotionValue(0)
   const rotateY = useMotionValue(0)
@@ -73,7 +74,7 @@ function ActivityCard({ activity, sourceActivity, icon: Icon, index }: ActivityC
         : { rotateX: springRotateX, rotateY: springRotateY, transformPerspective: 900 }}
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
-      className="relative h-full min-h-[238px] overflow-hidden rounded-3xl border border-apple-gray-200 bg-white p-7 shadow-sm transition-[border-color,box-shadow] duration-300 group-hover:border-apple-blue/35 group-hover:shadow-xl group-hover:shadow-black/10 group-focus-visible:border-apple-blue/40 group-focus-visible:shadow-xl group-focus-visible:shadow-black/10"
+      className={`relative h-full overflow-hidden rounded-3xl border border-apple-gray-200 bg-white shadow-sm transition-[border-color,box-shadow] duration-300 group-hover:border-apple-blue/35 group-hover:shadow-xl group-hover:shadow-black/10 group-focus-visible:border-apple-blue/40 group-focus-visible:shadow-xl group-focus-visible:shadow-black/10 ${compact ? 'min-h-0 p-5' : 'min-h-[238px] p-7'}`}
     >
       <span
         aria-hidden="true"
@@ -86,7 +87,7 @@ function ActivityCard({ activity, sourceActivity, icon: Icon, index }: ActivityC
         <h3 className="mb-3 text-xl font-bold text-apple-gray-900">
           {activity.title}
         </h3>
-        <p className="mb-8 max-w-lg whitespace-pre-wrap break-words leading-7 text-apple-gray-600">{activity.description}</p>
+        <p className={`${compact ? 'mb-4' : 'mb-8'} max-w-lg whitespace-pre-wrap break-words leading-7 text-apple-gray-600`}>{activity.description}</p>
         <div className="inline-flex items-center text-sm font-semibold text-apple-blue">
           {action}
           <ArrowUpRight className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 group-hover:-translate-y-1 group-focus-visible:translate-x-1 group-focus-visible:-translate-y-1" />
@@ -135,11 +136,12 @@ export default function UpcomingActivitiesSection() {
   if (recentActivities.length === 0) return null
 
   const foldedOnly = sourceActivities.length > 0 && sourceActivities.every(isGroupPractice)
+  const singleActivity = recentActivities.length === 1
 
   return (
-    <section id="updates" className={foldedOnly ? 'bg-apple-gray-100 py-10' : 'bg-apple-gray-100 py-20'}>
+    <section id="updates" className={`${singleActivity ? 'activity-single ' : ''}${foldedOnly || singleActivity ? 'bg-apple-gray-100 py-8 md:py-10' : 'bg-apple-gray-100 py-20'}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className={foldedOnly ? 'mb-6 max-w-3xl' : 'mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'}>
+        <div className={foldedOnly || singleActivity ? 'mb-4 max-w-3xl' : 'mb-12 flex flex-col gap-4 md:flex-row md:items-end md:justify-between'}>
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -164,10 +166,10 @@ export default function UpcomingActivitiesSection() {
           </motion.p>
         </div>
 
-        <div className={foldedOnly ? 'max-w-3xl' : 'grid gap-6 md:grid-cols-2'}>
+        <div className={foldedOnly || singleActivity ? 'max-w-3xl' : 'grid gap-6 md:grid-cols-2'}>
           {recentActivities.map((activity, index) => {
             const Icon = icons[index] ?? CalendarDays
-            return <ActivityCard key={`${activity.title}-${activity.href}`} activity={activity} sourceActivity={sourceActivities[index] ?? activity} icon={Icon} index={index} />
+            return <ActivityCard key={`${activity.title}-${activity.href}`} activity={activity} sourceActivity={sourceActivities[index] ?? activity} icon={Icon} index={index} compact={singleActivity} />
           })}
         </div>
       </div>

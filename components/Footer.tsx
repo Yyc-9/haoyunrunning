@@ -145,7 +145,7 @@ export default function Footer() {
         <div className="site-footer-divider border-t border-white/15" />
 
         <div className="site-footer-bottom">
-          <p className="site-footer-copyright text-sm text-white/45">
+          <p className="site-footer-copyright text-sm text-white/60">
             © {currentYear} {brand.brandName}. {t.footer.copyright}
           </p>
 

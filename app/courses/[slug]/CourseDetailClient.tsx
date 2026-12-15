@@ -123,12 +123,12 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
                 </div>
               </div>
               <div className="mt-5 border-t border-black/10 pt-4">
-                <p className="text-xs font-bold uppercase text-apple-gray-400">本期訓練重點</p>
-                <div className="mt-3 grid grid-cols-3 divide-x divide-black/10">
+                <p className="text-sm font-bold text-apple-gray-500">本期訓練重點</p>
+                <div className="mt-3 grid grid-cols-1 divide-y divide-black/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                   {course.trainingItems.slice(0, 3).map((item, index) => (
-                    <div key={item} className={index === 0 ? 'pr-2 sm:pr-4' : 'px-2 sm:px-4'}>
-                      <span className="text-xs font-black text-apple-blue">0{index + 1}</span>
-                      <p className="mt-1 text-xs font-black leading-5 text-apple-gray-900 sm:text-sm">{text(item)}</p>
+                    <div key={item} className={index === 0 ? 'py-3 pr-0 sm:py-0 sm:pr-4' : 'px-0 py-3 sm:px-4 sm:py-0'}>
+                      <span className="text-sm font-black text-apple-blue">0{index + 1}</span>
+                      <p className="mt-1 text-sm font-black leading-6 text-apple-gray-900">{text(item)}</p>
                     </div>
                   ))}
                 </div>
@@ -199,7 +199,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
 
             <section data-course-section="coaches">
               <h2 className="mb-6 text-2xl font-black text-apple-gray-900">{t.courseDetail.coachIntroduction}</h2>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={`grid gap-3 sm:grid-cols-2 ${courseCoaches.length === 4 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'}`}>
                 {courseCoaches.map((coach) => {
                   const profile = Object.values(coachProfiles).find((item) =>
                     item.displayName === coach.name || (
