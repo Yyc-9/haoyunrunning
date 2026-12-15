@@ -74,6 +74,7 @@ export const adminProductEnglishCopy: Record<string, string> = {
   '詳情圖片': 'Detail image',
   '加入詳情圖': 'Add detail image',
   '後台不顯示預覽，媒體於商店正常展示。': 'Media previews are shown in the shop, not in this editor.',
+  '主圖出現在商店商品卡，規格 1:1。按儲存之後才會更新商店。後台不顯示預覽，媒體於商店正常展示。': 'The main image appears on the shop card at 1:1. The shop updates after you save. Media previews are shown in the shop, not in this editor.',
   '款式與進階設定': 'Styles and advanced settings',
   '個款式': 'styles',
   '商品標籤': 'Product tags',
