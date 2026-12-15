@@ -10,6 +10,8 @@ import { formatCourseWeekday } from '@/lib/course-weekday'
 import { toEnglishWebsiteText } from '@/lib/english-website'
 import { courseTimetableName, courseTimetableTitlePhrases } from '@/lib/course-name'
 import { coursePublicPath } from '@/lib/public-course-slugs'
+import { CourseScheduleBadge } from '@/components/CourseScheduleBadge'
+import { decodeScheduleBadgePreview, SCHEDULE_BADGE_PREVIEW_KEY, SCHEDULE_BADGE_PREVIEW_PARAM, scheduleBadgePreviewNotice, type ScheduleBadge } from '@/lib/schedule-badge'
 
 const weekdays = orderedWeekdays
 
@@ -47,6 +49,24 @@ export default function CoursesTable() {
   const { sourceCourses: courses } = useSiteContent()
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
   const [cityFilter, setCityFilter] = useState('all')
+  const [badgePreview, setBadgePreview] = useState<Record<string, ScheduleBadge> | null>(null)
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const fromQuery = params.has(SCHEDULE_BADGE_PREVIEW_PARAM)
+      ? decodeScheduleBadgePreview(params.get(SCHEDULE_BADGE_PREVIEW_PARAM))
+      : null
+    if (fromQuery) {
+      setBadgePreview(fromQuery)
+      return
+    }
+    try {
+      const stored = decodeScheduleBadgePreview(sessionStorage.getItem(SCHEDULE_BADGE_PREVIEW_KEY))
+      if (stored && Object.keys(stored).length) setBadgePreview(stored)
+    } catch {
+      // Ignore storage failures in private browsing contexts.
+    }
+  }, [])
 
   useEffect(() => {
     try {
@@ -87,6 +107,11 @@ export default function CoursesTable() {
     if (!courseMatchesCity(course.location, cityFilter)) return false
     return true
   }).sort(compareCourses), [cityFilter, courses, levelFilter])
+
+  function badgeFor(course: { slug: string; scheduleBadge?: ScheduleBadge }) {
+    if (!badgePreview) return course.scheduleBadge
+    return badgePreview[course.slug] ?? course.scheduleBadge
+  }
 
   const filterButtons: Array<{ value: LevelFilter; label: string }> = [
     { value: 'all', label: '全部' },
@@ -131,6 +156,8 @@ export default function CoursesTable() {
         {levelFilter !== 'all' || cityFilter !== 'all' ? <button type="button" onClick={() => { setLevelFilter('all'); setCityFilter('all') }} className="min-h-11 rounded-lg px-3 font-bold text-apple-blue hover:bg-apple-gray-50">清除篩選</button> : null}
       </div>
 
+      {badgePreview ? <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold leading-6 text-amber-950">{localeText(scheduleBadgePreviewNotice)}</p> : null}
+
       <div className="space-y-3 md:hidden">
         {weekdays.map((weekday) => {
           const weekdayCourses = filteredCourses.filter((course) => normalizeWeekday(course.weekday) === weekday)
@@ -142,17 +169,22 @@ export default function CoursesTable() {
               <div className="space-y-2 p-3">
                 {weekdayCourses.map((course) => {
                   const cardTitle = localeText(courseTimetableName(course.name, course.timetableName))
+                  const badge = badgeFor(course)
+                  const hideArrow = badge?.position === 'top-right'
+                  const titleInset = badge?.position === 'top-right' ? 'pr-9' : badge?.position === 'top-left' ? 'pl-9' : ''
                   return (
-                    <Link key={course.slug} href={coursePublicPath(course.slug)} className={`group block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
+                    <Link key={course.slug} href={coursePublicPath(course.slug)} style={badge?.position === 'bottom-right' || badge?.position === 'bottom-left' ? { paddingBottom: 48 } : undefined} className={`group relative block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
+                      {badge ? <CourseScheduleBadge badge={badge} size={44} /> : null}
+                      {badge ? <span className="sr-only">{badge.type === 'new' ? 'NEW' : badge.text}</span> : null}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <ScheduleClassTitle title={cardTitle} className="w-full text-base font-black leading-6" />
+                          <ScheduleClassTitle title={cardTitle} className={`w-full text-base font-black leading-6 ${titleInset}`} />
                           <p className="mt-2 flex items-center gap-1.5 text-xs font-black opacity-75">
                             <Clock3 className="h-3.5 w-3.5 shrink-0" />
                             {localeText(displayCourseTime(course.classTime))}
                           </p>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 opacity-50" />
+                        {hideArrow ? null : <ArrowUpRight className="h-4 w-4 shrink-0 opacity-50" />}
                       </div>
                           <p className="mt-2 flex items-start gap-1.5 text-xs font-bold leading-5 opacity-70">
                         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -183,11 +215,16 @@ export default function CoursesTable() {
                     {weekdayCourses.map((course) => {
                       const time = localeText(displayCourseTime(course.classTime))
                       const cardTitle = localeText(courseTimetableName(course.name, course.timetableName))
+                      const badge = badgeFor(course)
+                      const hideArrow = badge?.position === 'top-right'
+                      const titleInset = badge?.position === 'top-right' ? 'pr-8' : badge?.position === 'top-left' ? 'pl-8' : ''
                       return (
-                        <Link key={course.slug} href={coursePublicPath(course.slug)} className={`course-event-card group block min-w-0 rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
+                        <Link key={course.slug} href={coursePublicPath(course.slug)} style={badge?.position === 'bottom-right' || badge?.position === 'bottom-left' ? { paddingBottom: 36 } : undefined} className={`course-event-card group relative block min-w-0 rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
+                          {badge ? <CourseScheduleBadge badge={badge} size={34} /> : null}
+                          {badge ? <span className="sr-only">{badge.type === 'new' ? 'NEW' : badge.text}</span> : null}
                           <div className="flex min-w-0 items-start justify-between gap-2">
-                            <ScheduleClassTitle title={cardTitle} className="w-full min-w-0 flex-1 text-sm font-black leading-5" />
-                            <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />
+                            <ScheduleClassTitle title={cardTitle} className={`w-full min-w-0 flex-1 text-sm font-black leading-5 ${titleInset}`} />
+                            {hideArrow ? null : <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />}
                           </div>
                           {time ? (
                             <p className="mt-2 flex items-center gap-1 text-xs font-black opacity-75">

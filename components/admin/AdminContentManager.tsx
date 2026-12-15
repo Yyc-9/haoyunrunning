@@ -38,6 +38,7 @@ import { reconcileAdminDraft, mergeAdminFields } from '@/lib/admin-draft'
 import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
 import { supabase } from '@/lib/supabase'
 import CourseRegistrationQuestionEditor from './CourseRegistrationQuestionEditor'
+import { CourseScheduleBadgeFields } from './CourseScheduleBadgeFields'
 import { questionConfigError } from '@/lib/course-registration-question'
 import { courseSeasonCampaignLabel, courseSeasonStatusLabels, preferredCourseSeasonId, type CourseSeason, type CourseSeasonStatus } from '@/lib/course-seasons'
 import { isLegacyCourseTargetAudience } from '@/lib/managed-courses'
@@ -332,6 +333,7 @@ function courseDraft(course: CourseSummary, override?: CourseOverride): CourseOv
     registrationQuestion: override?.registrationQuestion,
     signupUrl: override?.signupUrl || course.signupUrl,
     coachKeys: override?.coachKeys?.length ? override.coachKeys : course.coachKeys,
+    scheduleBadge: override?.scheduleBadge,
   }
 }
 
@@ -1291,6 +1293,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
               <label className="flex items-center gap-3 text-sm font-bold md:col-span-2"><input type="checkbox" checked={draft.includeSeasonInName !== false} onChange={e => setDraft(current => ({ ...current, includeSeasonInName: e.target.checked }))} />{english ? 'Automatically prefix the course name with the year and quarter (turn off for special courses)' : '課程名稱自動加上年份與季度（非常規課程可取消）'}</label>
               <Field label="課程名稱"><input value={String(draft.name ?? '')} onChange={(e) => setDraft((current) => ({ ...current, name: e.target.value }))} className="apple-input" /></Field>
               <Field label={english ? 'Timetable display name' : '課表顯示名稱'}><input value={String(draft.timetableName ?? '')} onChange={(e) => setDraft((current) => ({ ...current, timetableName: e.target.value }))} className="apple-input" maxLength={180} placeholder={english ? 'Leave blank to hide the year and quarter automatically' : '留白時自動隱藏年份與季度，例如週一竹北夜跑'} /><p className="mt-2 text-xs leading-5 text-apple-gray-500">{english ? 'Shown on the desktop and mobile timetable. Enrollment and attendance keep the original class name.' : '用於手機及電腦課表；報名與考勤仍保留原本的完整班名。'}</p></Field>
+              {selectedCourse ? <CourseScheduleBadgeFields badge={draft.scheduleBadge} previewSlug={selectedCourse.slug} english={english} onChange={(scheduleBadge) => setDraft((current) => ({ ...current, scheduleBadge }))} /> : null}
               <Field label="星期"><select value={String(draft.weekday ?? '').replace('周', '週')} onChange={(e) => setDraft((current) => ({ ...current, weekday: e.target.value }))} className="apple-input"><option value="">請選擇星期</option>{orderedWeekdays.map((weekday) => <option key={weekday} value={weekday}>{weekday}</option>)}</select></Field>
               <Field label="城市 / 地點"><input value={String(draft.location ?? '')} onChange={(e) => setDraft((current) => ({ ...current, location: e.target.value }))} className="apple-input" /></Field>
               <Field label="課程週期"><input value={String(draft.period ?? '')} onChange={(e) => setDraft((current) => ({ ...current, period: e.target.value }))} className="apple-input" placeholder="例如 7/14 - 9/29" /></Field>

@@ -1,6 +1,7 @@
 import { GROUP_DESCRIPTION, GROUP_PRACTICE_PATH } from '@/lib/group-practice'
 import { normalizeRegistrationQuestion } from '@/lib/course-registration-question'
 import { isRetiredSignupUrl, officialSignupUrl } from '@/lib/public-course-presentation'
+import { normalizeScheduleBadge, type ScheduleBadge } from '@/lib/schedule-badge'
 
 export type HomeActivity = {
   title: string
@@ -46,6 +47,7 @@ export type CourseOverride = {
   registrationQuestion?: import('./course-registration-question').CourseRegistrationQuestion
   signupUrl?: string
   coachKeys?: string[]
+  scheduleBadge?: ScheduleBadge
   meetingPointNote?: string
   publicPricing?: import('./public-course-presentation').PublicPricingSummary
   publicSeats?: import('./public-course-presentation').PublicSeatSummary
@@ -685,6 +687,8 @@ export function normalizeCourseOverrides(value: unknown): Record<string, CourseO
     if (typeof override.enrollmentNote === 'string') normalized.enrollmentNote = cleanString(override.enrollmentNote, 300)
     if (registrationQuestion) normalized.registrationQuestion = registrationQuestion
     if (coachKeys?.length) normalized.coachKeys = coachKeys
+    const scheduleBadge = normalizeScheduleBadge(override.scheduleBadge)
+    if (scheduleBadge) normalized.scheduleBadge = scheduleBadge
     result[slug] = normalized
   })
   return result
