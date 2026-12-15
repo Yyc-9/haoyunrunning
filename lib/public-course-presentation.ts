@@ -270,16 +270,47 @@ function presentHome(home: SiteContent['home']): SiteContent['home'] {
   }
 }
 
+const COURSE_OVERVIEW_INSTAGRAM_CLAUSES: Array<[string, string]> = [
+  ['如果對報名有任何問題，歡迎諮詢好運官方Instagram。', ''],
+  ['如果對報名有任何問題，歡迎諮詢好運官方 Instagram。', ''],
+  ['歡迎諮詢好運官方Instagram，', ''],
+  ['歡迎諮詢好運官方 Instagram，', ''],
+  ['有問題再問 Instagram，', ''],
+  ['有問題再問 Instagram。', ''],
+  ['，不確定時可透過 Instagram 諮詢。', '。'],
+  ['；若不確定，可透過 Instagram 詢問。', '。'],
+  ['；想先了解費用，也歡迎諮詢好運官方 Instagram。', '。'],
+  ['，請先透過 Instagram 詢問。', '。'],
+  ['，請先透過 Instagram 諮詢。', '。'],
+  ['請先透過 Instagram 詢問。', ''],
+  ['請先透過 Instagram 諮詢。', ''],
+]
+
+function stripCourseOverviewInstagram(description: string) {
+  const withoutInstagram = COURSE_OVERVIEW_INSTAGRAM_CLAUSES.reduce(
+    (text, [clause, replacement]) => text.replaceAll(clause, replacement),
+    description,
+  )
+  return withoutInstagram.replace(/[ \t]{2,}/g, ' ').replace(/。{2,}/g, '。').trim()
+}
+
 function presentCoursesPage(page: SiteContent['coursesPage']): SiteContent['coursesPage'] {
-  const feeAnswer = '各班會先在課程頁顯示剩餘課次與新學員估算。登入報名頁後，才會依舊生、推薦人或計費起點算出你的實際金額。有問題再問 Instagram。'
+  const feeAnswer = '各班會先在課程頁顯示剩餘課次與新學員估算。登入報名頁後，才會依舊生、推薦人或計費起點算出你的實際金額。'
+  const signupDescription = '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。不必改走表單或私訊才算報名。'
   return {
     ...page,
-    faqs: page.faqs.map((faq) => faq.title.includes('費用') || faq.description.includes('登入後確認本次金額')
-      ? { ...faq, description: feeAnswer }
-      : faq),
-    guideSteps: page.guideSteps.map((step) => step.title.includes('報名')
-      ? { ...step, description: '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。有問題再問 Instagram，不必改走表單或私訊才算報名。' }
-      : step),
+    faqs: page.faqs.map((faq) => ({
+      ...faq,
+      description: stripCourseOverviewInstagram(
+        faq.title.includes('費用') || faq.description.includes('登入後確認本次金額')
+          ? feeAnswer
+          : faq.description,
+      ),
+    })),
+    guideSteps: page.guideSteps.map((step) => ({
+      ...step,
+      description: stripCourseOverviewInstagram(step.title.includes('報名') ? signupDescription : step.description),
+    })),
   }
 }
 
