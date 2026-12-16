@@ -17,6 +17,7 @@ import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { archivedSeasonResponse } from '@/lib/season-write-guard'
 import { defaultCourseBillingConfig, normalizeCourseBillingConfig } from '@/lib/course-pricing'
 import { applyCourseOverrides } from '@/lib/managed-courses'
+import { normalizeScheduleBadge, scheduleBadgeWrittenToDatabase } from '@/lib/schedule-badge'
 import {
   defaultSiteContent,
   isSafePublicUrl,
@@ -1202,7 +1203,7 @@ export async function PATCH(request: NextRequest) {
     }
     const { data: existingCourse, error: existingCourseError } = await supabaseAdmin!
       .from('course_season_courses')
-      .select('id')
+      .select('id, course_data')
       .eq('season_id', seasonId)
       .eq('course_slug', courseSlug)
       .maybeSingle()
@@ -1223,6 +1224,11 @@ export async function PATCH(request: NextRequest) {
     if (season.is_current && (!billingConfig.scheduleReady || billingConfig.sessionDates.length === 0)) {
       return json({ error: '前台招生季度必須先完成實際收費課次設定。' }, { status: 400 })
     }
+
+    const storedBadge = normalizeScheduleBadge((existingCourse.course_data as { scheduleBadge?: unknown } | null)?.scheduleBadge)
+    const writtenBadge = scheduleBadgeWrittenToDatabase(normalized.scheduleBadge, storedBadge, process.env.VERCEL_ENV)
+    if (writtenBadge) normalized.scheduleBadge = writtenBadge
+    else delete normalized.scheduleBadge
 
     const { data: seasonCourse, error } = await supabaseAdmin!
       .from('course_season_courses')

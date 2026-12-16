@@ -138,6 +138,56 @@ test('google form signup urls are retired and registration questions do not seri
   assert.equal(normalized.mixed.registrationQuestion?.title, '您是如何得知這門課程？')
 })
 
+test('course overview explanation drops Instagram without changing footer or class-detail copy', async () => {
+  const presented = presentPublicContent({
+    ...defaultSiteContent,
+    coursesPage: {
+      ...defaultSiteContent.coursesPage,
+      guideSteps: [
+        { title: '查看本期課表', description: '先依照星期、城市與上課時間，找到能穩定參加的班級。' },
+        { title: '進入課程詳情', description: '點擊課表中的課程卡片，確認訓練方向、教練與適合對象。' },
+        { title: '填寫專屬報名表', description: '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。有問題再問 Instagram，不必改走表單或私訊才算報名。' },
+        { title: '完成匯款與核對', description: '依網站顯示的金額完成匯款，並提交銀行帳戶後五碼，財務核對無誤即完成報名。' },
+      ],
+      faqs: [
+        { title: '請問新手可以參加嗎？', description: '可以。我們有初階班課程，請先依目前跑步經驗、訓練時間與目標，來選擇適合班級。如果對報名有任何問題，歡迎諮詢好運官方Instagram。' },
+        { title: '請問下雨怎麼辦？', description: '教練團會依天候與場地狀況，決定是否調整集合地點或停課，並於班級 LINE 群組公告，出發前請留意最新消息。' },
+        { title: '請問課程費用是多少？', description: '各班會先在課程頁顯示剩餘課次與新學員估算。登入報名頁後，才會依舊生、推薦人或計費起點算出你的實際金額。有問題再問 Instagram。' },
+        { title: '請問可以請假嗎？', description: '可以依當期規則申請最近一堂課請假，並在本季度符合條件的其他班級課次安排補課。' },
+        { title: '請問有體驗課嗎？', description: '有的。歡迎諮詢好運官方Instagram，我們將依當期名額、場地與教練安排，來確認是否能參加體驗課程。' },
+      ],
+    },
+  }, {}, {}, {})
+
+  const explanation = [
+    ...presented.coursesPage.guideSteps.map((step) => `${step.title}\n${step.description}`),
+    ...presented.coursesPage.faqs.map((faq) => `${faq.title}\n${faq.description}`),
+    ...presented.coursesPage.highlights.map((item) => `${item.title}\n${item.description}`),
+  ].join('\n')
+  assert.doesNotMatch(explanation, /Instagram|instagram/)
+  assert.equal(presented.coursesPage.guideSteps[2].description, '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。不必改走表單或私訊才算報名。')
+  assert.equal(presented.coursesPage.faqs[0].description, '可以。我們有初階班課程，請先依目前跑步經驗、訓練時間與目標，來選擇適合班級。')
+  assert.equal(presented.coursesPage.faqs[1].description, '教練團會依天候與場地狀況，決定是否調整集合地點或停課，並於班級 LINE 群組公告，出發前請留意最新消息。')
+  assert.equal(presented.coursesPage.faqs[2].description, '各班會先在課程頁顯示剩餘課次與新學員估算。登入報名頁後，才會依舊生、推薦人或計費起點算出你的實際金額。')
+  assert.equal(presented.coursesPage.faqs[3].description, '可以依當期規則申請最近一堂課請假，並在本季度符合條件的其他班級課次安排補課。')
+  assert.equal(presented.coursesPage.faqs[4].description, '有的。我們將依當期名額、場地與教練安排，來確認是否能參加體驗課程。')
+  assert.match(presented.brand.instagramUrl, /instagram\.com/i)
+  assert.match(presented.brand.contactText, /Instagram/)
+  assert.match(presented.testimonials.description, /Instagram/)
+  assert.match(formatPublicPricing({ kind: 'ended' } as never, 'zh-TW'), /Instagram/)
+
+  const { toEnglishWebsiteText } = await import('../lib/english-website.ts')
+  for (const faq of presented.coursesPage.faqs) {
+    const english = toEnglishWebsiteText(faq.description)
+    assert.doesNotMatch(english, /Instagram|instagram/)
+    assert.doesNotMatch(english, /[\u3400-\u9fff]/u)
+  }
+  const signupEnglish = toEnglishWebsiteText(presented.coursesPage.guideSteps[2].description)
+  assert.doesNotMatch(signupEnglish, /Instagram|instagram/)
+  assert.doesNotMatch(signupEnglish, /[\u3400-\u9fff]/u)
+  assert.match(toEnglishWebsiteText('好運官方Instagram'), /Instagram/)
+})
+
 test('homepage activity heading uses the general activity copy unless an admin wrote their own', () => {
   const legacy = presentPublicContent({
     ...defaultSiteContent,
