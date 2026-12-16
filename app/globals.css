@@ -1258,7 +1258,7 @@ html[lang="en"] .home-hero-copy h1 {
 
   .admin-dashboard-grid {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-columns: 16.5rem minmax(0, 1fr);
     column-gap: 1.5rem;
     align-items: start;
   }
@@ -1330,7 +1330,15 @@ html[lang="en"] .home-hero-copy h1 {
   }
 
   .admin-sidebar-tabs {
-    padding: 0.75rem 0.3rem;
+    padding: 0.45rem 0.3rem 0.75rem;
+  }
+
+  .admin-sidebar-group-label {
+    margin: 0.85rem 0.85rem 0.2rem;
+    color: rgb(255 255 255 / 48%);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
   }
 
   .admin-sidebar-tab {

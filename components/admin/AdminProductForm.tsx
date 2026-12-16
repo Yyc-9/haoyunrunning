@@ -234,7 +234,7 @@ export default function AdminProductForm({ product, categories = [], runAction, 
                 <div className="product-media-row"><ImagePlus className="h-5 w-5" aria-hidden="true" /><span>詳情圖</span><MediaState ready={draft.gallery.length > 0} count={draft.gallery.length} changed={JSON.stringify(draft.gallery) !== JSON.stringify(savedDraft.gallery)} /><button type="button" className="product-text-action" aria-expanded={galleryOpen} onClick={() => setGalleryOpen(!galleryOpen)}>{galleryOpen ? '收合' : '管理'}</button></div>
                 {galleryOpen ? <div className="product-gallery-manager"><p className="product-field-hint">最多 12 張，只顯示保存結果。</p>{draft.gallery.map((url, index) => <div className="product-file-row" key={`${url}-${index}`}><span title={url.split('/').pop()}>詳情圖片 {index + 1}</span><button type="button" className="product-icon-action is-danger" aria-label={`移除詳情圖片 ${index + 1}`} onClick={() => change('gallery', draft.gallery.filter((_, item) => item !== index))}><Trash2 className="h-4 w-4" /></button></div>)}<CroppableImageInput className="product-text-action product-upload-action" disabled={busy || draft.gallery.length >= 12} aspectRatio={1} aspectLabel="1:1" outputWidth={1280} onCroppedFile={(file) => upload(file, 'image', 'gallery')}><Plus className="h-4 w-4" />{uploadingKey === 'gallery' ? '上傳中' : '加入詳情圖'}</CroppableImageInput></div> : null}
               </div>
-              <p className="product-field-hint">後台不顯示預覽，媒體於商店正常展示。</p>
+              <p className="product-field-hint">主圖出現在商店商品卡，規格 1:1。按儲存之後才會更新商店。後台不顯示預覽，媒體於商店正常展示。</p>
             </section>
           </aside>
         </div>

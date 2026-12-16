@@ -14,6 +14,7 @@ import {
   Boxes,
   CalendarRange,
   CheckCircle2,
+  ClipboardCheck,
   FileSpreadsheet,
   LayoutDashboard,
   Loader2,
@@ -45,7 +46,7 @@ import { announceSiteContentUpdated } from '@/lib/site-content-sync'
 import { readStoredSupabaseSession } from '@/lib/signed-in-view-cache'
 import { clearAdminDashboardCache, hydrateAdminDashboard, readCachedAdminDashboard, writeAdminDashboardCache } from '@/lib/admin-dashboard-cache'
 
-type AdminTab = 'overview' | 'students' | 'coaches' | 'seasons' | 'products' | 'content' | 'reconciliation' | 'paymentAccounts' | 'feedback' | 'accounts'
+type AdminTab = 'overview' | 'students' | 'coachAttendance' | 'coachAccounts' | 'seasons' | 'products' | 'content' | 'reconciliation' | 'paymentAccounts' | 'feedback' | 'accounts'
 
 export type AdminDashboardPayload = {
   admin: { id: string; email: string; name: string; role: string }
@@ -223,17 +224,18 @@ export type PaymentAccount = {
 
 const statusLabels = paymentOrderStatusLabels['zh-TW']
 
-const tabs: Array<{ id: AdminTab; label: string; description: string; icon: typeof LayoutDashboard }> = [
-  { id: 'overview', label: '總覽', description: '掌握待處理事項、報名與營運概況。', icon: LayoutDashboard },
-  { id: 'feedback', label: '問題回報', description: '查看網站回報、內部備註與處理進度。', icon: MessageCircleWarning },
-  { id: 'students', label: '學員管理', description: '查找學員、課程、匯款與課表權限。', icon: UsersRound },
-  { id: 'coaches', label: '教練管理', description: '管理教練身份、到課、請假與代班。', icon: UserCog },
-  { id: 'seasons', label: '季度管理', description: '管理招生季度、課程資料與學員名單。', icon: CalendarRange },
-  { id: 'products', label: '商城商品', description: '維護商品內容、庫存與上下架狀態。', icon: Boxes },
-  { id: 'content', label: '內容中心', description: '更新網站圖片、文字與公開頁面內容。', icon: PanelsTopLeft },
-  { id: 'reconciliation', label: '銀行對帳', description: '匯入銀行資料並完成人工入帳核對。', icon: FileSpreadsheet },
-  { id: 'paymentAccounts', label: '收款帳戶', description: '維護課程匯款所使用的官方帳戶。', icon: Landmark },
-  { id: 'accounts', label: '帳號與權限', description: '管理超級管理員授權與帳號診斷。', icon: UserCog },
+const tabs: Array<{ id: AdminTab; group: string; label: string; description: string; icon: typeof LayoutDashboard }> = [
+  { id: 'overview', group: '', label: '總覽', description: '掌握待處理事項、報名與營運概況。', icon: LayoutDashboard },
+  { id: 'students', group: '學員', label: '學員名單', description: '查找學員、課程、匯款與課表權限。', icon: UsersRound },
+  { id: 'coachAttendance', group: '教練', label: '出勤與代班', description: '查看今日到課、請假與代班。', icon: ClipboardCheck },
+  { id: 'coachAccounts', group: '教練', label: '教練帳號', description: '登記公開教練的登入信箱，並管理啟用狀態。', icon: UserCog },
+  { id: 'reconciliation', group: '訂單與收款', label: '銀行對帳', description: '匯入銀行資料並完成人工入帳核對。', icon: FileSpreadsheet },
+  { id: 'paymentAccounts', group: '訂單與收款', label: '收款帳戶', description: '維護課程匯款所使用的官方帳戶。', icon: Landmark },
+  { id: 'seasons', group: '課程與商品', label: '季度管理', description: '管理招生季度、課程資料與學員名單。', icon: CalendarRange },
+  { id: 'products', group: '課程與商品', label: '商城商品', description: '維護商品內容、庫存與上下架狀態。', icon: Boxes },
+  { id: 'content', group: '網站', label: '內容中心', description: '更新網站圖片、文字與公開頁面內容。', icon: PanelsTopLeft },
+  { id: 'feedback', group: '網站', label: '問題回報', description: '查看網站回報、內部備註與處理進度。', icon: MessageCircleWarning },
+  { id: 'accounts', group: '系統', label: '帳號與權限', description: '管理超級管理員授權與帳號診斷。', icon: UserCog },
 ]
 
 function formatDate(value: string | null | undefined, language: string) {
@@ -641,42 +643,52 @@ export default function AdminDashboardClient() {
                 <p className="mt-3 text-lg font-black text-white">營運工作台</p>
                 <p className="mt-1 truncate text-xs text-white/55">{data?.admin.name || data?.admin.email}</p>
               </div>
-              <div className="admin-sidebar-tabs flex min-w-max gap-2 lg:min-w-0 lg:flex-col lg:gap-1">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon
-                  const active = activeTab === tab.id
-                  const count = tab.id === 'overview'
-                    ? data?.overview.pendingOrderCount ?? 0
-                    : tab.id === 'coaches'
-                      ? data?.overview.openAttendanceAnomalyCount ?? 0
-                      : tab.id === 'feedback' ? feedbackSummary?.unread ?? 0 : 0
+              <div className="admin-sidebar-tabs flex min-w-max gap-2 lg:min-w-0 lg:flex-col lg:gap-0">
+                {tabs.reduce<Array<{ label: string; items: typeof tabs }>>((groups, tab) => {
+                  const last = groups[groups.length - 1]
+                  if (last && last.label === tab.group) last.items.push(tab)
+                  else groups.push({ label: tab.group, items: [tab] })
+                  return groups
+                }, []).map((group) => (
+                  <div key={group.label || 'overview'} className="admin-sidebar-group">
+                    {group.label ? <p className="admin-sidebar-group-label">{group.label}</p> : null}
+                    {group.items.map((tab) => {
+                      const Icon = tab.icon
+                      const active = activeTab === tab.id
+                      const count = tab.id === 'overview'
+                        ? data?.overview.pendingOrderCount ?? 0
+                        : tab.id === 'coachAttendance'
+                          ? data?.overview.openAttendanceAnomalyCount ?? 0
+                          : tab.id === 'feedback' ? feedbackSummary?.unread ?? 0 : 0
 
-                  return (
-                    <button
-                      key={tab.id}
-                      id={`admin-tab-${tab.id}`}
-                      type="button"
-                      onClick={() => {
-                        if (tab.id === activeTab) return
-                        if (!confirmAdminWorkspaceChange()) return
-                        if (activeTab === 'products' && productEditState.busy) return
-                        if (activeTab === 'products' && productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and switch workspaces?' : '商品有未儲存的變更。確定放棄並切換工作區？')) return
-                        setProductEditState({ dirty: false, busy: false })
-                        setActiveTab(tab.id)
-                      }}
-                      aria-current={active ? 'page' : undefined}
-                      aria-controls={`admin-panel-${tab.id}`}
-                      data-active={active ? 'true' : 'false'}
-                      className={`admin-sidebar-tab inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition lg:min-h-12 lg:w-full lg:justify-start lg:rounded-xl ${
-                        active ? 'bg-black text-white' : 'text-apple-gray-600 hover:bg-apple-gray-100 hover:text-apple-gray-900'
-                      }`}
-                    >
-                      <span className="admin-sidebar-icon" aria-hidden="true"><Icon className="h-4 w-4" /></span>
-                      <span className="whitespace-nowrap">{tab.label}</span>
-                      {count > 0 ? <span className="admin-sidebar-count">{count}</span> : null}
-                    </button>
-                  )
-                })}
+                      return (
+                        <button
+                          key={tab.id}
+                          id={`admin-tab-${tab.id}`}
+                          type="button"
+                          onClick={() => {
+                            if (tab.id === activeTab) return
+                            if (!confirmAdminWorkspaceChange()) return
+                            if (activeTab === 'products' && productEditState.busy) return
+                            if (activeTab === 'products' && productEditState.dirty && !window.confirm(language === 'en' ? 'This product has unsaved changes. Discard them and switch workspaces?' : '商品有未儲存的變更。確定放棄並切換工作區？')) return
+                            setProductEditState({ dirty: false, busy: false })
+                            setActiveTab(tab.id)
+                          }}
+                          aria-current={active ? 'page' : undefined}
+                          aria-controls={`admin-panel-${tab.id}`}
+                          data-active={active ? 'true' : 'false'}
+                          className={`admin-sidebar-tab inline-flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold transition lg:min-h-12 lg:w-full lg:justify-start lg:rounded-xl ${
+                            active ? 'bg-black text-white' : 'text-apple-gray-600 hover:bg-apple-gray-100 hover:text-apple-gray-900'
+                          }`}
+                        >
+                          <span className="admin-sidebar-icon" aria-hidden="true"><Icon className="h-4 w-4" /></span>
+                          <span className="whitespace-nowrap">{tab.label}</span>
+                          {count > 0 ? <span className="admin-sidebar-count">{count}</span> : null}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ))}
               </div>
               <div className="admin-sidebar-footer hidden lg:block">
                 <p className="text-xs font-bold text-white/55">超級管理員</p>
@@ -705,7 +717,7 @@ export default function AdminDashboardClient() {
             aria-labelledby={`admin-tab-${activeTab}`}
             className="admin-dashboard-workspace"
           >
-            {data?.details === 'pending' && ['students', 'products', 'content', 'seasons', 'reconciliation', 'paymentAccounts'].includes(activeTab) ? <ListsPending /> : null}
+            {data?.details === 'pending' && ['students', 'coachAccounts', 'products', 'content', 'seasons', 'reconciliation', 'paymentAccounts'].includes(activeTab) ? <ListsPending /> : null}
             {activeTab === 'overview' && data ? <><FeedbackOverview summary={feedbackSummary} onOpen={()=>setActiveTab('feedback')} /><AdminSeasonOverview data={data} /></> : null}
             {activeTab === 'feedback' && data ? <AdminFeedback /> : null}
 
@@ -738,7 +750,7 @@ export default function AdminDashboardClient() {
                 </div>
               </div>
               <p className="border-b border-black/10 px-5 py-3 text-sm leading-6 text-apple-gray-600">
-                如需調整任課教練，請到季度管理修改班級；臨時代班請在教練管理處理。
+                如需調整任課教練，請到季度管理修改班級；臨時代班請在「出勤與代班」處理。
                 <Link href="/coach/attendance" className="apple-button-outline ml-3">全班點名管理</Link>
               </p>
               <div className="divide-y divide-black/10 md:hidden">
@@ -844,16 +856,26 @@ export default function AdminDashboardClient() {
             </section>
           ) : null}
 
-          {activeTab === 'accounts' && data ? <AdminAccountManager onOpenCoaches={() => setActiveTab('coaches')} onOpenSeasons={() => setActiveTab('seasons')} /> : null}
-          {activeTab === 'coaches' && data ? (
+          {activeTab === 'accounts' && data ? <AdminAccountManager onOpenCoaches={() => setActiveTab('coachAccounts')} onOpenSeasons={() => setActiveTab('seasons')} /> : null}
+          {activeTab === 'coachAttendance' && data ? (
             <section className="apple-card overflow-hidden">
+              <div className="border-b border-black/10 px-5 py-4">
+                <p className="text-xs font-black tracking-wide text-apple-gray-500">教練</p>
+                <h2 className="mt-1 text-xl font-black text-apple-gray-900">出勤與代班</h2>
+                <p className="mt-1 text-sm leading-6 text-apple-gray-600">今日到課、請假與代班在這裡處理。登入信箱與啟用狀態請到「教練帳號」。</p>
+              </div>
               <AdminCoachDuty />
+            </section>
+          ) : null}
+          {activeTab === 'coachAccounts' && data ? (
+            <section className="apple-card overflow-hidden">
               <div className="p-5"><AdminCoachCreator runAction={runAction} /></div>
               {data.details === 'pending' ? <ListsPending /> : <>
               <div className="border-b border-black/10 bg-apple-gray-100 p-5">
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                   <div>
-                    <h2 className="text-xl font-black text-apple-gray-900">教練帳號登記</h2>
+                    <p className="text-xs font-black tracking-wide text-apple-gray-500">教練</p>
+                    <h2 className="mt-1 text-xl font-black text-apple-gray-900">教練帳號</h2>
                     <p className="mt-1 max-w-3xl text-sm leading-6 text-apple-gray-600">管理員只需登記既有公開教練資料的登入信箱；已註冊帳號會在信箱已驗證後原子連結，未註冊者會等首次登入，不會替他建立帳號或寄送郵件。</p>
                     <div className="mt-3 flex flex-wrap gap-2 text-xs font-black">
                       <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-800">已啟用 {enabledCoachAccountCount}</span>
@@ -902,7 +924,7 @@ export default function AdminDashboardClient() {
               <div className="border-b border-black/10 p-5">
                 <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
                   <div>
-                    <h2 className="text-xl font-black text-apple-gray-900">教練管理</h2>
+                    <h2 className="text-xl font-black text-apple-gray-900">已登記帳號</h2>
                     <p className="mt-1 text-sm text-apple-gray-600">名冊會顯示全部已登記信箱，包括尚未註冊、尚未驗證及明確停用的帳號。停用不會因日後登入自動恢復。</p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_150px] lg:w-[520px]">

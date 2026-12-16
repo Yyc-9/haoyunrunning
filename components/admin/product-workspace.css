@@ -153,9 +153,11 @@
   .admin-products-mode .admin-sidebar-panel { border-radius: 10px; box-shadow: none; }
   .admin-products-mode .admin-sidebar-tab { padding: 12px; }
 }
-/* Let the form extend the page; only the product picker scrolls independently. */
+/* The catalog stretches with the editor so both columns share one bottom edge. */
 @media (min-width: 768px) {
-  .product-catalog { align-self: start; max-height: max(320px, calc(100dvh - 160px)); }
+  .product-workspace-body { align-items: stretch; }
+  .product-catalog { align-self: stretch; max-height: none; }
+  .product-catalog-list { flex: 1 1 auto; min-height: 16rem; overflow-y: auto; }
 }
 @media (max-width: 1279px) {
   .product-workspace-body { grid-template-columns: 225px minmax(0, 1fr); }
