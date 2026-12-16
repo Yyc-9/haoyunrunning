@@ -195,7 +195,7 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
         </>
       ) : (
         <>
-          <div className="kinetic-hero relative isolate flex min-h-[520px] overflow-hidden text-white sm:min-h-[620px]">
+          <div className="kinetic-hero relative isolate flex min-h-[520px] overflow-hidden text-white md:block md:min-h-[395px] md:border-b md:border-black/10">
             <Image
               src={pageMedia.coursesHero}
               alt="好運跑班本期課程預覽"
@@ -205,11 +205,11 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
               className="object-cover object-center"
             />
             <div className="absolute inset-0 bg-black/50" />
-            <div className="container relative z-10 mx-auto flex w-full max-w-7xl items-start px-5 py-14 sm:px-8 sm:py-20 lg:px-12">
+            <div className="container relative z-10 mx-auto flex w-full max-w-7xl items-start px-5 py-14 sm:px-8 sm:py-20 md:min-h-[395px] md:items-center md:py-12 lg:px-12">
               <div className="max-w-4xl">
                 <p className="text-sm font-black tracking-wide text-amber-200">{coursesPage.heroLabel}</p>
                 <h1 className="mt-4 text-4xl font-black sm:text-6xl">{coursesPage.heroTitle}</h1>
-                <p className="mt-6 max-w-3xl text-base leading-8 text-white/85 sm:text-xl sm:leading-9">
+                <p className="mt-6 max-w-3xl text-base leading-8 text-white/85 sm:text-xl sm:leading-9 md:text-lg md:leading-8">
                   {coursesPage.heroDescription}
                 </p>
               </div>
