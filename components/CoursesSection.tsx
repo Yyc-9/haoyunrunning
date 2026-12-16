@@ -195,7 +195,23 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
         </>
       ) : (
         <>
-          <div className="kinetic-hero relative isolate flex min-h-[520px] overflow-hidden text-white md:block md:min-h-[395px] md:border-b md:border-black/10">
+          <div className="px-4 md:hidden">
+            <div className="relative h-[min(180px,32svh)] overflow-hidden rounded-[18px]">
+              <Image
+                src={pageMedia.coursesHero}
+                alt="好運跑班本期課程預覽"
+                fill
+                priority
+                sizes="(max-width: 767px) 100vw"
+                className="object-cover object-[center_40%]"
+              />
+            </div>
+            <p className="mt-3.5 text-xs font-black tracking-[0.12em] text-apple-blue">{coursesPage.heroLabel}</p>
+            <h1 className="mt-1 text-[1.75rem] font-black leading-tight text-apple-gray-950">{coursesPage.heroTitle}</h1>
+            <p className="mt-2 text-sm leading-6 text-apple-gray-600">{coursesPage.heroDescription}</p>
+          </div>
+
+          <div className="kinetic-hero relative isolate flex min-h-[520px] overflow-hidden text-white max-md:hidden md:block md:min-h-[395px] md:border-b md:border-black/10">
             <Image
               src={pageMedia.coursesHero}
               alt="好運跑班本期課程預覽"
