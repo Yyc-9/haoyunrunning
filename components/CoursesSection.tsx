@@ -195,7 +195,7 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
         </>
       ) : (
         <>
-          <div className="px-4 pt-3 md:hidden">
+          <div className="px-4 md:hidden">
             <div className="relative h-[min(180px,32svh)] overflow-hidden rounded-[18px]">
               <Image
                 src={pageMedia.coursesHero}
