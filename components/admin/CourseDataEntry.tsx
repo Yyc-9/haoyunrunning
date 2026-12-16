@@ -98,14 +98,14 @@ export function CourseDataChoiceFields({
 
       <section id="course-meeting-point" className="rounded-[22px] border border-black/10 bg-white p-4 shadow-sm md:p-5">
         <SectionHeading index="2" title="集合地點" detail="從已經用過的地點裡點選。" />
-        <div className="md:hidden">
+        <div className={`md:hidden ${placesOpen ? 'relative z-40' : ''}`}>
           <button
             id="meeting-disclosure"
             type="button"
             aria-expanded={placesOpen}
             aria-controls="meeting-options"
             onClick={() => setPlacesOpen((open) => !open)}
-            className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-black/15 bg-white px-4 text-left"
+            className="relative z-40 flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-black/15 bg-white px-4 text-left"
           >
             <span className="min-w-0">
               <span className="block text-xs font-bold text-apple-gray-500">目前集合地點</span>
@@ -114,24 +114,27 @@ export function CourseDataChoiceFields({
             <span className="shrink-0 text-sm font-black">{placesOpen ? '收合' : '展開'}</span>
           </button>
           {placesOpen ? (
-            <div id="meeting-options" role="radiogroup" aria-label="集合地點" className="mt-2 max-h-72 space-y-2 overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-[#f7f6f3] p-2">
-              {places.map((place) => {
-                const selected = meetingPoint.trim() === place
-                return (
-                  <button
-                    key={place}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => onMeetingPoint(place)}
-                    className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-base font-black ${choiceClass(selected)}`}
-                  >
-                    <span className="min-w-0">{place}</span>
-                    <span className={`shrink-0 text-xs font-black ${selected ? 'text-white' : 'text-apple-gray-400'}`}>{selected ? '已選' : '選擇'}</span>
-                  </button>
-                )
-              })}
-            </div>
+            <>
+              <button type="button" aria-label="關閉集合地點" className="fixed inset-0 z-30 bg-black/25" onClick={() => setPlacesOpen(false)} />
+              <div id="meeting-options" role="radiogroup" aria-label="集合地點" className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 max-h-72 space-y-2 overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-white p-2 shadow-[0_18px_44px_rgba(0,0,0,0.22)]">
+                {places.map((place) => {
+                  const selected = meetingPoint.trim() === place
+                  return (
+                    <button
+                      key={place}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => { onMeetingPoint(place); setPlacesOpen(false) }}
+                      className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-base font-black ${choiceClass(selected)}`}
+                    >
+                      <span className="min-w-0">{place}</span>
+                      <span className={`shrink-0 text-xs font-black ${selected ? 'text-white' : 'text-apple-gray-400'}`}>{selected ? '已選' : '選擇'}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
           ) : null}
         </div>
         <div role="radiogroup" aria-label="集合地點" className="hidden gap-2 md:flex md:flex-row md:flex-wrap">
