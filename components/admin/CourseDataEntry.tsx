@@ -51,6 +51,8 @@ export function CourseDataChoiceFields({
   const selectedWeekday = normalizeWeekday(weekday)
   const times = collectStoredCourseText([classTime, ...classTimes], 'time')
   const places = collectStoredCourseText([meetingPoint, ...meetingPoints])
+  const [placesOpen, setPlacesOpen] = useState(false)
+  const currentPlace = meetingPoint.trim() || '尚未選擇'
 
   return (
     <div className="space-y-3 md:space-y-4">
@@ -96,7 +98,43 @@ export function CourseDataChoiceFields({
 
       <section id="course-meeting-point" className="rounded-[22px] border border-black/10 bg-white p-4 shadow-sm md:p-5">
         <SectionHeading index="2" title="集合地點" detail="從已經用過的地點裡點選。" />
-        <div role="radiogroup" aria-label="集合地點" className="flex flex-col gap-2 md:flex-row md:flex-wrap">
+        <div className="md:hidden">
+          <button
+            id="meeting-disclosure"
+            type="button"
+            aria-expanded={placesOpen}
+            aria-controls="meeting-options"
+            onClick={() => setPlacesOpen((open) => !open)}
+            className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-black/15 bg-white px-4 text-left"
+          >
+            <span className="min-w-0">
+              <span className="block text-xs font-bold text-apple-gray-500">目前集合地點</span>
+              <span className="mt-0.5 block truncate text-base font-black">{currentPlace}</span>
+            </span>
+            <span className="shrink-0 text-sm font-black">{placesOpen ? '收合' : '展開'}</span>
+          </button>
+          {placesOpen ? (
+            <div id="meeting-options" role="radiogroup" aria-label="集合地點" className="mt-2 max-h-72 space-y-2 overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-[#f7f6f3] p-2">
+              {places.map((place) => {
+                const selected = meetingPoint.trim() === place
+                return (
+                  <button
+                    key={place}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onMeetingPoint(place)}
+                    className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-base font-black ${choiceClass(selected)}`}
+                  >
+                    <span className="min-w-0">{place}</span>
+                    <span className={`shrink-0 text-xs font-black ${selected ? 'text-white' : 'text-apple-gray-400'}`}>{selected ? '已選' : '選擇'}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
+        <div role="radiogroup" aria-label="集合地點" className="hidden gap-2 md:flex md:flex-row md:flex-wrap">
           {places.map((place) => {
             const selected = meetingPoint.trim() === place
             return (
@@ -106,10 +144,9 @@ export function CourseDataChoiceFields({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => onMeetingPoint(place)}
-                className={`flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl border px-4 text-left text-base font-black leading-6 transition active:scale-[0.98] md:w-auto md:min-h-11 md:rounded-full md:px-4 md:text-sm ${choiceClass(selected)}`}
+                className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-black ${choiceClass(selected)}`}
               >
-                <span className="min-w-0">{place}</span>
-                <span className={`shrink-0 text-xs font-black md:sr-only ${selected ? 'text-white' : 'text-apple-gray-400'}`}>{selected ? '已選' : '選擇'}</span>
+                {place}
               </button>
             )
           })}
@@ -159,8 +196,16 @@ export function CourseSessionDayPicker({
   const days = useMemo(() => coursePeriodDayChoices(period, seasonCode, sessionDates), [period, seasonCode, sessionDates])
   const groups = useMemo(() => groupDatesByMonth(days), [days])
   const [selected, setSelected] = useState('')
+  const [daysOpen, setDaysOpen] = useState(false)
   const [hint, setHint] = useState(courseClosureStatusNote())
   const active = days.includes(selected) ? selected : ''
+  const activeOpen = active ? sessionDayMark(active, sessionDates) === 'open' : true
+  const monthColumns = groups.length >= 3 ? 'md:grid-cols-3' : groups.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-1'
+
+  function selectDay(date: string) {
+    setSelected(date)
+    setHint(`${formatMonthDay(date)} ${weekdayLabel(date)}。再點下方按鈕標成停課或取消。`)
+  }
 
   function apply(mark: 'closed' | 'open', intent: '停課' | '取消' | '恢復') {
     if (!active) {
@@ -186,44 +231,81 @@ export function CourseSessionDayPicker({
       {groups.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-black/15 px-4 py-6 text-sm font-bold leading-6 text-apple-gray-500">課程週期需要有開始和結束，例如 1/7 - 3/25，才列得出上課日。</p>
       ) : (
-        <div className="mt-4 space-y-4">
-          {groups.map((group) => (
-            <div key={group.key}>
-              <h4 className="mb-2 text-sm font-black tracking-wide text-apple-gray-500">{group.label}</h4>
-              <div className="flex flex-col gap-2 md:grid md:grid-cols-4 xl:grid-cols-6">
-                {group.dates.map((date) => {
-                  const open = sessionDayMark(date, sessionDates) === 'open'
-                  const pressed = active === date
-                  return (
-                    <button
-                      key={date}
-                      type="button"
-                      aria-pressed={pressed}
-                      onClick={() => { setSelected(date); setHint(`${formatMonthDay(date)} ${weekdayLabel(date)}。再點下方按鈕標成停課或取消。`) }}
-                      className={`flex min-h-[64px] items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition active:scale-[0.99] md:min-h-[92px] md:flex-col md:items-stretch md:justify-between md:px-3 ${pressed ? 'border-black ring-2 ring-black' : 'border-black/10'} ${open ? 'bg-white' : 'bg-amber-50'}`}
-                    >
-                      <span>
-                        <span className="block text-xl font-black leading-none">{formatMonthDay(date)}</span>
-                        <span className="mt-1 block text-sm font-bold text-apple-gray-500">{weekdayLabel(date)}</span>
-                      </span>
-                      <span className={`w-fit shrink-0 rounded-full px-3 py-1 text-sm font-black ${open ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-200 text-amber-950'}`}>{open ? '開課' : '停課'}</span>
-                    </button>
-                  )
-                })}
+        <>
+          <div className="mt-4 md:hidden">
+            <button
+              id="date-disclosure"
+              type="button"
+              aria-expanded={daysOpen}
+              aria-controls="date-options"
+              onClick={() => setDaysOpen((open) => !open)}
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border border-black/15 bg-white px-4 text-left"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-apple-gray-500">上課日</span>
+                <span className="mt-0.5 block truncate text-base font-black">{active ? `${formatMonthDay(active)} ${weekdayLabel(active)} · ${activeOpen ? '開課' : '停課'}` : '點此展開，捲動選擇日期'}</span>
+              </span>
+              <span className="shrink-0 text-sm font-black">{daysOpen ? '收合' : '展開'}</span>
+            </button>
+            {daysOpen ? (
+              <div id="date-options" className="mt-2 max-h-64 space-y-2 overflow-y-auto overscroll-contain rounded-2xl border border-black/10 bg-[#f7f6f3] p-2">
+                {days.map((date) => (
+                  <DayChoice key={date} date={date} sessionDates={sessionDates} pressed={active === date} compact={false} onSelect={() => selectDay(date)} />
+                ))}
               </div>
-            </div>
-          ))}
-        </div>
+            ) : null}
+          </div>
+          <div id="course-date-grid" className={`mt-4 hidden gap-3 md:grid ${monthColumns}`}>
+            {groups.map((group) => (
+              <div key={group.key} className="min-w-0">
+                <h4 className="mb-1.5 text-xs font-black tracking-wide text-apple-gray-500">{group.label}</h4>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {group.dates.map((date) => (
+                    <DayChoice key={date} date={date} sessionDates={sessionDates} pressed={active === date} compact onSelect={() => selectDay(date)} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
-      <div className="sticky bottom-3 z-20 mt-4 rounded-[22px] border border-black/10 bg-white/95 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.14)] backdrop-blur md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none">
-        <div className="grid gap-2 md:grid-cols-3">
-          <button type="button" onClick={() => apply('closed', '停課')} className="min-h-14 rounded-2xl bg-amber-800 px-4 text-base font-black text-white active:scale-[0.98]">標成停課</button>
-          <button type="button" onClick={() => apply('closed', '取消')} className="min-h-14 rounded-2xl border-2 border-amber-800 bg-white px-4 text-base font-black text-amber-950 active:scale-[0.98]">標成取消</button>
-          <button type="button" onClick={() => apply('open', '恢復')} className="min-h-14 rounded-2xl border border-emerald-700 bg-emerald-50 px-4 text-base font-black text-emerald-900 active:scale-[0.98]">恢復開課</button>
-        </div>
-        <p role="status" className="mt-3 text-sm font-bold leading-6 text-apple-gray-700">{hint}</p>
+      <div className="mt-4 grid gap-2 md:grid-cols-3">
+        <button type="button" onClick={() => apply('closed', '停課')} className="min-h-14 rounded-2xl bg-amber-800 px-4 text-base font-black text-white active:scale-[0.98]">標成停課</button>
+        <button type="button" onClick={() => apply('closed', '取消')} className="min-h-14 rounded-2xl border-2 border-amber-800 bg-white px-4 text-base font-black text-amber-950 active:scale-[0.98]">標成取消</button>
+        <button type="button" onClick={() => apply('open', '恢復')} className="min-h-14 rounded-2xl border border-emerald-700 bg-emerald-50 px-4 text-base font-black text-emerald-900 active:scale-[0.98]">恢復開課</button>
       </div>
+      <p role="status" className="mt-3 text-sm font-bold leading-6 text-apple-gray-700">{hint}</p>
     </section>
+  )
+}
+
+function DayChoice({
+  date,
+  sessionDates,
+  pressed,
+  compact,
+  onSelect,
+}: {
+  date: string
+  sessionDates: readonly string[]
+  pressed: boolean
+  compact: boolean
+  onSelect: () => void
+}) {
+  const open = sessionDayMark(date, sessionDates) === 'open'
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onSelect}
+      className={`flex items-center justify-between gap-2 border text-left ${compact ? 'min-h-11 rounded-xl px-2.5 py-1.5' : 'min-h-14 w-full rounded-xl px-4'} ${pressed ? 'border-black ring-2 ring-black' : 'border-black/10'} ${open ? 'bg-white' : 'bg-amber-50'}`}
+    >
+      <span className="min-w-0">
+        <span className={`block font-black leading-none ${compact ? 'text-sm' : 'text-lg'}`}>{formatMonthDay(date)}</span>
+        <span className="mt-0.5 block text-[11px] font-bold text-apple-gray-500">{weekdayLabel(date)}</span>
+      </span>
+      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black ${open ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-200 text-amber-950'}`}>{open ? '開課' : '停課'}</span>
+    </button>
   )
 }
 
