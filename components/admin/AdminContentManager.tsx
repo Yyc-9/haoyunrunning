@@ -42,7 +42,8 @@ import { CourseScheduleBadgeFields } from './CourseScheduleBadgeFields'
 import { questionConfigError } from '@/lib/course-registration-question'
 import { courseSeasonCampaignLabel, courseSeasonStatusLabels, preferredCourseSeasonId, type CourseSeason, type CourseSeasonStatus } from '@/lib/course-seasons'
 import { isLegacyCourseTargetAudience } from '@/lib/managed-courses'
-import { orderedWeekdays } from '@/lib/course-sort'
+import { collectStoredCourseText, storedClassTimes, storedMeetingPoints } from '@/lib/course-data-choices'
+import { CourseDataChoiceFields, CourseSessionDayPicker } from '@/components/admin/CourseDataEntry'
 import { defaultCourseBillingConfig, type CourseBillingConfig } from '@/lib/course-pricing'
 import type {
   AboutContent,
@@ -397,6 +398,18 @@ export default function AdminContentManager({ content, courses, seasons, scope =
   const [draft, setDraft] = useState<CourseOverride>(() => initialTemplate ? courseDraft(initialTemplate, currentSeason?.courseOverrides[initialSlug] ?? content.courseOverrides[initialSlug]) : {})
   const [draftCapacity, setDraftCapacity] = useState(40)
   const [draftBilling, setDraftBilling] = useState<CourseBillingConfig>(() => currentSeason?.courseBillingConfigs[initialSlug] ?? defaultCourseBillingConfig())
+  const classTimeChoices = useMemo(() => collectStoredCourseText([
+    ...storedClassTimes,
+    ...seasons.flatMap((season) => Object.values(season.courseOverrides).map((item) => item.classTime)),
+    ...courses.map((course) => course.classTime),
+    draft.classTime,
+  ], 'time'), [courses, draft.classTime, seasons])
+  const meetingPointChoices = useMemo(() => collectStoredCourseText([
+    ...storedMeetingPoints,
+    ...seasons.flatMap((season) => Object.values(season.courseOverrides).map((item) => item.meetingPoint)),
+    ...courses.map((course) => course.meetingPoint),
+    draft.meetingPoint,
+  ]), [courses, draft.meetingPoint, seasons])
   const [isUploading, setIsUploading] = useState(false)
   const [localError, setLocalError] = useState('')
   const [courseMessage, setCourseMessage] = useState('')
@@ -715,6 +728,11 @@ export default function AdminContentManager({ content, courses, seasons, scope =
       returningFullPrice: generated.sessionDates.length * current.returningLateRate,
       newFullPrice: generated.sessionDates.length * current.standardLateRate,
     }))
+  }
+
+  function applySessionMark(next: { period: string; sessionDates: string[] }) {
+    setDraft((current) => ({ ...current, period: next.period }))
+    setDraftBilling((current) => ({ ...current, sessionDates: next.sessionDates }))
   }
 
   function restoreSelectedCourse() {
@@ -1254,7 +1272,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
         ) : null}
 
         {mode === 'courses' && selectedSeason ? (
-          <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
+          <div className="rounded-lg border border-black/10 bg-white md:overflow-hidden">
             {panelHeader(english ? `${displayText(selectedSeason.name)} classes` : `${selectedSeason.name}課程資料`, selectedSeason.isCurrent ? '儲存後會同步發布到首頁、訓練課程、日程表、課程詳情與報名頁。' : selectedSeason.status === 'archived' ? '封存季度僅供查閱，不再接受修改。' : '這是非當前季度，儲存只會更新這一季，不影響前台。', '/courses')}
             <div className="border-b border-black/10 bg-apple-gray-50 p-5">
               <div className="grid gap-4 lg:grid-cols-[minmax(180px,.7fr)_minmax(280px,1.3fr)_auto] lg:items-end">
@@ -1282,16 +1300,27 @@ export default function AdminContentManager({ content, courses, seasons, scope =
               <Field label="課程名稱"><input value={String(draft.name ?? '')} onChange={(e) => setDraft((current) => ({ ...current, name: e.target.value }))} className="apple-input" /></Field>
               <Field label={english ? 'Timetable display name' : '課表顯示名稱'}><input value={String(draft.timetableName ?? '')} onChange={(e) => setDraft((current) => ({ ...current, timetableName: e.target.value }))} className="apple-input" maxLength={180} placeholder={english ? 'Leave blank to hide the year and quarter automatically' : '留白時自動隱藏年份與季度，例如週一竹北夜跑'} /><p className="mt-2 text-xs leading-5 text-apple-gray-500">{english ? 'Shown on the desktop and mobile timetable. Enrollment and attendance keep the original class name.' : '用於手機及電腦課表；報名與考勤仍保留原本的完整班名。'}</p></Field>
               {selectedCourse ? <CourseScheduleBadgeFields badge={draft.scheduleBadge} previewSlug={selectedCourse.slug} english={english} onChange={(scheduleBadge) => setDraft((current) => ({ ...current, scheduleBadge }))} /> : null}
-              <Field label="星期"><select value={String(draft.weekday ?? '').replace('周', '週')} onChange={(e) => setDraft((current) => ({ ...current, weekday: e.target.value }))} className="apple-input"><option value="">請選擇星期</option>{orderedWeekdays.map((weekday) => <option key={weekday} value={weekday}>{weekday}</option>)}</select></Field>
+              <div className="md:col-span-2">
+                <CourseDataChoiceFields
+                  weekday={String(draft.weekday ?? '')}
+                  classTime={String(draft.classTime ?? '')}
+                  meetingPoint={String(draft.meetingPoint ?? '')}
+                  targetAudience={String(draft.targetAudience ?? '')}
+                  focus={String(draft.focus ?? '')}
+                  classTimes={classTimeChoices}
+                  meetingPoints={meetingPointChoices}
+                  onWeekday={(weekday) => setDraft((current) => ({ ...current, weekday }))}
+                  onClassTime={(classTime) => setDraft((current) => ({ ...current, classTime }))}
+                  onMeetingPoint={(meetingPoint) => setDraft((current) => ({ ...current, meetingPoint }))}
+                  onTargetAudience={(targetAudience) => setDraft((current) => ({ ...current, targetAudience }))}
+                  onFocus={(focus) => setDraft((current) => ({ ...current, focus }))}
+                />
+              </div>
               <Field label="城市 / 地點"><input value={String(draft.location ?? '')} onChange={(e) => setDraft((current) => ({ ...current, location: e.target.value }))} className="apple-input" /></Field>
-              <Field label="課程週期"><input value={String(draft.period ?? '')} onChange={(e) => setDraft((current) => ({ ...current, period: e.target.value }))} className="apple-input" placeholder="例如 7/14 - 9/29" /></Field>
-              <Field label="上課時間"><input value={String(draft.classTime ?? '')} onChange={(e) => setDraft((current) => ({ ...current, classTime: e.target.value }))} className="apple-input" placeholder="例如 19:27（1.5-2 小時）" /></Field>
+              <Field label="課程週期"><input value={String(draft.period ?? '')} onChange={(e) => setDraft((current) => ({ ...current, period: e.target.value }))} className="apple-input" placeholder="例如 7/14 - 9/29" /><span className="mt-1 block text-xs font-semibold text-apple-gray-500">停課日期不用打在這裡，到下方計價設定點選即可。</span></Field>
               <Field label="簽到判定開始時間"><input type="time" value={String(draft.startTime ?? '')} onChange={(e) => setDraft((current) => ({ ...current, startTime: e.target.value, timeZone: 'Asia/Taipei' }))} className="apple-input" /><span className="mt-1 block text-xs font-semibold text-apple-gray-500">{english ? `Coach check-in uses Taiwan time (${APP_TIME_ZONE_LABEL}).` : `固定使用台灣時間（${APP_TIME_ZONE_LABEL}），供教練本人到課簽到判定。`}</span></Field>
-              <Field label="集合地點" wide><input value={String(draft.meetingPoint ?? '')} onChange={(e) => setDraft((current) => ({ ...current, meetingPoint: e.target.value }))} className="apple-input" /></Field>
               <Field label="費用說明"><input value={String(draft.feeNote ?? '')} onChange={(e) => setDraft((current) => ({ ...current, feeNote: e.target.value }))} className="apple-input" /></Field>
               <Field label="班級名額"><input type="number" min={1} max={500} value={draftCapacity} onChange={(e) => setDraftCapacity(Number(e.target.value))} className="apple-input" /></Field>
-              <Field label="適合對象" wide><input value={String(draft.targetAudience ?? '')} onChange={(e) => setDraft((current) => ({ ...current, targetAudience: e.target.value }))} className="apple-input" /></Field>
-              <Field label="訓練方向" wide><input value={String(draft.focus ?? '')} onChange={(e) => setDraft((current) => ({ ...current, focus: e.target.value }))} className="apple-input" /></Field>
               <details className="rounded-lg border border-black/10 bg-apple-gray-50 md:col-span-2">
                 <summary className="cursor-pointer list-none px-4 py-4 font-black text-apple-gray-900">官網課程介紹文案</summary>
                 <div className="grid gap-4 border-t border-black/10 p-4 md:grid-cols-2">
@@ -1305,11 +1334,19 @@ export default function AdminContentManager({ content, courses, seasons, scope =
               <CourseRegistrationQuestionEditor value={draft.registrationQuestion} onChange={value => setDraft(current => ({ ...current, registrationQuestion: value }))} />
               <div className="border-y border-black/10 py-5 md:col-span-2">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                  <div><h3 className="font-black text-apple-gray-900">報名計價設定</h3><p className="mt-1 text-sm leading-6 text-apple-gray-500">實際收費課次會直接決定插班堂數；課程開始後，學員必須選擇本期計費起始課次。</p></div>
+                  <div><h3 className="font-black text-apple-gray-900">報名計價設定</h3><p className="mt-1 text-sm leading-6 text-apple-gray-500">實際收費課次會直接決定插班堂數；課程開始後，學員必須選擇本期計費起始課次。點選週期裡的一天即可標成停課，不必手填日期。價格仍用原本的規則，點選不會重算。</p></div>
                   <button type="button" onClick={rebuildBillingDates} className="apple-button-outline shrink-0 gap-2 px-4 py-2.5"><CalendarRange className="h-4 w-4" />依課程週期重建日期</button>
                 </div>
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
-                  <Field label="實際收費課次日期（每行一個 YYYY-MM-DD）" wide><textarea rows={7} value={draftBilling.sessionDates.join('\n')} onChange={(e) => setDraftBilling((current) => ({ ...current, scheduleReady: true, sessionDates: [...new Set(e.target.value.split(/[\s,，]+/).map((date) => date.trim()).filter(Boolean))].sort() }))} className="apple-input resize-y font-mono text-sm" /></Field>
+                  <div className="md:col-span-2">
+                    <CourseSessionDayPicker period={String(draft.period ?? '')} seasonCode={selectedSeason.code} sessionDates={draftBilling.sessionDates} onChange={applySessionMark} />
+                    <details className="mt-3 rounded-2xl border border-black/10 bg-apple-gray-50">
+                      <summary className="cursor-pointer px-4 py-3 text-sm font-black">進階：手動修正收費日期</summary>
+                      <div className="px-4 pb-4">
+                        <textarea rows={7} value={draftBilling.sessionDates.join('\n')} onChange={(e) => setDraftBilling((current) => ({ ...current, scheduleReady: true, sessionDates: [...new Set(e.target.value.split(/[\s,，]+/).map((date) => date.trim()).filter(Boolean))].sort() }))} className="apple-input resize-y font-mono text-sm" aria-label="實際收費課次日期，每行一個" />
+                      </div>
+                    </details>
+                  </div>
                   <Field label="舊生整季價格"><input type="number" min={0} step={50} value={draftBilling.returningFullPrice} onChange={(e) => setDraftBilling((current) => ({ ...current, returningFullPrice: Number(e.target.value) }))} className="apple-input" /></Field>
                   <Field label="新生整季價格"><input type="number" min={0} step={50} value={draftBilling.newFullPrice} onChange={(e) => setDraftBilling((current) => ({ ...current, newFullPrice: Number(e.target.value) }))} className="apple-input" /></Field>
                   <Field label="舊生插班每堂"><input type="number" min={0} step={50} value={draftBilling.returningLateRate} onChange={(e) => setDraftBilling((current) => ({ ...current, returningLateRate: Number(e.target.value) }))} className="apple-input" /></Field>
