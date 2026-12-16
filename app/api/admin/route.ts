@@ -17,6 +17,7 @@ import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { archivedSeasonResponse } from '@/lib/season-write-guard'
 import { defaultCourseBillingConfig, normalizeCourseBillingConfig } from '@/lib/course-pricing'
 import { applyCourseOverrides } from '@/lib/managed-courses'
+import { courseDataWithDisplayOrder, normalizeDisplayOrder } from '@/lib/course-sort'
 import { normalizeScheduleBadge, scheduleBadgeWrittenToDatabase } from '@/lib/schedule-badge'
 import {
   defaultSiteContent,
@@ -276,6 +277,7 @@ type AdminPatchBody =
   | { action?: 'save_site_contents'; entries?: Array<{ section?: string; value?: unknown }> }
   | { action?: 'save_coach_public_profile'; coachKey?: string; value?: unknown }
   | { action?: 'save_season_course'; seasonId?: string; courseSlug?: string; value?: unknown; capacity?: number; billingConfig?: unknown }
+  | { action?: 'save_course_display_order'; seasonId?: string; orders?: Array<{ courseSlug?: string; displayOrder?: number }> }
   | { action?: 'create_season_course'; seasonId?: string; templateSlug?: string; name?: string }
   | { action?: 'duplicate_season_course'; seasonId?: string; courseSlug?: string }
   | { action?: 'delete_season_course'; seasonId?: string; courseSlug?: string }
@@ -1229,6 +1231,9 @@ export async function PATCH(request: NextRequest) {
     const writtenBadge = scheduleBadgeWrittenToDatabase(normalized.scheduleBadge, storedBadge, process.env.VERCEL_ENV)
     if (writtenBadge) normalized.scheduleBadge = writtenBadge
     else delete normalized.scheduleBadge
+    const storedOrder = normalizeDisplayOrder((existingCourse.course_data as { displayOrder?: unknown } | null)?.displayOrder)
+    if (storedOrder === undefined) delete normalized.displayOrder
+    else normalized.displayOrder = storedOrder
 
     const { data: seasonCourse, error } = await supabaseAdmin!
       .from('course_season_courses')
@@ -1249,6 +1254,43 @@ export async function PATCH(request: NextRequest) {
     }
 
     return json({ seasonCourse, message: '已儲存到這一季；若為當前招生季度，前台也已同步。' })
+  }
+
+  if (body.action === 'save_course_display_order') {
+    const seasonId = cleanText(body.seasonId)
+    const orders = Array.isArray(body.orders) ? body.orders.slice(0, 100) : []
+    const normalizedOrders = orders.flatMap((item) => {
+      const courseSlug = cleanText(item?.courseSlug)
+      const displayOrder = normalizeDisplayOrder(item?.displayOrder)
+      return /^[a-z0-9-]{1,120}$/.test(courseSlug) && displayOrder !== undefined ? [{ courseSlug, displayOrder }] : []
+    })
+    if (!seasonId || !normalizedOrders.length || normalizedOrders.length !== orders.length || new Set(normalizedOrders.map((item) => item.courseSlug)).size !== normalizedOrders.length) {
+      return json({ error: '課表順序資料無效。' }, { status: 400 })
+    }
+    const { data: rows, error: rowsError } = await supabaseAdmin!
+      .from('course_season_courses')
+      .select('id, course_slug, course_data')
+      .eq('season_id', seasonId)
+    if (rowsError) return json({ error: rowsError.message }, { status: 500 })
+    const bySlug = new Map((rows ?? []).map((row) => [row.course_slug, row]))
+    if (normalizedOrders.some((item) => !bySlug.has(item.courseSlug))) {
+      return json({ error: '找不到要調整順序的課程。' }, { status: 404 })
+    }
+    const displayOrders = []
+    for (const item of normalizedOrders) {
+      const row = bySlug.get(item.courseSlug)
+      const courseData = row ? courseDataWithDisplayOrder(row.course_data, item.displayOrder) : null
+      if (!row || !courseData) return json({ error: '課表順序資料無效。' }, { status: 400 })
+      const { data, error } = await supabaseAdmin!
+        .from('course_season_courses')
+        .update({ course_data: courseData })
+        .eq('id', row.id)
+        .select('season_id, course_slug, course_data')
+        .single()
+      if (error || !data) return json({ error: error?.message || '課表順序儲存失敗。' }, { status: 500 })
+      displayOrders.push(data)
+    }
+    return json({ displayOrders, message: '課表顯示順序已儲存，前台課表會依這個順序排列。' })
   }
 
   if (body.action === 'create_season_course') {
@@ -1350,6 +1392,7 @@ export async function PATCH(request: NextRequest) {
         signupUrl: `/courses/${courseSlug}/register`,
       },
     })[courseSlug]
+    if (courseData) delete courseData.displayOrder
     const { data: seasonCourse, error } = await supabaseAdmin!
       .from('course_season_courses')
       .insert({

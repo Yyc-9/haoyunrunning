@@ -1,5 +1,7 @@
 import { GROUP_DESCRIPTION, GROUP_PRACTICE_PATH } from '@/lib/group-practice'
+import { normalizeDisplayOrder } from '@/lib/course-sort'
 import { normalizeRegistrationQuestion } from '@/lib/course-registration-question'
+import { publishedActivitiesDescription, publishedCourseFaqs } from '@/lib/published-site-copy'
 import { isRetiredSignupUrl, officialSignupUrl } from '@/lib/public-course-presentation'
 import { normalizeScheduleBadge, type ScheduleBadge } from '@/lib/schedule-badge'
 
@@ -48,6 +50,8 @@ export type CourseOverride = {
   signupUrl?: string
   coachKeys?: string[]
   scheduleBadge?: ScheduleBadge
+  /** Public timetable order within the same weekday. Omitted until an admin saves the schedule order. */
+  displayOrder?: number
   meetingPointNote?: string
   publicPricing?: import('./public-course-presentation').PublicPricingSummary
   publicSeats?: import('./public-course-presentation').PublicSeatSummary
@@ -296,7 +300,7 @@ export const defaultBrandContent: BrandContent = {
 export const defaultHomeContent: HomeContent = {
   activitiesLabel: '活動公告',
   activitiesTitle: '最新活動',
-  activitiesDescription: '活動與公告整理在這裡，方便你先了解內容。',
+  activitiesDescription: publishedActivitiesDescription,
   featuresTitle: '好運跑班如何陪你進步？',
   featuresSubtitle: '從第一次規律跑步到站上賽道，我們把課表、團練、回饋與社群放在同一個訓練節奏裡',
   features: [
@@ -366,13 +370,7 @@ export const defaultCoursesPageContent: CoursesPageContent = {
     { title: '完成匯款與核對', description: '依網站顯示的金額完成匯款並提交後五碼，財務核對後即完成報名。' },
   ],
   faqTitle: '常見問題',
-  faqs: [
-    { title: '新手可以參加嗎？', description: '可以。請先依目前跑步經驗、可訓練時間與目標選擇適合班級，不確定時可透過 Instagram 諮詢。' },
-    { title: '下雨怎麼辦？', description: '是否停課或調整場地，會依現場天候與安全狀況由教練在班級群組公告。' },
-    { title: '課程費用是多少？', description: '各班費用與插班計價會依季度及剩餘課次不同，請進入課程詳情與報名頁查看當期金額。' },
-    { title: '可以請假嗎？', description: '可以依當期規則申請最近一堂課請假，並在本季度符合條件的其他班級課次安排補課。' },
-    { title: '可以試上嗎？', description: '試上安排依當期班級名額、場地與教練配置確認，請先透過 Instagram 詢問。' },
-  ],
+  faqs: publishedCourseFaqs,
   highlights: [
     { title: '新一期課程', description: '當期日期與開放班級以本頁課表及課程詳情為準。' },
     { title: '多目標備賽', description: '涵蓋 5000m、10000m、半馬、全馬與 PB 目標。' },
@@ -689,6 +687,8 @@ export function normalizeCourseOverrides(value: unknown): Record<string, CourseO
     if (coachKeys?.length) normalized.coachKeys = coachKeys
     const scheduleBadge = normalizeScheduleBadge(override.scheduleBadge)
     if (scheduleBadge) normalized.scheduleBadge = scheduleBadge
+    const displayOrder = normalizeDisplayOrder(override.displayOrder)
+    if (displayOrder !== undefined) normalized.displayOrder = displayOrder
     result[slug] = normalized
   })
   return result

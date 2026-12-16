@@ -129,13 +129,16 @@ test('google form signup urls are retired and registration questions do not seri
     },
     'mixed': {
       name: '混合',
+      displayOrder: 2,
       registrationQuestion: { enabled: true, title: '您是如何得知這門課程？', options: ['學員'], required: true },
     },
   })
   assert.equal(normalized['zhubei-night-run-monday'].signupUrl, '/courses/zhubei-night-run-monday/register')
   assert.equal(Object.hasOwn(normalized['zhubei-night-run-monday'], 'registrationQuestion'), false)
+  assert.equal(Object.hasOwn(normalized['zhubei-night-run-monday'], 'displayOrder'), false)
   assert.equal(JSON.stringify(normalized).includes('$undefined'), false)
   assert.equal(normalized.mixed.registrationQuestion?.title, '您是如何得知這門課程？')
+  assert.equal(normalized.mixed.displayOrder, 2)
 })
 
 test('course overview explanation drops Instagram without changing footer or class-detail copy', async () => {
@@ -159,18 +162,19 @@ test('course overview explanation drops Instagram without changing footer or cla
     },
   }, {}, {}, {})
 
-  const explanation = [
+  const guideAndHighlights = [
     ...presented.coursesPage.guideSteps.map((step) => `${step.title}\n${step.description}`),
-    ...presented.coursesPage.faqs.map((faq) => `${faq.title}\n${faq.description}`),
     ...presented.coursesPage.highlights.map((item) => `${item.title}\n${item.description}`),
   ].join('\n')
-  assert.doesNotMatch(explanation, /Instagram|instagram/)
+  assert.doesNotMatch(guideAndHighlights, /Instagram|instagram/)
   assert.equal(presented.coursesPage.guideSteps[2].description, '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。不必改走表單或私訊才算報名。')
-  assert.equal(presented.coursesPage.faqs[0].description, '可以。我們有初階班課程，請先依目前跑步經驗、訓練時間與目標，來選擇適合班級。')
-  assert.equal(presented.coursesPage.faqs[1].description, '教練團會依天候與場地狀況，決定是否調整集合地點或停課，並於班級 LINE 群組公告，出發前請留意最新消息。')
-  assert.equal(presented.coursesPage.faqs[2].description, '各班會先在課程頁顯示剩餘課次與新學員估算。登入報名頁後，才會依舊生、推薦人或計費起點算出你的實際金額。')
-  assert.equal(presented.coursesPage.faqs[3].description, '可以依當期規則申請最近一堂課請假，並在本季度符合條件的其他班級課次安排補課。')
-  assert.equal(presented.coursesPage.faqs[4].description, '有的。我們將依當期名額、場地與教練安排，來確認是否能參加體驗課程。')
+  assert.deepEqual(presented.coursesPage.faqs, [
+    { title: '請問新手可以加入嗎？', description: '可以。我們有初階班課程，請先依目前跑步經驗、訓練時間與目標，來選擇適合班級。如果對報名有任何問題，歡迎諮詢好運官方Instagram。' },
+    { title: '請問下雨怎麼辦？', description: '教練團會依天候與場地狀況，決定是否調整集合地點或停課，並於班級 LINE 群組公告，出發前請留意最新消息。' },
+    { title: '請問課程費用是多少？', description: '各班費用與插班計價會依季度及剩餘堂數不同，請先至報名頁登入後確認本次金額；想先了解費用，也歡迎諮詢好運官方 Instagram。' },
+    { title: '請問可以請假嗎？', description: '可以依當期規則申請最近一堂課請假，並在本季度符合條件的其他班級課次安排補課。' },
+    { title: '請問有體驗課嗎？', description: '有的。歡迎諮詢好運官方Instagram，我們將依當期名額、場地與教練安排，來確認是否能參加體驗課程。' },
+  ])
   assert.match(presented.brand.instagramUrl, /instagram\.com/i)
   assert.match(presented.brand.contactText, /Instagram/)
   assert.match(presented.testimonials.description, /Instagram/)
@@ -178,10 +182,10 @@ test('course overview explanation drops Instagram without changing footer or cla
 
   const { toEnglishWebsiteText } = await import('../lib/english-website.ts')
   for (const faq of presented.coursesPage.faqs) {
-    const english = toEnglishWebsiteText(faq.description)
-    assert.doesNotMatch(english, /Instagram|instagram/)
+    const english = `${toEnglishWebsiteText(faq.title)} ${toEnglishWebsiteText(faq.description)}`
     assert.doesNotMatch(english, /[\u3400-\u9fff]/u)
   }
+  assert.equal(toEnglishWebsiteText(presented.coursesPage.faqs[0].title), 'Can beginners join?')
   const signupEnglish = toEnglishWebsiteText(presented.coursesPage.guideSteps[2].description)
   assert.doesNotMatch(signupEnglish, /Instagram|instagram/)
   assert.doesNotMatch(signupEnglish, /[\u3400-\u9fff]/u)
@@ -200,7 +204,7 @@ test('homepage activity heading uses the general activity copy unless an admin w
   }, {}, {}, {})
   assert.equal(legacy.home.activitiesLabel, '活動公告')
   assert.equal(legacy.home.activitiesTitle, '最新活動')
-  assert.equal(legacy.home.activitiesDescription, '活動與公告整理在這裡，方便你先了解內容。')
+  assert.equal(legacy.home.activitiesDescription, '最新活動與公告資訊，歡迎點擊查看。')
   assert.doesNotMatch(`${legacy.home.activitiesTitle} ${legacy.home.activitiesDescription}`, /週末團練說明|週末免費團練/)
 
   const forced = presentPublicContent({
@@ -212,7 +216,16 @@ test('homepage activity heading uses the general activity copy unless an admin w
     },
   }, {}, {}, {})
   assert.equal(forced.home.activitiesTitle, '最新活動')
-  assert.equal(forced.home.activitiesDescription, '活動與公告整理在這裡，方便你先了解內容。')
+  assert.equal(forced.home.activitiesDescription, '最新活動與公告資訊，歡迎點擊查看。')
+
+  const current = presentPublicContent({
+    ...defaultSiteContent,
+    home: {
+      ...defaultSiteContent.home,
+      activitiesDescription: '活動與公告整理在這裡，方便你先了解內容。',
+    },
+  }, {}, {}, {})
+  assert.equal(current.home.activitiesDescription, '最新活動與公告資訊，歡迎點擊查看。')
 
   const custom = presentPublicContent({
     ...defaultSiteContent,

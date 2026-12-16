@@ -5,6 +5,7 @@ import {
   type CourseBillingConfig,
 } from '@/lib/course-pricing'
 import { coursePublicPath, coursePublicSlug } from '@/lib/public-course-slugs'
+import { previousActivitiesDescription, publishedActivitiesDescription, publishedCourseFaqs } from '@/lib/published-site-copy'
 import type { CourseOverride, HomeActivity, SiteContent } from '@/lib/site-content'
 
 export type PublicPricingSummary = {
@@ -259,12 +260,13 @@ function presentHome(home: SiteContent['home']): SiteContent['home'] {
   const legacyGroupTitle = home.activitiesTitle === '近期報名入口' || home.activitiesTitle === '週末團練說明'
   const legacyGroupDescription = home.activitiesDescription.includes('快速完成報名')
     || home.activitiesDescription.includes('週末免費團練的說明')
+    || home.activitiesDescription === previousActivitiesDescription
   return {
     ...home,
     activitiesLabel: home.activitiesLabel === '近期更新' ? '活動公告' : home.activitiesLabel,
     activitiesTitle: legacyGroupTitle ? '最新活動' : home.activitiesTitle,
     activitiesDescription: legacyGroupDescription
-      ? '活動與公告整理在這裡，方便你先了解內容。'
+      ? publishedActivitiesDescription
       : home.activitiesDescription,
     features: home.features.map((feature) => replaceCard(feature.title, feature.description)),
   }
@@ -295,18 +297,11 @@ function stripCourseOverviewInstagram(description: string) {
 }
 
 function presentCoursesPage(page: SiteContent['coursesPage']): SiteContent['coursesPage'] {
-  const feeAnswer = '各班會先在課程頁顯示剩餘課次與新學員估算。登入報名頁後，才會依舊生、推薦人或計費起點算出你的實際金額。'
   const signupDescription = '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。不必改走表單或私訊才算報名。'
   return {
     ...page,
-    faqs: page.faqs.map((faq) => ({
-      ...faq,
-      description: stripCourseOverviewInstagram(
-        faq.title.includes('費用') || faq.description.includes('登入後確認本次金額')
-          ? feeAnswer
-          : faq.description,
-      ),
-    })),
+    // The approved FAQ copy is rendered from code so publishing this branch does not write site_content.
+    faqs: publishedCourseFaqs,
     guideSteps: page.guideSteps.map((step) => ({
       ...step,
       description: stripCourseOverviewInstagram(step.title.includes('報名') ? signupDescription : step.description),

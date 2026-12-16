@@ -4,6 +4,23 @@ export type SortableCourse = {
   location: string
   classTime?: string
   time?: string
+  displayOrder?: number
+}
+
+/** Keeps an admin-saved timetable index. Missing or invalid values stay unset so the existing order is unchanged. */
+export function normalizeDisplayOrder(value: unknown): number | undefined {
+  if (typeof value === 'boolean' || value == null || value === '') return undefined
+  const number = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
+  if (!Number.isInteger(number) || number < 0 || number > 500) return undefined
+  return number
+}
+
+/** Adds a display index to existing course JSON without dropping the other stored fields. */
+export function courseDataWithDisplayOrder(courseData: unknown, displayOrder: number): Record<string, unknown> | null {
+  if (!courseData || typeof courseData !== 'object' || Array.isArray(courseData)) return null
+  const order = normalizeDisplayOrder(displayOrder)
+  if (order === undefined) return null
+  return { ...(courseData as Record<string, unknown>), displayOrder: order }
 }
 
 export const orderedWeekdays = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'] as const
@@ -97,8 +114,14 @@ export function compareCourses(first: SortableCourse, second: SortableCourse) {
   const weekdayDifference = (firstWeekday === -1 ? orderedWeekdays.length : firstWeekday)
     - (secondWeekday === -1 ? orderedWeekdays.length : secondWeekday)
 
-  return weekdayDifference
-    || compareCourseLocations(first.location, second.location)
+  if (weekdayDifference) return weekdayDifference
+  const firstOrder = normalizeDisplayOrder(first.displayOrder)
+  const secondOrder = normalizeDisplayOrder(second.displayOrder)
+  if (firstOrder !== undefined || secondOrder !== undefined) {
+    const orderDifference = (firstOrder ?? Number.MAX_SAFE_INTEGER) - (secondOrder ?? Number.MAX_SAFE_INTEGER)
+    if (orderDifference) return orderDifference
+  }
+  return compareCourseLocations(first.location, second.location)
     || courseMinutes(first) - courseMinutes(second)
     || first.name.localeCompare(second.name, 'zh-Hant')
 }
