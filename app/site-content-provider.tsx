@@ -132,7 +132,7 @@ export function SiteContentProvider({ children, initialContent = null }: { child
     }
   }, [content, hasSyncedContent, isLoading, language, pathname])
 
-  const allowUnsyncedPreview = process.env.NODE_ENV === 'development' && pathname.startsWith('/preview/')
+  const allowUnsyncedPreview = pathname.startsWith('/preview/course-data') || (process.env.NODE_ENV === 'development' && pathname.startsWith('/preview/'))
   return <SiteContentContext.Provider value={value}>{hasSyncedContent || pathname.startsWith('/admin') || allowUnsyncedPreview ? children : (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center" role="status">
       <h1 className="text-xl font-bold">{isLoading ? '正在載入網站內容…' : '網站內容暫時無法載入'}</h1>

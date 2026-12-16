@@ -303,6 +303,14 @@ select.admin-mobile-control:not([multiple]):not([size]) {
   .admin-mobile-external summary { min-height: 44px; }
   .admin-mobile-external .overflow-x-auto { max-width: 100%; overscroll-behavior-x: contain; }
   .admin-mobile-external .apple-input { max-width: 100%; min-width: 0; }
+  .admin-mobile-external .course-period-dates { min-width: 0; max-width: 100%; }
+  .admin-mobile-external .course-period-dates input[type='date'] {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-inline-size: 0;
+  }
   .admin-enrollment-desktop-table { display: none; }
   .admin-enrollment-mobile-list { display: grid; gap: 10px; }
   .admin-mobile-enrollment,
