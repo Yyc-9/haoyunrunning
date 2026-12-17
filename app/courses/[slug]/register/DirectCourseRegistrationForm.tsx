@@ -20,7 +20,6 @@ import type { Course } from '@/lib/goodluck-data'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
 import type { LegacyStudentStatus, MyCourseEnrollment } from '@/lib/course-registration'
 import type { CoursePricingOptions, CourseRegistrationQuote } from '@/lib/course-pricing'
-import { formatCourseWeekday } from '@/lib/course-weekday'
 import ProtectedCoursePaymentInfo from '@/components/ProtectedCoursePaymentInfo'
 import {
   coursePolicyRules,
@@ -135,7 +134,7 @@ function FieldLabel({ children, optional = false }: { children: React.ReactNode;
 export default function DirectCourseRegistrationForm({ course, userEmail, legacyStudent, pricingOptions, onSubmitted }: DirectCourseRegistrationFormProps) {
   const { language } = useLanguage()
   const [step, setStep] = useState(0)
-  const courseDisplayName = formatCourseWeekday(course.name)
+  const courseDisplayName = course.name
   const [form, setForm] = useState<DirectCourseRegistration>(() => ({
     ...initialForm,
     studentType: legacyStudent.matched ? 'returning' : 'new',
@@ -328,7 +327,7 @@ export default function DirectCourseRegistrationForm({ course, userEmail, legacy
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                 <div><dt className="text-apple-gray-500">日期</dt><dd className="mt-1 font-bold">{course.period}</dd></div>
                 <div><dt className="text-apple-gray-500">地點</dt><dd className="mt-1 font-bold">{displayCourseLocation(course.location)}{course.meetingPoint ? ` · ${course.meetingPoint}` : ''}</dd></div>
-                <div><dt className="text-apple-gray-500">上課日</dt><dd className="mt-1 font-bold">{formatCourseWeekday(course.weekday)}</dd></div>
+                <div><dt className="text-apple-gray-500">上課日</dt><dd className="mt-1 font-bold">{course.weekday}</dd></div>
                 <div><dt className="text-apple-gray-500">上課時間</dt><dd className="mt-1 font-bold">{displayCourseTime(course.classTime ?? course.time ?? '')}</dd></div>
                 <div><dt className="text-apple-gray-500">訓練重點</dt><dd className="mt-1 font-bold">{course.focus}</dd></div>
                 <div><dt className="text-apple-gray-500">費用說明</dt><dd className="mt-1 font-bold">系統依學員身分與本期計費起始課次自動核算</dd></div>
@@ -346,7 +345,7 @@ export default function DirectCourseRegistrationForm({ course, userEmail, legacy
                   <div key={coach.name} className="min-w-0 rounded-lg border border-black/10 bg-apple-gray-50 p-4">
                     <p className="font-black text-apple-gray-950">{coach.name}</p>
                     <p className="mt-2 text-xs font-bold text-apple-gray-400">負責班級</p>
-                    <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-700">{formatCourseWeekday(course.name)}</p>
+                    <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-700">{course.name}</p>
                   </div>
                 ))}
               </div>

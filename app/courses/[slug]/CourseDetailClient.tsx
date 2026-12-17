@@ -86,7 +86,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
   course = managedCourse
 
   const text = (value: string) => localizeText(value, language)
-  const courseText = (value: string) => formatCourseWeekday(text(value))
+  const courseText = text
   const instagramUrl = brand.instagramUrl || course.instagramUrl || 'https://www.instagram.com/nurture.running.team/'
   const courseCoaches = course.coaches ?? (course.coach ? [course.coach] : [])
   const registerHref = coursePublicPath(course.slug, '/register')
@@ -164,7 +164,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
 
                   <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-white/20 pt-5 min-[420px]:grid-cols-3">
                     {[
-                      [CalendarDays, t.courseDetail.courseWeekday, formatCourseWeekday(course.weekday)],
+                      [CalendarDays, t.courseDetail.courseWeekday, language === 'en' ? formatCourseWeekday(course.weekday, 'en') : course.weekday],
                       [Clock, t.courseDetail.classTime, displayCourseTime(course.time || course.classTime)],
                       [Route, t.courseDetail.coursePeriod, course.period],
                     ].map(([Icon, label, value]) => {
