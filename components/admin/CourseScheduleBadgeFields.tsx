@@ -1,7 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ArrowUpRight } from 'lucide-react'
 import { CourseScheduleBadge } from '@/components/CourseScheduleBadge'
+import { courseTimetableTitlePhrases } from '@/lib/course-name'
+import {
+  scheduleBadgeSampleCard,
+  type ScheduleBadgeSampleCourse,
+  type ScheduleBadgeSampleTone,
+} from '@/lib/schedule-badge-sample'
 import {
   SCHEDULE_BADGE_PREVIEW_KEY,
   type ScheduleBadge,
@@ -28,6 +35,27 @@ const styles: Array<{ value: ScheduleBadgeStyle; label: string; english: string 
   { value: 'green', label: '綠色', english: 'Green' },
 ]
 
+const sampleToneClass: Record<ScheduleBadgeSampleTone, string> = {
+  beginner: 'border-sky-200 bg-sky-50 text-sky-950',
+  elite: 'border-amber-300 bg-amber-50 text-amber-950',
+  advanced: 'border-emerald-200 bg-emerald-50 text-emerald-950',
+}
+
+function SampleClassTitle({ title, className }: { title: string; className: string }) {
+  const phrases = courseTimetableTitlePhrases(title)
+  const spaced = /\s/u.test(title)
+  const nodes: ReactNode[] = []
+  phrases.forEach((phrase, index) => {
+    if (index > 0 && spaced) nodes.push(' ')
+    nodes.push(<span key={`${index}-${phrase}`} className="course-title-phrase">{phrase}</span>)
+  })
+  return (
+    <p className={`course-card-title justify-center text-center ${className}`} data-spaced={spaced ? 'true' : 'false'} style={{ justifyContent: 'center', textAlign: 'center' }}>
+      {nodes}
+    </p>
+  )
+}
+
 function readStoredPreview() {
   try {
     return decodeScheduleBadgePreview(sessionStorage.getItem(SCHEDULE_BADGE_PREVIEW_KEY)) ?? {}
@@ -48,12 +76,14 @@ export function CourseScheduleBadgeFields({
   previewSlug,
   extraPreviewBadges,
   english,
+  sampleCourse,
 }: {
   badge: ScheduleBadge | undefined
   onChange: (next: ScheduleBadge | undefined) => void
   previewSlug: string
   extraPreviewBadges?: Record<string, ScheduleBadge | undefined>
   english: boolean
+  sampleCourse: ScheduleBadgeSampleCourse
 }) {
   const [previewNote, setPreviewNote] = useState('')
   const type = badge?.type ?? 'none'
@@ -97,6 +127,9 @@ export function CourseScheduleBadgeFields({
   const sample: ScheduleBadge | undefined = type === 'none' ? undefined : (normalizeScheduleBadge(badge) ?? (type === 'new'
     ? { type: 'new', position, style: 'gold' }
     : undefined))
+  const sampleCard = scheduleBadgeSampleCard(sampleCourse, english)
+  const hideArrow = sample?.position === 'top-right'
+  const bottomBadge = sample?.position === 'bottom-right' || sample?.position === 'bottom-left'
 
   return (
     <fieldset className="rounded-lg border border-black/10 bg-apple-gray-50 p-4 md:col-span-2">
@@ -113,7 +146,7 @@ export function CourseScheduleBadgeFields({
           'Do not press Save and publish just to see a badge. Preview and production share one database, so saving a class still changes its other fields. Badge settings are not written from a preview deployment. Use Preview timetable.',
         )}
       </p>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_180px]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_9.25rem]">
         <div className="grid gap-4">
           <div>
             <p className="mb-2 text-xs font-bold text-apple-gray-500">{t('角標類型', 'Badge type')}</p>
@@ -192,12 +225,15 @@ export function CourseScheduleBadgeFields({
         </div>
         <div>
           <p className="mb-2 text-xs font-bold text-apple-gray-500">{t('位置示意', 'Placement sample')}</p>
-          <div className="relative overflow-hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3 text-emerald-950">
-            {sample ? <CourseScheduleBadge badge={sample} size={36} /> : null}
-            <p className={`whitespace-nowrap text-sm font-black leading-5 ${sample?.position === 'top-right' ? 'pr-8' : ''} ${sample?.position === 'top-left' ? 'pl-8' : ''}`}>週二範例班⭐️</p>
-            <p className="mt-2 text-xs font-bold opacity-70">19:30</p>
+          <div
+            className={`course-event-card relative w-full max-w-[9.25rem] overflow-hidden rounded-lg border p-3 text-center ${sampleToneClass[sampleCard.tone]}`}
+            style={bottomBadge ? { paddingBottom: 36 } : undefined}
+          >
+            {sample ? <CourseScheduleBadge badge={sample} size={34} /> : null}
+            {hideArrow ? null : <ArrowUpRight aria-hidden="true" className="absolute right-2 top-3 h-4 w-4 opacity-45" />}
+            {sampleCard.title ? <SampleClassTitle title={sampleCard.title} className="w-full px-5 text-sm font-black leading-5" /> : null}
           </div>
-          <p className="mt-2 text-xs leading-5 text-apple-gray-500">{t('示意卡不是已選定的新班。表情符號留在班名裡。', 'The sample card is not a chosen new class. Emoji stay in the class name.')}</p>
+          <p className="mt-2 text-xs leading-5 text-apple-gray-500">{t('示意卡跟著目前正在編輯的班級，不是已選定的新班。表情符號留在班名裡。', 'The sample follows the class being edited. It is not a chosen new class. Emoji stay in the class name.')}</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">

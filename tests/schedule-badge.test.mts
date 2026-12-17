@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { registerHooks } from 'node:module'
 
@@ -14,6 +15,7 @@ const {
   scheduleBadgeWrittenToDatabase,
 } = await import('../lib/schedule-badge.ts')
 const { normalizeCourseOverrides } = await import('../lib/site-content.ts')
+const { scheduleBadgeSampleCard } = await import('../lib/schedule-badge-sample.ts')
 
 test('NEW badge keeps the supplied yellow ribbon and ignores a custom color', () => {
   const badge = normalizeScheduleBadge({ type: 'new', position: 'bottom-left', style: 'red', text: 'NEW' })
@@ -63,4 +65,48 @@ test('preview encoding round-trips and non-production writes keep the stored bad
   assert.deepEqual(scheduleBadgeWrittenToDatabase(incoming, stored, 'preview'), stored)
   assert.deepEqual(scheduleBadgeWrittenToDatabase(incoming, stored, 'production'), incoming)
   assert.equal(scheduleBadgeWrittenToDatabase(undefined, stored, 'development'), stored)
+})
+
+test('badge sample follows the class being edited and wraps its timetable name by phrase', () => {
+  const card = scheduleBadgeSampleCard({
+    name: '2027Q1週四新莊初階班',
+    timetableName: '  ',
+  })
+  assert.equal(card.tone, 'beginner')
+  assert.equal(card.title, '週四新莊初階班')
+  assert.deepEqual(card.phrases, ['週四新莊', '初階班'])
+  assert.equal(card.phrases.join(''), card.title)
+  assert.equal('time' in card, false)
+  assert.equal('place' in card, false)
+  assert.equal('pricing' in card, false)
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  for (const phrase of card.phrases) assert.ok([...segmenter.segment(phrase)].length >= 2)
+
+  const custom = scheduleBadgeSampleCard({
+    name: '2027Q1週四新莊初階班',
+    timetableName: '週四新莊初階班⭐️',
+  })
+  assert.equal(custom.title, '週四新莊初階班⭐️')
+  assert.deepEqual(custom.phrases, ['週四新莊', '初階班⭐️'])
+
+  const elite = scheduleBadgeSampleCard({
+    name: '2026Q3週二台北PB班',
+  })
+  assert.equal(elite.tone, 'elite')
+  assert.deepEqual(elite.phrases, ['週二台北', 'PB班'])
+
+  const empty = scheduleBadgeSampleCard({ name: '混合訓練' })
+  assert.equal(empty.tone, 'advanced')
+  assert.equal(empty.title, '混合訓練')
+})
+
+test('badge sample card does not render time, place, or remaining sessions', () => {
+  const preview = readFileSync(new URL('../app/preview/schedule-badge/ScheduleBadgePreviewClient.tsx', import.meta.url), 'utf8')
+  const fields = readFileSync(new URL('../components/admin/CourseScheduleBadgeFields.tsx', import.meta.url), 'utf8')
+  assert.match(preview, /useSiteContent/)
+  assert.equal(preview.includes('19:30'), false)
+  assert.equal(fields.includes('sampleCard.time'), false)
+  assert.equal(fields.includes('sampleCard.place'), false)
+  assert.equal(fields.includes('sampleCard.pricing'), false)
+  assert.match(fields, /lg:grid-cols-\[minmax\(0,1fr\)_9\.25rem\]/)
 })
