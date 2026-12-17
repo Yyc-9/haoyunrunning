@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { registerHooks } from 'node:module'
 
@@ -70,22 +71,22 @@ test('badge sample follows the class being edited and wraps its timetable name b
   const card = scheduleBadgeSampleCard({
     name: '2027Q1週四新莊初階班',
     timetableName: '  ',
-    classTime: '19:30（1.5-2 小時）',
+    classTime: '19:27（1.5-2 小時）',
     location: '新北市',
     meetingPoint: '新莊體育場',
     publicPricing: {
       kind: 'remaining',
-      sessionCount: 8,
-      amountText: 'NT$4,000',
+      sessionCount: 11,
+      amountText: 'NT$5,500',
     },
   })
   assert.equal(card.tone, 'beginner')
   assert.equal(card.title, '週四新莊初階班')
   assert.deepEqual(card.phrases, ['週四新莊', '初階班'])
   assert.equal(card.phrases.join(''), card.title)
-  assert.equal(card.time, '19:30')
+  assert.equal(card.time, '19:27')
   assert.equal(card.place, '新北市 · 新莊體育場')
-  assert.equal(card.pricing, '剩餘 8 堂 · 估算 NT$4,000')
+  assert.equal(card.pricing, '剩餘 11 堂 · 估算 NT$5,500')
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
   for (const phrase of card.phrases) assert.ok([...segmenter.segment(phrase)].length >= 2)
 
@@ -117,4 +118,12 @@ test('badge sample follows the class being edited and wraps its timetable name b
   assert.equal(empty.time, '')
   assert.equal(empty.place, '')
   assert.equal(empty.pricing, '')
+})
+
+test('badge preview reads the published class instead of a hardcoded time', () => {
+  const source = readFileSync(new URL('../app/preview/schedule-badge/ScheduleBadgePreviewClient.tsx', import.meta.url), 'utf8')
+  assert.match(source, /useSiteContent/)
+  assert.match(source, /publicPricing: course\.publicPricing/)
+  assert.equal(source.includes('19:30'), false)
+  assert.equal(source.includes('NT$5,500'), false)
 })
