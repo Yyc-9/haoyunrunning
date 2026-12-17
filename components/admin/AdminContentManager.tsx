@@ -46,7 +46,6 @@ import { compareCourses, normalizeWeekday, orderedWeekdays } from '@/lib/course-
 import { collectStoredCourseText, storedClassTimes, storedMeetingPoints } from '@/lib/course-data-choices'
 import { CourseDataChoiceFields, CoursePeriodDateFields, CourseSessionDayPicker } from '@/components/admin/CourseDataEntry'
 import { defaultCourseBillingConfig, type CourseBillingConfig } from '@/lib/course-pricing'
-import { publicPricingSummary } from '@/lib/public-course-presentation'
 import type {
   AboutContent,
   AchievementsContent,
@@ -1384,10 +1383,6 @@ export default function AdminContentManager({ content, courses, seasons, scope =
                   sampleCourse={{
                     name: String(draft.name || selectedCourse.name || ''),
                     timetableName: String(draft.timetableName ?? ''),
-                    classTime: String(draft.classTime ?? ''),
-                    location: String(draft.location ?? ''),
-                    meetingPoint: String(draft.meetingPoint ?? ''),
-                    publicPricing: publicPricingSummary(draftBilling),
                   }}
                   onChange={(scheduleBadge) => setDraft((current) => ({ ...current, scheduleBadge }))}
                 />

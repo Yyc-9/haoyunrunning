@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { ArrowUpRight, Clock3, MapPin } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { CourseScheduleBadge } from '@/components/CourseScheduleBadge'
 import { courseTimetableTitlePhrases } from '@/lib/course-name'
 import {
@@ -146,7 +146,7 @@ export function CourseScheduleBadgeFields({
           'Do not press Save and publish just to see a badge. Preview and production share one database, so saving a class still changes its other fields. Badge settings are not written from a preview deployment. Use Preview timetable.',
         )}
       </p>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_180px]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_9.25rem]">
         <div className="grid gap-4">
           <div>
             <p className="mb-2 text-xs font-bold text-apple-gray-500">{t('角標類型', 'Badge type')}</p>
@@ -226,25 +226,12 @@ export function CourseScheduleBadgeFields({
         <div>
           <p className="mb-2 text-xs font-bold text-apple-gray-500">{t('位置示意', 'Placement sample')}</p>
           <div
-            className={`course-event-card relative overflow-hidden rounded-lg border p-3 text-center ${sampleToneClass[sampleCard.tone]}`}
+            className={`course-event-card relative w-full max-w-[9.25rem] overflow-hidden rounded-lg border p-3 text-center ${sampleToneClass[sampleCard.tone]}`}
             style={bottomBadge ? { paddingBottom: 36 } : undefined}
           >
             {sample ? <CourseScheduleBadge badge={sample} size={34} /> : null}
             {hideArrow ? null : <ArrowUpRight aria-hidden="true" className="absolute right-2 top-3 h-4 w-4 opacity-45" />}
-            {sampleCard.title ? <SampleClassTitle title={sampleCard.title} className="w-full px-8 text-sm font-black leading-5" /> : null}
-            {sampleCard.time ? (
-              <p className="mt-2 flex items-center justify-center gap-1 text-center text-xs font-black opacity-75">
-                <Clock3 aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-                {sampleCard.time}
-              </p>
-            ) : null}
-            {sampleCard.place ? (
-              <p className="mt-2 flex items-start justify-center gap-1 text-center text-xs font-bold leading-4 opacity-70">
-                <MapPin aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span className="min-w-0 text-center">{sampleCard.place}</span>
-              </p>
-            ) : null}
-            {sampleCard.pricing ? <p className="mt-2 text-center text-xs font-bold leading-4">{sampleCard.pricing}</p> : null}
+            {sampleCard.title ? <SampleClassTitle title={sampleCard.title} className="w-full px-5 text-sm font-black leading-5" /> : null}
           </div>
           <p className="mt-2 text-xs leading-5 text-apple-gray-500">{t('示意卡跟著目前正在編輯的班級，不是已選定的新班。表情符號留在班名裡。', 'The sample follows the class being edited. It is not a chosen new class. Emoji stay in the class name.')}</p>
         </div>

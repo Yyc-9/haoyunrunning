@@ -17,10 +17,6 @@ function sampleFromCourse(course: ManagedCourse): ScheduleBadgeSampleCourse {
   return {
     name: course.name,
     timetableName: course.timetableName ?? '',
-    classTime: course.classTime,
-    location: course.location,
-    meetingPoint: course.meetingPoint,
-    publicPricing: course.publicPricing ?? null,
   }
 }
 
@@ -39,7 +35,7 @@ export default function ScheduleBadgePreviewClient() {
       <p className="text-sm font-black text-amber-800">預覽 · 不寫入資料庫 · 正式站不動</p>
       <h1 className="mt-2 text-2xl font-black text-apple-gray-900">超級管理員 · 課程資料 · 課表角標</h1>
       <p className="mt-3 text-sm leading-6 text-apple-gray-600">
-        下面這段與後台「季度管理 → 管理這季課程」的角標欄位相同。位置示意讀取目前班級已發布的課表名稱、時間、地點與費用，不會儲存、不會發布，也不會把任何班級標成新班。
+        下面這段與後台「季度管理 → 管理這季課程」的角標欄位相同。位置示意只顯示目前班級的課表名稱，不會儲存、不會發布，也不會把任何班級標成新班。
       </p>
       <div className="mt-6 overflow-hidden rounded-lg border border-black/10 bg-white">
         <div className="border-b border-black/10 px-5 py-4">
