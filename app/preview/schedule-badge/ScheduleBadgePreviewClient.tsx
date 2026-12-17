@@ -5,19 +5,50 @@ import { CourseScheduleBadgeFields } from '@/components/admin/CourseScheduleBadg
 import { type ScheduleBadge, scheduleBadgeHref } from '@/lib/schedule-badge'
 
 const exampleClasses = [
-  { slug: 'zhubei-night-run-monday-3', name: '好運跑班X混合訓練' },
-  { slug: 'taipei-pb-tuesday', name: '週二台北PB班' },
-  { slug: 'taipei-morning-run-saturday', name: '週六台北早鳥班' },
+  {
+    slug: 'xinzhuang-beginner-thursday',
+    name: '2027Q1週四新莊初階班',
+    timetableName: '',
+    classTime: '19:30（1.5-2 小時）',
+    location: '新北市',
+    meetingPoint: '新莊體育場',
+  },
+  {
+    slug: 'zhubei-night-run-monday-3',
+    name: '好運跑班X混合訓練',
+    timetableName: '',
+    classTime: '19:07（1.5-2 小時）',
+    location: '新竹市',
+    meetingPoint: '竹市體育場',
+  },
+  {
+    slug: 'taipei-pb-tuesday',
+    name: '2026Q3週二台北PB班',
+    timetableName: '',
+    classTime: '19:07（1.5-2 小時）',
+    location: '台北',
+    meetingPoint: '台大田徑場',
+  },
+  {
+    slug: 'taipei-morning-run-saturday',
+    name: '2026Q3週六台北早鳥班',
+    timetableName: '',
+    classTime: '06:37',
+    location: '台北',
+    meetingPoint: '台大田徑場',
+  },
 ]
 
 export default function ScheduleBadgePreviewClient() {
   const [slug, setSlug] = useState(exampleClasses[0].slug)
   const [badges, setBadges] = useState<Record<string, ScheduleBadge | undefined>>({
+    'xinzhuang-beginner-thursday': { type: 'new', position: 'top-left', style: 'gold' },
     'zhubei-night-run-monday-3': { type: 'new', position: 'top-right', style: 'gold' },
     'taipei-pb-tuesday': { type: 'custom', position: 'top-left', style: 'blue', text: '熱門' },
     'taipei-morning-run-saturday': { type: 'custom', position: 'bottom-right', style: 'green', text: '限定' },
   })
   const badge = badges[slug]
+  const selected = exampleClasses.find((course) => course.slug === slug) ?? exampleClasses[0]
   const href = useMemo(() => scheduleBadgeHref(badges), [badges])
 
   return (
@@ -30,7 +61,7 @@ export default function ScheduleBadgePreviewClient() {
       <div className="mt-6 overflow-hidden rounded-lg border border-black/10 bg-white">
         <div className="border-b border-black/10 px-5 py-4">
           <h2 className="text-lg font-black">課程資料</h2>
-          <p className="mt-1 text-sm text-apple-gray-500">班名維持原本的一行顯示。角標是卡片角落的圖，不是班名的一部分。</p>
+          <p className="mt-1 text-sm text-apple-gray-500">位置示意使用目前這班的課表卡片。班名太長時只在完整詞組之間換行。角標是卡片角落的圖，不是班名的一部分。</p>
         </div>
         <div className="grid gap-4 p-5 md:grid-cols-2">
           <label className="md:col-span-2">
@@ -41,17 +72,18 @@ export default function ScheduleBadgePreviewClient() {
           </label>
           <label>
             <span className="mb-2 block text-xs font-bold text-apple-gray-500">課程名稱</span>
-            <input readOnly value={exampleClasses.find((course) => course.slug === slug)?.name ?? ''} className="apple-input" />
+            <input readOnly value={selected.name} className="apple-input" />
           </label>
           <label>
             <span className="mb-2 block text-xs font-bold text-apple-gray-500">課表顯示名稱</span>
-            <input readOnly value="" placeholder="留白時自動隱藏年份與季度" className="apple-input" />
+            <input readOnly value={selected.timetableName} placeholder="留白時自動隱藏年份與季度" className="apple-input" />
           </label>
           <CourseScheduleBadgeFields
             badge={badge}
             previewSlug={slug}
             extraPreviewBadges={badges}
             english={false}
+            sampleCourse={selected}
             onChange={(next) => setBadges((current) => ({ ...current, [slug]: next }))}
           />
         </div>

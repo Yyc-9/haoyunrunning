@@ -14,6 +14,7 @@ const {
   scheduleBadgeWrittenToDatabase,
 } = await import('../lib/schedule-badge.ts')
 const { normalizeCourseOverrides } = await import('../lib/site-content.ts')
+const { scheduleBadgeSampleCard } = await import('../lib/schedule-badge-sample.ts')
 
 test('NEW badge keeps the supplied yellow ribbon and ignores a custom color', () => {
   const badge = normalizeScheduleBadge({ type: 'new', position: 'bottom-left', style: 'red', text: 'NEW' })
@@ -63,4 +64,57 @@ test('preview encoding round-trips and non-production writes keep the stored bad
   assert.deepEqual(scheduleBadgeWrittenToDatabase(incoming, stored, 'preview'), stored)
   assert.deepEqual(scheduleBadgeWrittenToDatabase(incoming, stored, 'production'), incoming)
   assert.equal(scheduleBadgeWrittenToDatabase(undefined, stored, 'development'), stored)
+})
+
+test('badge sample follows the class being edited and wraps its timetable name by phrase', () => {
+  const card = scheduleBadgeSampleCard({
+    name: '2027Q1週四新莊初階班',
+    timetableName: '  ',
+    classTime: '19:30（1.5-2 小時）',
+    location: '新北市',
+    meetingPoint: '新莊體育場',
+    publicPricing: {
+      kind: 'remaining',
+      sessionCount: 8,
+      amountText: 'NT$4,000',
+    },
+  })
+  assert.equal(card.tone, 'beginner')
+  assert.equal(card.title, '週四新莊初階班')
+  assert.deepEqual(card.phrases, ['週四新莊', '初階班'])
+  assert.equal(card.phrases.join(''), card.title)
+  assert.equal(card.time, '19:30')
+  assert.equal(card.place, '新北市 · 新莊體育場')
+  assert.equal(card.pricing, '剩餘 8 堂 · 估算 NT$4,000')
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  for (const phrase of card.phrases) assert.ok([...segmenter.segment(phrase)].length >= 2)
+
+  const custom = scheduleBadgeSampleCard({
+    name: '2027Q1週四新莊初階班',
+    timetableName: '週四新莊初階班⭐️',
+    classTime: '19:30',
+    location: '新北市',
+    meetingPoint: '新莊體育場',
+  })
+  assert.equal(custom.title, '週四新莊初階班⭐️')
+  assert.deepEqual(custom.phrases, ['週四新莊', '初階班⭐️'])
+
+  const elite = scheduleBadgeSampleCard({
+    name: '2026Q3週二台北PB班',
+    classTime: '19:07（1.5-2 小時）',
+    location: '台北',
+    meetingPoint: '台大田徑場',
+    publicPricing: { kind: 'ended', sessionCount: 0, amountText: '' },
+  })
+  assert.equal(elite.tone, 'elite')
+  assert.deepEqual(elite.phrases, ['週二台北', 'PB班'])
+  assert.equal(elite.time, '19:07')
+  assert.equal(elite.place, '台北市 · 台大田徑場')
+  assert.equal(elite.pricing, '本期已無新課次')
+
+  const empty = scheduleBadgeSampleCard({ name: '混合訓練', classTime: '', location: '', meetingPoint: '' })
+  assert.equal(empty.tone, 'advanced')
+  assert.equal(empty.time, '')
+  assert.equal(empty.place, '')
+  assert.equal(empty.pricing, '')
 })
