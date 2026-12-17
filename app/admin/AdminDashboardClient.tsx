@@ -319,6 +319,7 @@ async function adminAction(body: Record<string, unknown>) {
     siteContent?: SiteContent
     courses?: AdminCourseSummary[]
     seasonCourse?: { season_id: string; course_slug: string; course_data: CourseOverride; capacity: number; billing_config: CourseBillingConfig }
+    displayOrders?: Array<{ season_id: string; course_slug: string; course_data: CourseOverride }>
   }
   if (!response.ok) {
     throw new Error(payload.error || '操作失敗。')
@@ -526,6 +527,23 @@ export default function AdminDashboardClient() {
           } : course),
           orders: current.orders.map((order) => order.orderKind === 'course' && order.seasonId === saved.season_id && order.courseSlug === saved.course_slug
             ? { ...order, courseName: saved.course_data.name || order.courseName } : order),
+        } : current)
+        announceSiteContentUpdated()
+      } else if (action.action === 'save_course_display_order' && result.displayOrders) {
+        const displayOrders = result.displayOrders
+        setData((current) => current ? {
+          ...current,
+          courseSeasons: current.courseSeasons.map((season) => {
+            const updates = displayOrders.filter((item) => item.season_id === season.id)
+            if (!updates.length) return season
+            return {
+              ...season,
+              courseOverrides: {
+                ...season.courseOverrides,
+                ...Object.fromEntries(updates.map((item) => [item.course_slug, item.course_data])),
+              },
+            }
+          }),
         } : current)
         announceSiteContentUpdated()
       } else {

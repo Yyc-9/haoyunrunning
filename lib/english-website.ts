@@ -84,6 +84,7 @@ const managedContentPairs: TextPair[] = [
   ['完成匯款與核對', 'Complete the Bank Transfer'],
   ['依網站顯示的金額完成匯款並提交後五碼，財務核對後即完成報名。', 'Transfer the displayed amount and submit the last five digits. Registration is complete after finance review.'],
   ['新手可以參加嗎？', 'Can beginners join?'],
+  ['請問新手可以加入嗎？', 'Can beginners join?'],
   ['可以。請先依目前跑齡、訓練習慣與目標選擇合適班級；若不確定，可透過 Instagram 詢問。', 'Yes. Choose a class based on your running experience, current routine, and goals. If you are unsure, contact us on Instagram.'],
   ['下雨怎麼辦？', 'What happens if it rains?'],
   ['是否停課或調整地點，會由各班教練依場地與天候狀況通知。', 'Your class coach will confirm any cancellation or location change based on the weather and venue conditions.'],

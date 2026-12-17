@@ -42,6 +42,7 @@ import { CourseScheduleBadgeFields } from './CourseScheduleBadgeFields'
 import { questionConfigError } from '@/lib/course-registration-question'
 import { courseSeasonCampaignLabel, courseSeasonStatusLabels, preferredCourseSeasonId, type CourseSeason, type CourseSeasonStatus } from '@/lib/course-seasons'
 import { isLegacyCourseTargetAudience } from '@/lib/managed-courses'
+import { compareCourses, normalizeWeekday, orderedWeekdays } from '@/lib/course-sort'
 import { collectStoredCourseText, storedClassTimes, storedMeetingPoints } from '@/lib/course-data-choices'
 import { CourseDataChoiceFields, CoursePeriodDateFields, CourseSessionDayPicker } from '@/components/admin/CourseDataEntry'
 import { defaultCourseBillingConfig, type CourseBillingConfig } from '@/lib/course-pricing'
@@ -414,6 +415,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
   const [localError, setLocalError] = useState('')
   const [courseMessage, setCourseMessage] = useState('')
   const [showNewCourse, setShowNewCourse] = useState(false)
+  const [scheduleOrder, setScheduleOrder] = useState<Array<{ slug: string; name: string; weekday: string }> | null>(null)
   const [newCourseName, setNewCourseName] = useState('')
   const seasonActionBusy = useRef(false)
   const [seasonActionPending, setSeasonActionPending] = useState(false)
@@ -447,6 +449,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
   }, [seasons])
 
   const selectedSeason = useMemo(() => seasons.find((season) => season.id === selectedSeasonId) ?? null, [seasons, selectedSeasonId])
+  useEffect(() => { setScheduleOrder(null) }, [selectedSeasonId])
   const courseOverrides = selectedSeason ? seasonOverrides[selectedSeason.id] ?? selectedSeason.courseOverrides : content.courseOverrides
   const seasonCourses = useMemo(() => Object.entries(courseOverrides).flatMap(([slug, override]) => {
     const base = courses.find((course) => course.slug === slug)
@@ -475,6 +478,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
       enrollmentNote: override.enrollmentNote ?? base.enrollmentNote,
       signupUrl: override.signupUrl || `/courses/${slug}/register`,
       coachKeys: override.coachKeys?.length ? override.coachKeys : base.coachKeys,
+      displayOrder: override.displayOrder,
     }]
   }), [courseOverrides, courses])
   const selectedCourse = useMemo(() => seasonCourses.find((course) => course.slug === selectedSlug), [seasonCourses, selectedSlug])
@@ -605,6 +609,36 @@ export default function AdminContentManager({ content, courses, seasons, scope =
           : keys.filter((key) => key !== coachKey),
       }
     })
+  }
+
+  function moveScheduleCourse(slug: string, direction: -1 | 1) {
+    setScheduleOrder((current) => {
+      if (!current) return current
+      const index = current.findIndex((row) => row.slug === slug)
+      const target = index + direction
+      if (index < 0 || target < 0 || target >= current.length || current[index].weekday !== current[target].weekday) return current
+      const next = [...current]
+      const [moved] = next.splice(index, 1)
+      next.splice(target, 0, moved)
+      return next
+    })
+  }
+
+  async function saveScheduleOrder() {
+    if (!selectedSeason || !scheduleOrder || selectedSeason.status === 'archived') return
+    const counters = new Map<string, number>()
+    const orders = scheduleOrder.map((row) => {
+      const displayOrder = counters.get(row.weekday) ?? 0
+      counters.set(row.weekday, displayOrder + 1)
+      return { courseSlug: row.slug, displayOrder }
+    })
+    setLocalError('')
+    const saved = await runAction(`course-order-${selectedSeason.id}`, {
+      action: 'save_course_display_order',
+      seasonId: selectedSeason.id,
+      orders,
+    })
+    if (saved) setCourseMessage('課表顯示順序已儲存，前台課表會依這個順序排列。')
   }
 
   function moveClassCoach(coachKey: string, direction: -1 | 1) {
@@ -1290,6 +1324,48 @@ export default function AdminContentManager({ content, courses, seasons, scope =
                   <Field label="介紹版型"><select value={newCourseTemplateSlug} onChange={(event) => setNewCourseTemplateSlug(event.target.value)} className="apple-input">{courses.map((course) => <option key={course.slug} value={course.slug}>{course.name}</option>)}</select></Field>
                   <button type="button" onClick={createSeasonCourse} className="apple-button-primary gap-2 px-5 py-3"><Plus className="h-4 w-4" />建立課程</button>
                   <p className="text-xs font-semibold leading-5 text-apple-gray-500 md:col-span-3">版型只繼承課程介紹架構；名稱、星期、城市、日期、教練、名額與價格都可獨立修改。新課程完成設定前預設不對外顯示。</p>
+                </div>
+              ) : null}
+            </div>
+            <div className="border-b border-black/10 bg-white p-5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h3 className="font-black text-apple-gray-900">課表顯示順序</h3>
+                  <p className="mt-1 text-sm leading-6 text-apple-gray-500">同一個星期內，用上移、下移排好前台課表由上到下的順序。手機版與電腦版課表使用同一個順序。按下儲存課表順序後才會更新前台。</p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!seasonCourses.length || selectedSeason.status === 'archived'}
+                  onClick={() => setScheduleOrder((current) => current ? null : [...seasonCourses].sort(compareCourses).map((course) => ({ slug: course.slug, name: course.name, weekday: normalizeWeekday(course.weekday) })))}
+                  className="apple-button-outline min-h-11 shrink-0 px-4 py-2.5 disabled:opacity-40"
+                >
+                  {scheduleOrder ? '收合課表順序' : '調整課表顯示順序'}
+                </button>
+              </div>
+              {scheduleOrder ? (
+                <div className="mt-4 space-y-4">
+                  {orderedWeekdays.map((weekday) => {
+                    const rows = scheduleOrder.filter((row) => row.weekday === weekday)
+                    if (!rows.length) return null
+                    return (
+                      <section key={weekday}>
+                        <h4 className="text-sm font-black text-apple-gray-700">{weekday}</h4>
+                        <ol className="mt-2 space-y-2">
+                          {rows.map((row, index) => (
+                            <li key={row.slug} className="flex flex-col gap-2 rounded-lg border border-black/10 bg-apple-gray-50 px-3 py-2 sm:flex-row sm:items-center">
+                              <span className="w-6 shrink-0 text-center text-xs font-black text-apple-gray-400">{index + 1}</span>
+                              <span className="min-w-0 flex-1 break-words text-sm font-bold text-apple-gray-900">{row.name}</span>
+                              <div className="grid grid-cols-2 gap-2 sm:flex">
+                                <button type="button" disabled={index === 0} aria-label={`上移${row.name}`} onClick={() => moveScheduleCourse(row.slug, -1)} className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-black/15 bg-white px-3 text-sm font-bold text-apple-gray-800 disabled:opacity-25">上移</button>
+                                <button type="button" disabled={index === rows.length - 1} aria-label={`下移${row.name}`} onClick={() => moveScheduleCourse(row.slug, 1)} className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg border border-black/15 bg-white px-3 text-sm font-bold text-apple-gray-800 disabled:opacity-25">下移</button>
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    )
+                  })}
+                  <button type="button" disabled={selectedSeason.status === 'archived' || seasonActionPending} onClick={() => void saveScheduleOrder()} className="apple-button-primary min-h-11 px-5 py-3 disabled:opacity-40">儲存課表順序</button>
                 </div>
               ) : null}
             </div>
