@@ -233,7 +233,6 @@ export function CourseScheduleBadgeFields({
             {hideArrow ? null : <ArrowUpRight aria-hidden="true" className="absolute right-2 top-3 h-4 w-4 opacity-45" />}
             {sampleCard.title ? <SampleClassTitle title={sampleCard.title} className="w-full px-5 text-sm font-black leading-5" /> : null}
           </div>
-          <p className="mt-2 text-xs leading-5 text-apple-gray-500">{t('示意卡跟著目前正在編輯的班級，不是已選定的新班。表情符號留在班名裡。', 'The sample follows the class being edited. It is not a chosen new class. Emoji stay in the class name.')}</p>
         </div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
