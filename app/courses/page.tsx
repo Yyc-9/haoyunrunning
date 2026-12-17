@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function CoursesPage() {
   return (
-    <div className="kinetic-page pt-24 min-h-screen bg-gradient-to-b from-gray-50 to-white">
+    <div className="kinetic-page pt-[calc(60px+env(safe-area-inset-top,0px))] md:pt-24 min-h-screen bg-gradient-to-b from-gray-50 to-white">
       <CoursesSection />
     </div>
   )

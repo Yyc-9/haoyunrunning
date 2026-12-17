@@ -898,6 +898,14 @@ html[lang="en"] .home-hero-copy h1 {
   white-space: nowrap;
 }
 
+.course-period-dates input[type='date'] {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-inline-size: 0;
+}
+
 @media (min-width: 1024px) {
   .kinetic-page {
     --kinetic-accent: #19d3e1;
