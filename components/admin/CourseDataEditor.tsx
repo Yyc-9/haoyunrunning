@@ -138,7 +138,16 @@ export function CourseDataEditor({
         >
           <input value={String(draft.timetableName ?? '')} onChange={(event) => setDraft((current) => ({ ...current, timetableName: event.target.value }))} className="apple-input" maxLength={180} placeholder={t('留白時自動隱藏年份與季度，例如週四新莊初階班', 'Leave blank to hide the year and quarter, for example Thursday Xinzhuang Beginner Class')} />
         </Setting>
-        <CourseScheduleBadgeFields badge={draft.scheduleBadge} previewSlug={previewSlug} english={english} onChange={(scheduleBadge) => setDraft((current) => ({ ...current, scheduleBadge }))} />
+        <CourseScheduleBadgeFields
+          badge={draft.scheduleBadge}
+          previewSlug={previewSlug}
+          english={english}
+          sampleCourse={{
+            name,
+            timetableName: String(draft.timetableName ?? ''),
+          }}
+          onChange={(scheduleBadge) => setDraft((current) => ({ ...current, scheduleBadge }))}
+        />
         <CourseDataChoiceFields
           part="weekday"
           plain
