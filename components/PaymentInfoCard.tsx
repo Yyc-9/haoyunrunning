@@ -78,7 +78,11 @@ function ArtworkPaymentInfo({ info }: { info: PaymentInfo }) {
             key={spot.label}
             type="button"
             className={styles.onImageCopy}
-            style={{ top: spot.top, left: 'left' in spot ? spot.left : undefined, right: 'right' in spot ? spot.right : undefined }}
+            style={{
+              ['--copy-top' as string]: spot.top,
+              ['--copy-left' as string]: 'left' in spot ? spot.left : 'auto',
+              ['--copy-right' as string]: 'right' in spot ? spot.right : 'auto',
+            }}
             onClick={() => void copyValue(spot.label, values[spot.label])}
             aria-label={copied === spot.label ? `${spot.label}已複製` : `複製${spot.label}`}
             title={copied === spot.label ? '已複製' : '複製'}

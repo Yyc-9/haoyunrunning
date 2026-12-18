@@ -43,6 +43,9 @@
 .onImageCopy {
   position: absolute;
   z-index: 1;
+  top: var(--copy-top);
+  left: var(--copy-left);
+  right: var(--copy-right);
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
@@ -79,21 +82,33 @@
 
 @container (max-width: 420px) {
   .onImageCopy {
-    width: 44px;
-    min-width: 44px;
-    height: 28px;
-    min-height: 28px;
+    width: 40px;
+    min-width: 40px;
+    height: 22px;
+    min-height: 22px;
     padding: 0;
-    border-radius: 8px;
+    border-radius: 7px;
   }
 
-  .art button:nth-child(2) { left: 78%; }
-  .art button:nth-child(3) { left: 66.5%; width: 34px; min-width: 34px; }
+  /* Sit on the 中國信託 row. The inline position is too high and too far right on a narrow card. */
+  .art button:nth-child(2) {
+    top: 46.8%;
+    left: 68.2%;
+    width: 40px;
+    min-width: 40px;
+  }
+
+  .art button:nth-child(3) {
+    left: 60.4%;
+    width: 28px;
+    min-width: 28px;
+  }
+
   .art button:nth-child(4) {
     left: auto;
     right: 2px;
-    width: 32px;
-    min-width: 32px;
+    width: 30px;
+    min-width: 30px;
   }
 
   .onImageCopy span {
