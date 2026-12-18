@@ -51,9 +51,9 @@ function usePaymentCopy() {
 }
 
 const artworkCopySpots = [
-  { label: '銀行機構', top: '45.5%', left: '70.2%' },
-  { label: '銀行代碼', top: '57.3%', left: '59.6%' },
-  { label: '匯款帳號', top: '69.2%', right: '0.8%' },
+  { label: '銀行機構', top: '45.5%' },
+  { label: '銀行代碼', top: '57.3%' },
+  { label: '匯款帳號', top: '69.2%' },
 ] as const
 
 function ArtworkPaymentInfo({ info }: { info: PaymentInfo }) {
@@ -78,11 +78,7 @@ function ArtworkPaymentInfo({ info }: { info: PaymentInfo }) {
             key={spot.label}
             type="button"
             className={styles.onImageCopy}
-            style={{
-              ['--copy-top' as string]: spot.top,
-              ['--copy-left' as string]: 'left' in spot ? spot.left : 'auto',
-              ['--copy-right' as string]: 'right' in spot ? spot.right : 'auto',
-            }}
+            style={{ ['--copy-top' as string]: spot.top }}
             onClick={() => void copyValue(spot.label, values[spot.label])}
             aria-label={copied === spot.label ? `${spot.label}已複製` : `複製${spot.label}`}
             title={copied === spot.label ? '已複製' : '複製'}
