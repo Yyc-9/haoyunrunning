@@ -9,7 +9,6 @@ import CoursesTable from '@/components/CoursesTable'
 import FAQItem from '@/components/FAQItem'
 import { useLanguage } from '@/app/language-context'
 import { useSiteContent } from '@/app/site-content-provider'
-import { formatCourseWeekday } from '@/lib/course-weekday'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
 import type { ManagedCourse } from '@/lib/managed-courses'
 import { coursePublicPath } from '@/lib/public-course-slugs'
@@ -34,7 +33,7 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
     if (language === 'zh-TW') return toTraditionalWebsiteText(text)
     return text
   }
-  const courseText = (text: string) => formatCourseWeekday(localeText(text))
+  const courseText = localeText
 
   useEffect(() => {
     const dialog = dialogRef.current

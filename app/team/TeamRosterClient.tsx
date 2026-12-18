@@ -9,7 +9,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSiteContent } from '@/app/site-content-provider'
 import { useLanguage } from '@/app/language-context'
 import { getDefaultCourseCoachKeys } from '@/lib/coach-profiles'
-import { formatCourseWeekday } from '@/lib/course-weekday'
 import { coursePublicPath } from '@/lib/public-course-slugs'
 
 function compactCourseName(name: string) {
@@ -44,7 +43,7 @@ export default function TeamRosterClient() {
       coachKeys.forEach((coachKey) => {
         const current = byCoach.get(coachKey) ?? []
         if (!current.some((assignment) => assignment.slug === course.slug)) {
-          byCoach.set(coachKey, [...current, { name: formatCourseWeekday(compactCourseName(course.name)), slug: course.slug }])
+          byCoach.set(coachKey, [...current, { name: compactCourseName(course.name), slug: course.slug }])
         }
       })
     })

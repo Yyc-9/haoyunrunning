@@ -28,21 +28,6 @@ export type PublicSeatSummary = {
   meetsMinimum: boolean
 }
 
-const BEGINNER_STORAGE_SLUGS = new Set([
-  'hsinchu-beginner-tuesday',
-  'hsinchu-beginner-tuesday-2',
-  'zhunan-beginner-thursday',
-])
-
-const BEGINNER_FOCUS = '初階／打底：呼吸節奏、跑姿觀念與運動習慣建立'
-const BEGINNER_ITEMS = ['初階／打底的動態熱身', '呼吸節奏與輕鬆跑', '跑姿觀念與運動習慣']
-const BEGINNER_SLOGAN = '我們陪你把底打穩 — 以初階訓練穩定累積'
-const BEGINNER_INTRO = [
-  '以初階／打底建立穩定跑步習慣',
-  '循序訓練，培養能持續的能力',
-  '專業課表，依 5–10KM 的起點往上累積',
-]
-
 const RETIRED_SIGNUP = /forms\.gle|docs\.google\.com\/forms|google\.com\/forms/i
 
 export function isRetiredSignupUrl(url: string) {
@@ -73,6 +58,26 @@ function mentionedCancelDates(period: string, sessions: string[]) {
     if (inside) found.push(inside)
   }
   return [...new Set(found)].sort()
+}
+
+function loosePeriod(value: string) {
+  const counts: Record<string, string> = { 一: '1', 二: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10' }
+  return value
+    .replace(/\s+/gu, '')
+    .replace(/[（(]/gu, '(')
+    .replace(/[）)]/gu, ')')
+    .replace(/停課([一二三四五六七八九十]|\d+)次/gu, (_match, count: string) => `停課${counts[count] ?? count}次`)
+}
+
+/**
+ * Keep the saved period when it already names the same days.
+ * A period that mentions a closure outside the real sessions is replaced.
+ */
+export function publicCoursePeriod(period: string, sessionDates: string[]) {
+  const aligned = alignVisiblePeriod(period, sessionDates)
+  const saved = period.trim()
+  if (!saved) return aligned
+  return loosePeriod(saved) === loosePeriod(aligned) ? saved : aligned
 }
 
 /** Align the visible period with real session dates. Clock times are not involved. */
@@ -134,20 +139,6 @@ export function publicPricingSummary(config: CourseBillingConfig | undefined, no
   }
 }
 
-function replaceSeasonalWording(value: string, sessions: string[]) {
-  const last = sessions[sessions.length - 1] ?? ''
-  const month = Number(last.slice(5, 7))
-  if (!last || month < 10) return value
-  return value
-    .replaceAll('下半年已有目標賽事，需規律訓練', '本季想維持規律訓練')
-    .replaceAll('下半年有賽事目標', '本季想維持規律訓練')
-    .replaceAll('下半年已有目標賽事', '本季想維持規律訓練')
-}
-
-function paidClassWording(value: string) {
-  return value.replaceAll('夜間團練', '夜間課程').replaceAll('晨間團練', '晨間課程')
-}
-
 function presentOneCourse(
   slug: string,
   override: CourseOverride,
@@ -163,38 +154,9 @@ function presentOneCourse(
   if (slug === 'hsinchu-beginner-tuesday-2') next.templateSlug = 'hsinchu-beginner-tuesday'
 
   next.signupUrl = officialSignupUrl(slug)
-  next.period = alignVisiblePeriod(override.period || '', sessions)
-  next.focus = paidClassWording(override.focus || '')
-  next.targetAudience = replaceSeasonalWording(override.targetAudience || '', sessions)
-  next.suitableFor = (override.suitableFor ?? []).map((item) => replaceSeasonalWording(item, sessions))
-
-  if (BEGINNER_STORAGE_SLUGS.has(slug)) {
-    const focus = next.focus || ''
-    if (/零基礎|走跑入門/.test(focus) || slug !== 'zhunan-beginner-thursday') {
-      next.focus = BEGINNER_FOCUS
-    }
-    next.slogan = BEGINNER_SLOGAN
-    next.trainingItems = BEGINNER_ITEMS
-    next.benefits = [...BEGINNER_INTRO, '不定期免費週末團練（與付費課程分開）']
-    next.targetAudience = '想建立跑步習慣、循序漸進避免受傷，並已能完成 5–10KM 的初階跑者。這是初階／打底，不是零基礎入門。'
-    next.suitableFor = ['跑步新手，想建立習慣', '希望循序漸進，避免受傷', '已能完成 5–10KM']
-  }
-
-  if (slug === 'taipei-night-run-wednesday') {
-    next.targetAudience = '已能完成 5KM、想把跑步練成穩定習慣，並逐步提升路跑成績的跑者。'
-    next.suitableFor = ['已能完成 5KM，想培養穩定習慣', '希望在教練安排下慢慢提升路跑成績']
-  }
-
-  if (slug === 'zhubei-night-run-monday-3') {
-    next.customCampaignLabel = '混合訓練｜2026/11–2027/1'
-    next.campaignLabel = next.customCampaignLabel
-    next.slogan = '混合訓練是獨立課期，不跟第四季一般班級同一套招生節奏。'
-    next.enrollmentNote = '混合訓練使用自己的報名問題與課期，請勿把它當成週一竹北夜跑班。'
-  }
+  next.period = publicCoursePeriod(override.period || '', sessions)
 
   if (slug === 'taipei-morning-run-saturday') {
-    next.focus = paidClassWording(next.focus || '晨間課程、長距離基礎與賽事準備')
-    next.meetingPointNote = '上課地點寫的是台大田徑場與板橋第一運動場。網站沒有每週場地輪替表，當週集合點請以班級 LINE 公告為準。'
     if (typeof capacity === 'number' && typeof registeredCount === 'number') {
       const minimum = 5
       next.publicSeats = {

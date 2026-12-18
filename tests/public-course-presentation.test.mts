@@ -6,7 +6,7 @@ registerHooks({ resolve(specifier, context, next) {
   return specifier.startsWith('@/') ? next(new URL('../' + specifier.slice(2) + '.ts', import.meta.url).href, context) : next(specifier, context)
 } })
 
-const { alignVisiblePeriod, formatPublicPricing, isRetiredSignupUrl, presentCourseOverrides, presentPublicContent, publicPricingSummary, publicSeasonalPayload } = await import('../lib/public-course-presentation.ts')
+const { alignVisiblePeriod, formatPublicPricing, isRetiredSignupUrl, presentCourseOverrides, presentPublicContent, publicCoursePeriod, publicPricingSummary, publicSeasonalPayload } = await import('../lib/public-course-presentation.ts')
 const { defaultSiteContent } = await import('../lib/site-content.ts')
 const { COURSE_SLUG_REDIRECTS, coursePublicSlug, courseStorageSlug } = await import('../lib/public-course-slugs.ts')
 const { normalizeCourseOverrides } = await import('../lib/site-content.ts')
@@ -48,42 +48,61 @@ test('cancelled dates outside the real sessions are dropped and the last class d
   assert.equal(alignVisiblePeriod('10/5 - 12/28 (10/26停課一次)', monday), '10/5-12/28 (10/26停課1次)')
   const mixed = ['2026-11-17', '2026-12-08', '2027-01-05']
   assert.equal(alignVisiblePeriod('11/17-1/5', mixed), '2026/11/17-2027/1/5')
+  assert.equal(publicCoursePeriod('1/7 - 3/25 (2/4停課一次)', ['2027-01-07', '2027-01-14', '2027-02-11', '2027-03-25']), '1/7 - 3/25 (2/4停課一次)')
+  assert.equal(publicCoursePeriod('10/1-12/24 (12/31停課一次)', thursday), '10/1-12/24')
 })
 
-test('beginner copy keeps the 5–10km line and drops 零基礎', () => {
+test('public class copy keeps the saved admin text, including class time', () => {
   const presented = presentCourseOverrides({
     'hsinchu-beginner-tuesday': {
-      name: '2026Q4週四新莊初階班',
+      name: '2027Q1週四新莊初階班',
       focus: '零基礎走跑入門、呼吸節奏與運動習慣建立',
-      targetAudience: '已能完成 5-10KM 的跑步新手。',
-      suitableFor: ['已能完成 5-10KM'],
+      targetAudience: '想建立跑步習慣、循序漸進避免受傷，並已能完成 5-10KM 的跑步新手。',
+      slogan: '與你一同跨出起點，扎實累積，跑向本季的目標',
+      trainingItems: ['穩健起步，讓跑步融入日常', '扎根訓練，建立穩定的跑步基礎', '專業課表，帶你安心起步'],
       classTime: '19:27（1.5-2 小時）',
       signupUrl: 'https://forms.gle/example',
       templateSlug: 'hsinchu-beginner-tuesday',
     },
     'zhubei-night-run-monday-3': {
       name: '2026好運跑班X混合訓練',
-      focus: '混合訓練',
+      focus: '透過 混合訓練，結合跑步與各項功能性體能動作，為學員建構完整的耐力與體能基礎。',
+      slogan: '我們陪你扎穩根基 ─ 在本季訓練出更好的自己',
       templateSlug: 'zhubei-night-run-monday',
       customCampaignLabel: 'S1 | 2026 RUNNING CAMP',
+      campaignLabel: 'S1 | 2026 RUNNING CAMP',
       classTime: '19:30（1.5-2 小時）',
+    },
+    'taipei-night-run-wednesday': {
+      name: '2027Q1週三台北夜跑班',
+      focus: '夜間團練、基礎跑力與配速控制',
+      targetAudience: '剛開始跑步、想培養穩定習慣，並希望提升路跑成績、突破 PB 的跑者。',
+      classTime: '19:07（1.5-2 小時）',
     },
   }, {
     'hsinchu-beginner-tuesday': sessions(['2026-10-01', '2026-12-24']),
     'zhubei-night-run-monday-3': sessions(['2026-11-17', '2027-01-05']),
+    'taipei-night-run-wednesday': sessions(['2027-01-06', '2027-03-31']),
   }, {}, {}, new Date('2026-12-08T02:00:00+08:00'))
 
   const beginner = presented['hsinchu-beginner-tuesday']
-  assert.match(beginner.focus || '', /初階／打底/)
-  assert.doesNotMatch(beginner.focus || '', /零基礎/)
-  assert.match(beginner.targetAudience || '', /5–10KM/)
+  assert.equal(beginner.focus, '零基礎走跑入門、呼吸節奏與運動習慣建立')
+  assert.equal(beginner.targetAudience, '想建立跑步習慣、循序漸進避免受傷，並已能完成 5-10KM 的跑步新手。')
+  assert.equal(beginner.slogan, '與你一同跨出起點，扎實累積，跑向本季的目標')
+  assert.deepEqual(beginner.trainingItems, ['穩健起步，讓跑步融入日常', '扎根訓練，建立穩定的跑步基礎', '專業課表，帶你安心起步'])
   assert.equal(beginner.classTime, '19:27（1.5-2 小時）')
+  assert.equal(beginner.name, '2027Q1週四新莊初階班')
   assert.equal(beginner.templateSlug, 'xinzhuang-beginner-thursday')
   assert.equal(beginner.signupUrl, '/courses/xinzhuang-beginner-thursday/register')
-  assert.equal(presented['zhubei-night-run-monday-3'].templateSlug, 'hsinchu-mixed-training-tuesday')
-  assert.match(presented['zhubei-night-run-monday-3'].campaignLabel || '', /混合訓練/)
-  assert.equal(presented['zhubei-night-run-monday-3'].slogan, '混合訓練是獨立課期，不跟第四季一般班級同一套招生節奏。')
-  assert.equal(presented['zhubei-night-run-monday-3'].classTime, '19:30（1.5-2 小時）')
+  const mixed = presented['zhubei-night-run-monday-3']
+  assert.equal(mixed.templateSlug, 'hsinchu-mixed-training-tuesday')
+  assert.equal(mixed.campaignLabel, 'S1 | 2026 RUNNING CAMP')
+  assert.equal(mixed.slogan, '我們陪你扎穩根基 ─ 在本季訓練出更好的自己')
+  assert.equal(mixed.classTime, '19:30（1.5-2 小時）')
+  const taipei = presented['taipei-night-run-wednesday']
+  assert.equal(taipei.focus, '夜間團練、基礎跑力與配速控制')
+  assert.equal(taipei.targetAudience, '剛開始跑步、想培養穩定習慣，並希望提升路跑成績、突破 PB 的跑者。')
+  assert.equal(taipei.classTime, '19:07（1.5-2 小時）')
 })
 
 test('class coach display order is the saved coachKeys order and does not need another column', () => {
