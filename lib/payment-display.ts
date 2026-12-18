@@ -2,6 +2,13 @@ export type PaymentDisplay = { bankName: string; bankCode: string; accountNumber
 
 export const legacyPaymentDisplay: PaymentDisplay = { bankName: '中國信託', bankCode: '822', accountNumber: '0000554540468221', qrCodeUrl: '' }
 
+export function usesLegacyPaymentArtwork(info: Pick<PaymentDisplay, 'bankName' | 'bankCode' | 'accountNumber' | 'qrCodeUrl'>) {
+  const sameAccount = info.bankName === legacyPaymentDisplay.bankName && info.bankCode === legacyPaymentDisplay.bankCode && info.accountNumber === legacyPaymentDisplay.accountNumber
+  if (!sameAccount) return false
+  const qrCodeUrl = info.qrCodeUrl.trim()
+  return qrCodeUrl.length === 0 || qrCodeUrl.startsWith('data:image/png;base64,')
+}
+
 export function validatePaymentDisplay(value: unknown): PaymentDisplay {
   const input = (value ?? {}) as Record<string, unknown>
   const bankName = typeof input.bankName === 'string' ? input.bankName.trim() : ''
