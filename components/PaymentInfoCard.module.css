@@ -27,6 +27,7 @@
 }
 
 .art {
+  position: relative;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -39,13 +40,73 @@
   height: auto;
 }
 
-.hint {
-  display: none;
-  margin: 0;
-  padding: 6px 12px 0;
+.onImageCopy {
+  position: absolute;
+  z-index: 1;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 44px;
+  min-height: 32px;
+  height: 10.4%;
+  padding: 0 8px;
+  border: 1px solid rgba(17, 17, 17, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.94);
+  box-shadow: 0 1px 2px rgba(23, 23, 23, 0.16);
+  color: #171717;
   font-size: 12px;
-  line-height: 1.5;
-  color: #57534e;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.onImageCopy:hover { background: #fff; }
+
+.onImageCopy:focus-visible {
+  outline: 2px solid #007aff;
+  outline-offset: 2px;
+}
+
+@container (min-width: 560px) {
+  .onImageCopy {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+}
+
+@container (max-width: 420px) {
+  .onImageCopy {
+    width: 44px;
+    min-width: 44px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    border-radius: 8px;
+  }
+
+  .art button:nth-child(2) { left: 78%; }
+  .art button:nth-child(3) { left: 66.5%; width: 34px; min-width: 34px; }
+  .art button:nth-child(4) {
+    left: auto;
+    right: 2px;
+    width: 32px;
+    min-width: 32px;
+  }
+
+  .onImageCopy span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
 }
 
 @media (min-resolution: 1.25dppx) {
@@ -64,97 +125,19 @@
   .artImage { max-width: 428px; }
 }
 
-@container (max-width: 500px) {
-  .art {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-  }
-
-  .artImage {
-    width: 560px;
-    max-width: 560px;
-  }
-
-  .hint { display: block; }
-}
-
-@media (min-resolution: 3dppx) {
-  @container (max-width: 500px) {
-    .art { overflow-x: visible; }
-    .artImage { width: 100%; max-width: 428px; }
-    .hint { display: none; }
-  }
-}
-
-.copies {
+.manualCopy {
   display: grid;
   gap: 4px;
-  padding: 8px 12px 4px;
-  border-top: 1px solid #e4dfd4;
+  padding: 8px 12px 0;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.copyRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-}
-
-.copyLabel {
-  flex: 0 0 auto;
-  font-size: 13px;
-  line-height: 1.4;
-  color: #57534e;
-}
-
-.copyValue {
-  flex: 1 1 auto;
-  min-width: 0;
+.manualValue {
   font-weight: 800;
-  font-size: 16px;
-  line-height: 1.4;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
   user-select: text;
   -webkit-user-select: text;
-}
-
-.copyButton {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex: 0 0 auto;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-@container (max-width: 320px) {
-  .copyLabel { font-size: 12px; }
-  .copyValue { font-size: 13px; }
-  .copyButton span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-}
-
-.copyButton:hover { background: #e8e3d7; }
-
-.copyButton:focus-visible {
-  outline: 2px solid #007aff;
-  outline-offset: 2px;
 }
 
 .status {
@@ -225,11 +208,4 @@
     overflow-wrap: anywhere;
   }
 
-  .copyValue {
-    font-size: clamp(15px, 4.2vw, 16px);
-  }
-
-  .copyButton {
-    font-size: 14px;
-  }
 }

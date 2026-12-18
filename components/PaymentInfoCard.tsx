@@ -32,51 +32,69 @@ function paymentFields(info: PaymentInfo) {
 function usePaymentCopy() {
   const [message, setMessage] = useState('')
   const [copied, setCopied] = useState('')
+  const [manualCopy, setManualCopy] = useState(false)
 
   async function copyValue(label: string, value: string) {
     try {
       await navigator.clipboard.writeText(value)
       setCopied(label)
+      setManualCopy(false)
       setMessage(`${label}已複製`)
     } catch {
       setCopied('')
+      setManualCopy(true)
       setMessage('無法自動複製，請長按下方文字選取並複製。')
     }
   }
 
-  return { message, copied, copyValue }
+  return { message, copied, manualCopy, copyValue }
 }
 
+const artworkCopySpots = [
+  { label: '銀行機構', top: '45.5%', left: '70.2%' },
+  { label: '銀行代碼', top: '57.3%', left: '59.6%' },
+  { label: '匯款帳號', top: '69.2%', right: '0.8%' },
+] as const
+
 function ArtworkPaymentInfo({ info }: { info: PaymentInfo }) {
-  const { message, copied, copyValue } = usePaymentCopy()
+  const { message, copied, manualCopy, copyValue } = usePaymentCopy()
+  const values = Object.fromEntries(paymentFields(info)) as Record<(typeof artworkCopySpots)[number]['label'], string>
 
   return (
     <section className={styles.artwork} aria-label="匯款資料">
       <div className={styles.art}>
-        {/* The file in public/ is the original JPEG. Widths below are 1284÷device pixel ratio so the QR is not upscaled. */}
+        {/* The file in public/ is the original JPEG. Display width stays within 1284÷device pixel ratio so the QR is not upscaled. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={artworkSrc}
           width={artworkWidth}
           height={artworkHeight}
-          alt="匯款資料圖，包含 PAYMENT INFO、二維碼、銀行機構、銀行代碼、匯款帳號與底部說明。請用圖下按鈕複製文字。"
+          alt="匯款資料圖，包含 PAYMENT INFO、二維碼、銀行機構、銀行代碼、匯款帳號與底部說明。請用圖上的複製按鈕複製文字。"
           className={styles.artImage}
           decoding="async"
         />
-      </div>
-      <p className={styles.hint}>圖片可左右滑動，二維碼在左側。</p>
-      <div className={styles.copies}>
-        {paymentFields(info).map(([label, value]) => (
-          <div key={label} className={styles.copyRow}>
-            <span className={styles.copyLabel}>{label}</span>
-            <span className={styles.copyValue}>{value}</span>
-            <button type="button" onClick={() => void copyValue(label, value)} aria-label={`複製${label}`} title={copied === label ? '已複製' : '複製'} className={styles.copyButton}>
-              {copied === label ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-              <span>{copied === label ? '已複製' : '複製'}</span>
-            </button>
-          </div>
+        {artworkCopySpots.map((spot) => (
+          <button
+            key={spot.label}
+            type="button"
+            className={styles.onImageCopy}
+            style={{ top: spot.top, left: 'left' in spot ? spot.left : undefined, right: 'right' in spot ? spot.right : undefined }}
+            onClick={() => void copyValue(spot.label, values[spot.label])}
+            aria-label={copied === spot.label ? `${spot.label}已複製` : `複製${spot.label}`}
+            title={copied === spot.label ? '已複製' : '複製'}
+          >
+            {copied === spot.label ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+            <span>複製</span>
+          </button>
         ))}
       </div>
+      {manualCopy ? (
+        <div className={styles.manualCopy}>
+          {paymentFields(info).map(([label, value]) => (
+            <p key={label}><span>{label}</span> <span className={styles.manualValue}>{value}</span></p>
+          ))}
+        </div>
+      ) : null}
       <p className="sr-only">匯款或網銀轉帳時，請勿填寫備註欄內容，以免影響款項核對。</p>
       <p role="status" aria-live="polite" className={styles.status}>{message}</p>
     </section>
