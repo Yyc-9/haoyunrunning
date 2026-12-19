@@ -101,6 +101,15 @@
   .artImage { max-width: 428px; }
 }
 
+/* Desktop: the card fills its frame. Width follows the frame; height follows the original aspect ratio. */
+@media (min-width: 768px) {
+  .artwork,
+  .artImage {
+    max-width: none;
+    width: 100%;
+  }
+}
+
 .manualCopy {
   display: grid;
   gap: 4px;
