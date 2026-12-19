@@ -22,7 +22,18 @@ function load(path: string, modules: Record<string, unknown> = {}) {
   return exports as Record<string, unknown>
 }
 const accessHelpers = load('../lib/coach-attendance-access.ts')
-function harness(role='coach',actorId='coach', historicalStatus: string | null=null, rpcError: string | null=null) {
+function seasonLastClassDate(season:{courseBillingConfigs?:Record<string,{sessionDates?:string[]}>, endsOn?:string}) {
+  const dates=Object.values(season.courseBillingConfigs??{}).flatMap(config=>config.sessionDates??[]).sort()
+  return dates.at(-1) || season.endsOn || ''
+}
+function coachCanAccessSeasonAttendance(season:{status:string,courseBillingConfigs?:Record<string,{sessionDates?:string[]}>, endsOn?:string}, options:{isAdmin?:boolean}={}) {
+  const today='2026-10-01'
+  if(season.status==='draft'||season.status==='archived') return false
+  if(season.status==='enrolling'||season.status==='active') return true
+  if(season.status==='completed') return Boolean(options.isAdmin) || (Boolean(seasonLastClassDate(season)) && today<=seasonLastClassDate(season))
+  return false
+}
+function harness(role='coach',actorId='coach', historicalStatus: string | null=null, rpcError: string | null=null, historicalDates: string[]=['2026-10-01']) {
   const rows: Row[] = ['pending_transfer','pending_review','rejected','approved'].map((status,i)=>({
     id:`enrollment-${i}`,source:'course_payment',status,registration_status:'active',name:`Student ${i}`,email:'shared@example.invalid',
     season_id:'quarter',course_slug:'home',course_season_course_id:'home-id',created_at:'2026-10-01',payload:{},
@@ -57,7 +68,7 @@ function harness(role='coach',actorId='coach', historicalStatus: string | null=n
     '@/lib/course-attendance':{attendanceCourseLabel:(name:string)=>name,taipeiDateKey:()=> '2026-10-01'},
     '@/lib/course-seasons-server':{getCourseSeasons:async()=>[
       ...(historicalStatus?[{id:'current-quarter',name:'Current',isCurrent:true,status:'active',courseOverrides:{},courseOfferingIds:{},courseBillingConfigs:{}}]:[]),
-      {id:'quarter',name:'Q4',isCurrent:!historicalStatus,status:historicalStatus??'active',courseOverrides:{home:{coachKeys:['qa-coach']}},courseOfferingIds:{home:'home-id'},courseBillingConfigs:{home:{scheduleReady:true,sessionDates:['2026-10-01']}}},
+      {id:'quarter',name:'Q4',isCurrent:!historicalStatus,status:historicalStatus??'active',courseOverrides:{home:{coachKeys:['qa-coach']}},courseOfferingIds:{home:'home-id'},courseBillingConfigs:{home:{scheduleReady:true,sessionDates:historicalStatus?historicalDates:['2026-10-01']}}},
     ]},
     '@/lib/managed-courses':{applyCourseOverrides:()=>[{slug:'home',name:'Home',weekday:'週四',location:'Test'}]},
     '@/lib/supabase-server':{supabaseAdmin,getAuthedUser:async()=>({id:actorId})},
@@ -67,6 +78,7 @@ function harness(role='coach',actorId='coach', historicalStatus: string | null=n
     '@/lib/test-account':{getIsolatedTestAccount:async()=>null},
     '@/lib/season-write-guard':{archivedSeasonResponse:async()=>null},
     '@/lib/coach-workspace-focus':{pickAttendanceFocus:()=>({courseId:'home-id',sessionDate:'2026-10-01',seasonId:'quarter'})},
+    '@/lib/coach-season-access':{coachCanAccessSeasonAttendance,seasonLastClassDate},
   }) as Route
   const req=(body:unknown={})=>({headers:new Headers(),nextUrl:new URL('https://example.invalid/api/coach/attendance'),json:async()=>body})
   return {route,writes,req,rpcCalls}
@@ -134,9 +146,15 @@ test('archived seasons remain inaccessible for admin attendance until explicitly
  assert.equal((await route.POST(req({courseSeasonCourseId:'home-id',sessionDate:'2026-10-01',records:[{enrollmentId:'enrollment-0',status:'present'}]}))).status,400)
  assert.equal(writes.length,0)
 })
-test('coach access does not expand to completed historical seasons',async()=>{
+test('coach can still mark a completed previous quarter until its last class',async()=>{
  const {route,writes,req}=harness('coach','coach','completed')
+ assert.equal((await route.GET(req())).body.enrollments.length,4)
+ assert.equal((await route.POST(req({courseSeasonCourseId:'home-id',sessionDate:'2026-10-01',records:[{enrollmentId:'enrollment-0',status:'present'}]}))).status,200)
+ assert.equal(writes.length,1)
+})
+test('coach cannot mark a completed quarter after its last class',async()=>{
+ const {route,writes,req}=harness('coach','coach','completed',null,['2026-09-01'])
  assert.equal((await route.GET(req())).body.enrollments.length,0)
- assert.equal((await route.POST(req({courseSeasonCourseId:'home-id',sessionDate:'2026-10-01',records:[{enrollmentId:'enrollment-0',status:'present'}]}))).status,400)
+ assert.equal((await route.POST(req({courseSeasonCourseId:'home-id',sessionDate:'2026-09-01',records:[{enrollmentId:'enrollment-0',status:'present'}]}))).status,400)
  assert.equal(writes.length,0)
 })

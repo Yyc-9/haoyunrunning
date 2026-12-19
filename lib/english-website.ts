@@ -77,6 +77,7 @@ const managedContentPairs: TextPair[] = [
   ['如何加入課程？', 'How to Join a Class'],
   ['查看本期課表', 'View the Current Schedule'],
   ['先依照星期、城市與上課時間，找到能穩定參加的班級。', 'Choose a class you can attend consistently by day, city, and start time.'],
+  ['先依照星期、地區與上課時間，找到能穩定參加的班級。', 'Choose a class you can attend consistently by day, area, and start time.'],
   ['進入課程詳情', 'Open Class Details'],
   ['點擊課表中的課程卡片，確認訓練方向、教練與適合對象。', 'Open a class card to review its focus, coaches, and intended runners.'],
   ['填寫專屬報名表', 'Complete the Registration Form'],
@@ -111,9 +112,13 @@ const managedContentPairs: TextPair[] = [
   ['課程與商品諮詢請先透過 Instagram 聯絡', 'Contact us on Instagram for class and product enquiries.'],
   ['台灣各城市團練據點', 'Group training locations across Taiwan'],
   ['參加好運', 'Join Nurture Running'],
+  ['加入好運', 'Join Nurture Running'],
   ['探索', 'Explore'],
+  ['關於好運', 'About Nurture Running'],
   ['聯絡', 'Contact'],
+  ['聯絡我們', 'Contact Us'],
   ['法律與政策', 'Legal and Policies'],
+  ['服務與規範', 'Services and Policies'],
   ['訓練課程', 'Training Classes'],
   ['課程報名', 'Class Registration'],
   ['團練報名', 'Group Training Registration'],
@@ -187,8 +192,9 @@ const cityFilterTranslations = new Map([
 
 export function toEnglishWebsiteText(value: string): string {
   if (/^(?:https?:\/\/|\/[^/]|mailto:|tel:)/u.test(value)) return value
-  const source = normalizeCopy(value)
-  const exact = englishCopy.get(source) ?? cityFilterTranslations.get(source)
+  const original = normalizeCopy(value)
+  const source = original.replaceAll('臺北', '台北')
+  const exact = englishCopy.get(original) ?? englishCopy.get(source) ?? cityFilterTranslations.get(original) ?? cityFilterTranslations.get(source)
   const preserveSpace = (translation: string) => `${value.match(/^\s*/u)?.[0] ?? ''}${translation}${value.match(/\s*$/u)?.[0] ?? ''}`
   if (exact) return preserveSpace(exact)
   const requiredBankColumn = source.match(/^請指定「(.+)」欄位。$/u)

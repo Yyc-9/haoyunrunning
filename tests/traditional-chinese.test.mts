@@ -14,6 +14,11 @@ test('馬拉松在繁體轉換後仍使用正確用字', () => {
   assert.equal(toTraditionalWebsiteText('全程馬拉鬆'), '全程馬拉松')
 })
 
+test('顯示用臺北，且不改台大或竹北', () => {
+  assert.equal(toTraditionalWebsiteText('週二台北 PB班在台北市'), '週二臺北 PB班在臺北市')
+  assert.equal(toTraditionalWebsiteText('台大田徑場、竹北、台中'), '台大田徑場、竹北、台中')
+})
+
 test('教練姓氏周不會被繁體轉換成週', () => {
   assert.equal(toTraditionalWebsiteText('周贤峰教练'), '周賢峰教練')
   assert.equal(toTraditionalWebsiteText('週賢峰教練'), '周賢峰教練')

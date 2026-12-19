@@ -186,7 +186,10 @@ test('course overview explanation drops Instagram without changing footer or cla
     ...presented.coursesPage.highlights.map((item) => `${item.title}\n${item.description}`),
   ].join('\n')
   assert.doesNotMatch(guideAndHighlights, /Instagram|instagram/)
-  assert.equal(presented.coursesPage.guideSteps[2].description, '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。不必改走表單或私訊才算報名。')
+  assert.equal(presented.coursesPage.guideSteps[0].description, '先依照星期、地區與上課時間，找到能穩定參加的班級。')
+  assert.equal(presented.coursesPage.guideSteps[1].description, '點擊課表中的課程卡片，確認訓練方向、教練與適合對象。')
+  assert.equal(presented.coursesPage.guideSteps[2].description, '')
+  assert.equal(presented.coursesPage.guideSteps[3].description, '')
   assert.deepEqual(presented.coursesPage.faqs, [
     { title: '請問新手可以加入嗎？', description: '可以。我們有初階班課程，請先依目前跑步經驗、訓練時間與目標，來選擇適合班級。如果對報名有任何問題，歡迎諮詢好運官方Instagram。' },
     { title: '請問下雨怎麼辦？', description: '教練團會依天候與場地狀況，決定是否調整集合地點或停課，並於班級 LINE 群組公告，出發前請留意最新消息。' },
@@ -205,10 +208,11 @@ test('course overview explanation drops Instagram without changing footer or cla
     assert.doesNotMatch(english, /[\u3400-\u9fff]/u)
   }
   assert.equal(toEnglishWebsiteText(presented.coursesPage.faqs[0].title), 'Can beginners join?')
-  const signupEnglish = toEnglishWebsiteText(presented.coursesPage.guideSteps[2].description)
-  assert.doesNotMatch(signupEnglish, /Instagram|instagram/)
-  assert.doesNotMatch(signupEnglish, /[\u3400-\u9fff]/u)
+  assert.equal(presented.coursesPage.guideSteps[2].title, '填寫專屬報名表')
+  assert.equal(presented.coursesPage.guideSteps[3].title, '完成匯款與核對')
   assert.match(toEnglishWebsiteText('好運官方Instagram'), /Instagram/)
+  assert.equal(toEnglishWebsiteText('臺北市'), 'Taipei City')
+  assert.doesNotMatch(toEnglishWebsiteText('2026 Garmin Run 臺北站'), /[\u3400-\u9fff]/u)
 })
 
 test('homepage activity heading uses the general activity copy unless an admin wrote their own', () => {

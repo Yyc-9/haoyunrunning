@@ -13,8 +13,8 @@ test('課程星期顯示使用完整名稱，但不改動英文', () => {
 })
 
 test('課程公開資訊使用完整城市名並隱藏課程時長', () => {
-  assert.equal(displayCourseLocation('台北'), '台北市')
-  assert.equal(displayCourseLocation('臺北市'), '台北市')
+  assert.equal(displayCourseLocation('台北'), '臺北市')
+  assert.equal(displayCourseLocation('臺北市'), '臺北市')
   assert.equal(displayCourseLocation('新竹'), '新竹市')
   assert.equal(displayCourseTime('19:30（1.5-2 小時）'), '19:30')
   assert.equal(displayCourseTime('05:30 (1.5-2小时)'), '05:30')
@@ -22,7 +22,7 @@ test('課程公開資訊使用完整城市名並隱藏課程時長', () => {
 
 test('課程城市從北到南排列，別名去重且不會漏掉新北', () => {
   const source = ['竹南鎮', '新竹', '新北市', '竹北市', '台北市', '臺北', '桃園', '新竹市', '']
-  assert.deepEqual(getCourseCityOptions(source).map(displayCourseLocation), ['台北市', '新北市', '桃園市', '竹北', '新竹市', '竹南'])
+  assert.deepEqual(getCourseCityOptions(source).map(displayCourseLocation), ['臺北市', '新北市', '桃園市', '竹北', '新竹市', '竹南'])
   assert.equal(source[0], '竹南鎮')
   assert.ok(compareCourseLocations('新竹縣竹北市', '新竹市') < 0)
   assert.deepEqual(getCourseCityOptions(['高雄', '台中', '彰化', '苗栗', '台南']), ['苗栗', '台中', '彰化', '台南', '高雄'])
@@ -33,7 +33,7 @@ test('城市篩選使用指定簡稱，保留完整地址、由北到南順序�
   const source = ['苗栗', '新竹市', '新北市', '新竹縣', '台北市']
   const cities = getCourseCityOptions(source)
   assert.deepEqual(cities.map(displayCourseCityFilter), ['北市', '新北', '竹縣', '竹市', '苗栗'])
-  assert.deepEqual(cities.map(displayCourseLocation), ['台北市', '新北市', '新竹縣', '新竹市', '苗栗'])
+  assert.deepEqual(cities.map(displayCourseLocation), ['臺北市', '新北市', '新竹縣', '新竹市', '苗栗'])
   assert.deepEqual(cities.map((city) => source.filter((value) => normalizeCourseLocation(value) === city)), [
     ['台北市'], ['新北市'], ['新竹縣'], ['新竹市'], ['苗栗'],
   ])

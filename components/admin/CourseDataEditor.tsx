@@ -168,7 +168,7 @@ export function CourseDataEditor({
         />
         <Setting
           label={t('城市 / 地點', 'City / location')}
-          where={t('課表卡片、城市篩選、課程詳情「上課地點」、報名頁與首頁。台北會顯示成台北市。', 'Timetable card, city filter, class-page location, registration page, and homepage. 台北 is shown as 台北市.')}
+          where={t('課表卡片、城市篩選、課程詳情「上課地點」、報名頁與首頁。臺北會顯示成臺北市。', 'Timetable card, city filter, class-page location, registration page, and homepage. 台北 is shown as 台北市.')}
           current={publicPlace ? t(`前台地點：${publicPlace}`, `Public location: ${publicPlace}`) : undefined}
         >
           <input value={String(draft.location ?? '')} onChange={(event) => setDraft((current) => ({ ...current, location: event.target.value }))} className="apple-input" />
@@ -237,7 +237,7 @@ export function CourseDataEditor({
       >
         <Setting
           label={t('班級名額', 'Class capacity')}
-          where={t('報名頁寫「本班名額」。只有週六台北早鳥班的課程詳情會另外寫出名額與五人門檻。', 'The registration page says the class capacity. Only the Saturday Taipei early class also prints seats and the five-person minimum on its class page.')}
+          where={t('報名頁寫「本班名額」。只有週六臺北早鳥班的課程詳情會另外寫出名額與五人門檻。', 'The registration page says the class capacity. Only the Saturday Taipei early class also prints seats and the five-person minimum on its class page.')}
         >
           <input type="number" min={1} max={500} value={capacity} onChange={(event) => setCapacity(Number(event.target.value))} className="apple-input" />
         </Setting>

@@ -3,7 +3,7 @@ import { SEAT_HOLDING_STATUSES, isActiveEnrollment, type RegistrationStatus } fr
 import type { CourseSeasonStatus } from './course-seasons'
 import type { PaymentOrderStatus } from './payment'
 
-export type CoachRosterSeason = { id: string; code: string; name: string; status: CourseSeasonStatus; isCurrent: boolean }
+export type CoachRosterSeason = { id: string; code: string; name: string; status: CourseSeasonStatus; isCurrent: boolean; lastClassDate?: string; readOnly?: boolean }
 export type CoachRosterCourseInput = { id: string; slug: string; name: string }
 export type RosterFeedback = {
   id: string; created_at: string; distance_km: number | null; pace_text: string | null

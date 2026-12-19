@@ -5,6 +5,7 @@ import { overviewSeasonId } from '@/lib/course-seasons'
 import { syncCoachSessionAssignments } from '@/lib/coach-session-duty'
 import { allCourses } from '@/lib/goodluck-data'
 import { buildCoachRosterCourses, rosterCourseId, type CoachRosterPayload, type RosterFeedback, type RosterProfile } from '@/lib/coach-roster'
+import { coachSeasonAllowsFormalAccess, coachSeasonIsReadOnly, seasonLastClassDate } from '@/lib/coach-season-access'
 
 /** Public roster projection intentionally omits emails, payloads and financial information. */
 const rosterColumns = 'id, source, season_id, course_season_course_id, course_slug, name, status, registration_status'
@@ -37,11 +38,15 @@ export async function getCoachRoster(coachId: string, requestedSeasonId = '', op
   const availableSeasons = (await getCourseSeasons({ includeRegistrationStats: false })).filter(season => season.status !== 'draft')
   const selectedSeasonId = overviewSeasonId(availableSeasons, requestedSeasonId)
   if (requestedSeasonId && !availableSeasons.some(season => season.id === requestedSeasonId)) throw new Error('找不到這個季度。')
-  const seasons = availableSeasons.map(({ id, code, name, status, isCurrent }) => ({ id, code, name, status, isCurrent }))
+  const seasons = availableSeasons.map((item) => ({
+    id: item.id, code: item.code, name: item.name, status: item.status, isCurrent: item.isCurrent,
+    lastClassDate: seasonLastClassDate(item),
+    readOnly: coachSeasonIsReadOnly(item),
+  }))
   const season = availableSeasons.find(item => item.id === selectedSeasonId)
   if (!season) return { seasons, selectedSeasonId: '', courses: [], access }
 
-  const historical = season.status === 'archived' || season.status === 'completed'
+  const historical = coachSeasonIsReadOnly(season)
   if (!historical) await syncCoachSessionAssignments()
   const courses = Object.entries(season.courseOfferingIds).map(([slug, id]) => ({
     id, slug, name: season.courseOverrides[slug]?.name || allCourses.find(course => course.slug === slug)?.name || slug,
@@ -89,7 +94,7 @@ export async function getCoachRoster(coachId: string, requestedSeasonId = '', op
     ownDetails.push(...(data ?? []))
   }
 
-  const allowFormalAccess = season.status === 'active' || season.status === 'enrolling'
+  const allowFormalAccess = coachSeasonAllowsFormalAccess(season)
   const formalProfiles: RosterProfile[] = []
   if (allowFormalAccess && ownDetails.some(row => row.status === 'approved')) {
     const { data: bindings, error: bindingError } = await supabaseAdmin.from('formal_coach_students')

@@ -3,6 +3,7 @@ export type FocusSeason = {
   code: string
   status: string
   isCurrent?: boolean
+  lastClassDate?: string
 }
 
 export type FocusCourse = {
@@ -13,6 +14,7 @@ export type FocusCourse = {
   isCurrentSeason?: boolean
   sessionDates: readonly string[]
   startTime?: string
+  lastClassDate?: string
 }
 
 export type AttendanceFocus = {
@@ -25,6 +27,11 @@ const missingTime = '99:99'
 
 export function isOperatingSeasonStatus(status: string | undefined) {
   return status === 'enrolling' || status === 'active'
+}
+
+export function isAttendanceSeasonOpen(season: { status?: string; lastClassDate?: string }, today: string) {
+  if (isOperatingSeasonStatus(season.status)) return true
+  return season.status === 'completed' && Boolean(season.lastClassDate) && today <= season.lastClassDate
 }
 
 export function isWorkbenchSeasonStatus(status: string | undefined) {
@@ -49,6 +56,7 @@ export function seasonsFromAttendanceCourses(courses: readonly FocusCourse[]): F
       code: course.seasonCode || '',
       status: course.seasonStatus || 'active',
       isCurrent: Boolean(course.isCurrentSeason),
+      lastClassDate: course.lastClassDate,
     })
   }
   return [...seasons.values()]
@@ -62,7 +70,11 @@ function byStartTime<T extends FocusCourse>(left: T, right: T) {
 export function pickAttendanceFocus(courses: readonly FocusCourse[], today: string): AttendanceFocus {
   const seasons = seasonsFromAttendanceCourses(courses)
   const seasonId = preferredOperatingSeasonId(seasons)
-  const operating = courses.filter((course) => isOperatingSeasonStatus(course.seasonStatus || 'active'))
+  const operating = courses.filter((course) => isAttendanceSeasonOpen({ status: course.seasonStatus || 'active', lastClassDate: course.lastClassDate }, today))
+  const todayCoursesAcrossOpenSeasons = operating.filter((course) => course.sessionDates.includes(today)).sort(byStartTime)
+  if (todayCoursesAcrossOpenSeasons.length) {
+    return { courseId: todayCoursesAcrossOpenSeasons[0].courseSeasonCourseId, sessionDate: today, seasonId: todayCoursesAcrossOpenSeasons[0].seasonId }
+  }
   const inSeason = operating.filter((course) => course.seasonId === seasonId)
   const candidates = inSeason.length ? inSeason : operating
   const empty = { courseId: '', sessionDate: '', seasonId }

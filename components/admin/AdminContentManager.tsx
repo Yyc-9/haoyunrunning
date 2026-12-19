@@ -1317,7 +1317,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
               </div>
               {showNewCourse && selectedSeason.status !== 'archived' ? (
                 <div className="mt-4 grid gap-3 rounded-lg border border-black/10 bg-white p-4 md:grid-cols-[minmax(0,1fr)_minmax(220px,.7fr)_auto] md:items-end">
-                  <Field label="新課程名稱"><input value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} className="apple-input" maxLength={180} placeholder="例如 2026 好運跑步訓練營 X 週一台北夜跑班" /></Field>
+                  <Field label="新課程名稱"><input value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} className="apple-input" maxLength={180} placeholder="例如 2026 好運跑步訓練營 X 週一臺北夜跑班" /></Field>
                   <Field label="介紹版型"><select value={newCourseTemplateSlug} onChange={(event) => setNewCourseTemplateSlug(event.target.value)} className="apple-input">{courses.map((course) => <option key={course.slug} value={course.slug}>{course.name}</option>)}</select></Field>
                   <button type="button" onClick={createSeasonCourse} className="apple-button-primary gap-2 px-5 py-3"><Plus className="h-4 w-4" />建立課程</button>
                   <p className="text-xs font-semibold leading-5 text-apple-gray-500 md:col-span-3">版型只繼承課程介紹架構；名稱、星期、城市、日期、教練、名額與價格都可獨立修改。新課程完成設定前預設不對外顯示。</p>

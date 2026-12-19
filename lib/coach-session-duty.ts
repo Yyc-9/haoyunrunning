@@ -15,6 +15,7 @@ import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { canAccessCoachAssignment } from '@/lib/coach-attendance-access'
+import { coachSeasonIsReadOnly } from '@/lib/coach-season-access'
 
 export const COACH_DUTY_TIME_ZONE = 'Asia/Taipei' as const
 export {
@@ -120,7 +121,7 @@ export type CoachDutyItem = {
 async function loadDutyCourses(options: { includeHistorical?: boolean } = {}): Promise<DutyCourse[]> {
   const seasons = await getCourseSeasons({ includeRegistrationStats: false })
   return seasons
-    .filter((season) => options.includeHistorical || season.isCurrent || ['enrolling', 'active'].includes(season.status))
+    .filter((season) => options.includeHistorical || season.isCurrent || ['enrolling', 'active'].includes(season.status) || (season.status === 'completed' && !coachSeasonIsReadOnly(season)))
     .flatMap((season) => {
       const managedCourses = applyCourseOverrides(season.courseOverrides, { includeInactive: true })
       return managedCourses.flatMap((course) => {

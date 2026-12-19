@@ -247,7 +247,7 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
                     </span>
                     <div>
                       <h3 className="text-lg font-black text-apple-gray-950">{step.title}</h3>
-                      <p className="mt-2 text-sm leading-7 text-apple-gray-600">{step.description}</p>
+                      {step.description ? <p className="mt-2 text-sm leading-7 text-apple-gray-600">{step.description}</p> : null}
                     </div>
                   </article>
                 ))}

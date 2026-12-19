@@ -108,6 +108,7 @@ export function toTraditionalWebsiteText(value: string) {
     .replaceAll('馬拉鬆', '馬拉松')
     .replaceAll('週賢峰', '周賢峰')
     .replaceAll('控製', '控制')
+    .replaceAll('台北', '臺北')
 }
 
 const traditionalToSimplifiedPairs = [...simplifiedToTraditionalPhrases, ...simplifiedToTraditionalCharacters]
