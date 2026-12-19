@@ -58,7 +58,7 @@ export default function RaceResultUpload({ onPreview }: { onPreview?: (raceName:
       <p className="mt-1 text-sm leading-6 text-apple-gray-600">上傳完賽時間後可解鎖初次完賽。這沿用你的賽事紀錄，不會另外建立付款。</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
         <label className="block text-sm font-semibold">賽事名稱
-          <input value={raceName} onChange={(event) => setRaceName(event.target.value)} className="apple-input mt-1 bg-white" placeholder="例如台北馬拉松" />
+          <input value={raceName} onChange={(event) => setRaceName(event.target.value)} className="apple-input mt-1 bg-white" placeholder="例如臺北馬拉松" />
         </label>
         <label className="block text-sm font-semibold">完賽時間
           <input value={finishTime} onChange={(event) => setFinishTime(event.target.value)} className="apple-input mt-1 bg-white" placeholder="1:45:20" inputMode="numeric" />

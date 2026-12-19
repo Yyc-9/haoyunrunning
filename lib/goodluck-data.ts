@@ -119,7 +119,7 @@ export const courseGroups: CourseGroup[] = [
       },
       {
         slug: 'taipei-night-run-wednesday',
-        name: '2026Q3週三台北夜跑班',
+        name: '2026Q3週三臺北夜跑班',
         weekday: '週三',
         location: '台北',
         period: '7/15 - 9/30',
@@ -128,7 +128,7 @@ export const courseGroups: CourseGroup[] = [
       },
       {
         slug: 'taipei-pb-tuesday',
-        name: '2026Q3週二台北PB班',
+        name: '2026Q3週二臺北PB班',
         weekday: '週二',
         location: '台北',
         period: '7/14 - 9/29',
@@ -173,7 +173,7 @@ export const courseGroups: CourseGroup[] = [
       },
       {
         slug: 'taipei-morning-run-saturday',
-        name: '2026Q3週六台北早鳥班',
+        name: '2026Q3週六臺北早鳥班',
         weekday: '週六',
         location: '台北',
         period: '7/11 - 9/19',
@@ -256,10 +256,10 @@ export const coachProfiles = {
     role: '跑班教練與馬拉松訓練營助教',
     imageUrl: '/coaches/2026/avatars/wu-wei-qiao.jpg',
     fullBodyImageUrl: '/coaches/2026/wu-wei-qiao.jpg',
-    bio: '曾任森林跑站助教、好運跑班教練、MIZUNO REBELLION 馬拉松訓練營助教，出身台北市立大學陸上競技系。',
+    bio: '曾任森林跑站助教、好運跑班教練、MIZUNO REBELLION 馬拉松訓練營助教，出身臺北市立大學陸上競技系。',
     specialties: ['跑步基礎訓練', '團練協助', '跑者體能建立'],
     style: '用穩定陪伴與動作提醒，幫助跑者在團練裡逐步累積。',
-    achievements: ['森林跑站助教', 'MIZUNO REBELLION 馬拉松訓練營助教', '台北市立大學陸上競技系'],
+    achievements: ['森林跑站助教', 'MIZUNO REBELLION 馬拉松訓練營助教', '臺北市立大學陸上競技系'],
     certifications: ['中華民國初級田徑專任教練證', '中華民國 C 級田徑裁判證', '中華民國 C 級田徑教練證', '體適能 C 級指導員'],
   },
   luoPeiCi: {
@@ -599,14 +599,14 @@ function getDefaultClassTime(course: Course) {
   const isMorningClass = course.name.includes('早鳥') || course.name.includes('早晨')
   if (isMorningClass && course.weekday.includes('六')) return '06:37'
   if (isMorningClass) return '05:37'
-  const isTaipeiNightClass = course.location.includes('台北')
+  const isTaipeiNightClass = course.location.includes('台北') || course.location.includes('臺北')
   const isTuesdayHsinchuCityClass = course.weekday.includes('二') && course.location === '新竹市'
   if (isTaipeiNightClass || isTuesdayHsinchuCityClass) return '19:07（1.5-2 小時）'
   return '19:27（1.5-2 小時）'
 }
 
 function getDefaultMeetingPoint(course: Course) {
-  if (course.location.includes('台北')) return '台大田徑場'
+  if (course.location.includes('台北') || course.location.includes('臺北')) return '台大田徑場'
   if (course.location === '竹北') return '竹縣第一運動場'
   if (course.location === '竹南') return '竹南運動公園田徑場'
   if (course.location === '新竹' || course.location === '新竹市') return '竹市體育場'

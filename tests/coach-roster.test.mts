@@ -12,6 +12,7 @@ function load(path: string, modules: Record<string, unknown> = {}) {
   })
   return exports
 }
+import * as seasonAccess from '../lib/coach-season-access.ts'
 const { buildCoachRosterCourses, coachRosterSummary } = load('../lib/coach-roster.ts', {
   './coach-registration': load('../lib/coach-registration.ts'), './course-capacity': load('../lib/course-capacity.ts'),
 }) as typeof import('../lib/coach-roster')
@@ -108,6 +109,7 @@ test('server reads all pages and only fetches private fields for assigned enroll
     '@/lib/course-seasons-server': { getCourseSeasons: async () => [{ id: 'q4', code: '2026-Q4', name: '第四季', status: 'enrolling', isCurrent: true, courseOfferingIds: { 'own-class': 'own', 'other-class': 'other' }, courseOverrides: {} }] },
     '@/lib/course-seasons': { overviewSeasonId: () => 'q4' }, '@/lib/coach-session-duty': { syncCoachSessionAssignments: async () => { syncCount++ } },
     '@/lib/goodluck-data': { allCourses: [] }, '@/lib/coach-roster': { buildCoachRosterCourses, rosterCourseId: (row: Record<string, unknown>) => row.course_season_course_id },
+    '@/lib/coach-season-access': seasonAccess,
   }) as typeof import('../lib/coach-roster-server')
   const result = await getCoachRoster('coach-a')
   assert.equal(syncCount, 1)
@@ -161,6 +163,7 @@ test('archived classes recover explicit historical teaching permissions without 
     }] },
     '@/lib/course-seasons': { overviewSeasonId: () => 'q3' }, '@/lib/coach-session-duty': { syncCoachSessionAssignments: async () => { syncCount++ } },
     '@/lib/goodluck-data': { allCourses: [] }, '@/lib/coach-roster': { buildCoachRosterCourses, rosterCourseId: (row: Record<string, unknown>) => row.course_season_course_id },
+    '@/lib/coach-season-access': seasonAccess,
   }) as typeof import('../lib/coach-roster-server')
   const result = await getCoachRoster('coach-a', 'q3')
   assert.equal(syncCount, 0, 'reading an archived roster must not synchronize or change current assignments')
@@ -204,6 +207,7 @@ test('super admin roster returns every class with contact fields and does not qu
     '@/lib/course-seasons-server': { getCourseSeasons: async () => [{ id: 'q4', code: '2026-Q4', name: '第四季', status: 'enrolling', isCurrent: true, courseOfferingIds: { 'own-class': 'own', 'other-class': 'other' }, courseOverrides: {} }] },
     '@/lib/course-seasons': { overviewSeasonId: () => 'q4' }, '@/lib/coach-session-duty': { syncCoachSessionAssignments: async () => {} },
     '@/lib/goodluck-data': { allCourses: [] }, '@/lib/coach-roster': { buildCoachRosterCourses, rosterCourseId: (row: Record<string, unknown>) => row.course_season_course_id },
+    '@/lib/coach-season-access': seasonAccess,
   }) as typeof import('../lib/coach-roster-server')
   const result = await getCoachRoster('coach-admin', '', { includeAllClasses: true })
   assert.equal(result.access, 'admin')

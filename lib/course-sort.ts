@@ -72,7 +72,7 @@ export function courseMatchesCity(location: string, city: string) {
 
 export function displayCourseLocation(value: string) {
   const location = normalizeCourseLocation(value)
-  return location === '台北' ? '台北市' : location
+  return location === '台北' ? '臺北市' : location
 }
 
 export function displayCourseCityFilter(value: string) {

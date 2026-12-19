@@ -7,6 +7,7 @@ import {
 import { coursePublicPath, coursePublicSlug } from '@/lib/public-course-slugs'
 import { previousActivitiesDescription, publishedActivitiesDescription, publishedCourseFaqs } from '@/lib/published-site-copy'
 import type { CourseOverride, HomeActivity, SiteContent } from '@/lib/site-content'
+import { displayTaipeiSpellingDeep } from '@/lib/taipei-display'
 
 export type PublicPricingSummary = {
   kind: 'remaining' | 'ended'
@@ -234,40 +235,20 @@ function presentHome(home: SiteContent['home']): SiteContent['home'] {
   }
 }
 
-const COURSE_OVERVIEW_INSTAGRAM_CLAUSES: Array<[string, string]> = [
-  ['如果對報名有任何問題，歡迎諮詢好運官方Instagram。', ''],
-  ['如果對報名有任何問題，歡迎諮詢好運官方 Instagram。', ''],
-  ['歡迎諮詢好運官方Instagram，', ''],
-  ['歡迎諮詢好運官方 Instagram，', ''],
-  ['有問題再問 Instagram，', ''],
-  ['有問題再問 Instagram。', ''],
-  ['，不確定時可透過 Instagram 諮詢。', '。'],
-  ['；若不確定，可透過 Instagram 詢問。', '。'],
-  ['；想先了解費用，也歡迎諮詢好運官方 Instagram。', '。'],
-  ['，請先透過 Instagram 詢問。', '。'],
-  ['，請先透過 Instagram 諮詢。', '。'],
-  ['請先透過 Instagram 詢問。', ''],
-  ['請先透過 Instagram 諮詢。', ''],
-]
-
-function stripCourseOverviewInstagram(description: string) {
-  const withoutInstagram = COURSE_OVERVIEW_INSTAGRAM_CLAUSES.reduce(
-    (text, [clause, replacement]) => text.replaceAll(clause, replacement),
-    description,
-  )
-  return withoutInstagram.replace(/[ \t]{2,}/g, ' ').replace(/。{2,}/g, '。').trim()
-}
-
 function presentCoursesPage(page: SiteContent['coursesPage']): SiteContent['coursesPage'] {
-  const signupDescription = '在課程頁先看剩餘課次與費用估算，再點「登入後確認費用並報名」。不必改走表單或私訊才算報名。'
   return {
     ...page,
     // The approved FAQ copy is rendered from code so publishing this branch does not write site_content.
     faqs: publishedCourseFaqs,
-    guideSteps: page.guideSteps.map((step) => ({
-      ...step,
-      description: stripCourseOverviewInstagram(step.title.includes('報名') ? signupDescription : step.description),
-    })),
+    guideSteps: page.guideSteps.map((step, index) => {
+      if (index === 0 || step.title === '查看本期課表') {
+        return { ...step, description: '先依照星期、地區與上課時間，找到能穩定參加的班級。' }
+      }
+      if (index === 2 || index === 3 || step.title === '填寫專屬報名表' || step.title === '完成匯款與核對') {
+        return { ...step, description: '' }
+      }
+      return step
+    }),
   }
 }
 
@@ -278,14 +259,14 @@ export function presentPublicContent(
   seatCounts: Record<string, number>,
   now = new Date(),
 ): SiteContent {
-  return {
+  return displayTaipeiSpellingDeep({
     ...content,
     seasonalUpdate: publicSeasonalPayload(),
     activities: presentActivities(content.activities),
     home: presentHome(content.home),
     coursesPage: presentCoursesPage(content.coursesPage),
     courseOverrides: presentCourseOverrides(content.courseOverrides, billing, capacities, seatCounts, now),
-  }
+  })
 }
 
 export function courseHasPublicSlug(slug: string) {

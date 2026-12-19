@@ -23,6 +23,7 @@ type AttendanceCourse = {
   seasonCode?: string
   seasonStatus?: string
   isCurrentSeason?: boolean
+  lastClassDate?: string
   courseSeasonCourseId: string
   courseSlug: string
   courseName: string

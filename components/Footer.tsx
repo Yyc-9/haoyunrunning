@@ -13,14 +13,14 @@ export default function Footer() {
 
   const footerLinks = [
     {
-      title: '參加好運',
+      title: '加入好運',
       links: [
         { name: '訓練課程', href: '/courses' },
         { name: '團練說明', href: '/group-signup' },
       ],
     },
     {
-      title: '探索',
+      title: '關於好運',
       links: [
         { name: '團隊陣容', href: '/team' },
         { name: '榮耀徽章', href: '/achievements' },
@@ -30,13 +30,13 @@ export default function Footer() {
       ],
     },
     {
-      title: '聯絡',
+      title: '聯絡我們',
       links: [
         { name: 'Instagram', href: brand.instagramUrl },
       ],
     },
     {
-      title: '法律與政策',
+      title: '服務與規範',
       links: [
         { name: '隱私權政策', href: '/privacy' },
         { name: '課程服務條款', href: '/terms' },

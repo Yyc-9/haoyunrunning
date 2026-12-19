@@ -100,7 +100,7 @@ export default function CoachStudentsClient({ previewRoster, initialSeasonId = '
     rejected: sum.rejected + (course.paymentCounts?.rejected ?? 0),
   }), { approved: 0, pending_review: 0, pending_transfer: 0, rejected: 0 })
   const season = roster?.seasons.find(item => item.id === roster.selectedSeasonId)
-  const historical = season?.status === 'archived' || season?.status === 'completed'
+  const historical = season?.readOnly ?? (season?.status === 'archived' || season?.status === 'completed')
   const filteredGroups = useMemo(() => {
     const term = query.trim().toLowerCase()
     return visibleCourses.map(course => ({ ...course, students: course.students.filter(student => {

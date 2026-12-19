@@ -306,7 +306,7 @@ export const defaultHomeContent: HomeContent = {
   features: [
     { title: '初心到菁英都能加入', description: '依照程度安排初心補習班、初階班、夜跑班、早鳥班與 PB 班' },
     { title: '清楚的週期訓練', description: '以 12 週為一個節奏，逐步建立體能、速度、耐力與賽事狀態' },
-    { title: '台灣多地團練', description: '本期整理台北、新竹、竹北、竹南等班級資訊' },
+    { title: '台灣多地團練', description: '本期整理臺北、新竹、竹北、竹南等班級資訊' },
     { title: '現場動作與配速指導', description: '教練在團練現場觀察跑姿、節奏與完成狀況，提供當下建議' },
     { title: '目標導向訓練', description: '依照 5000m、10000m、半馬、全馬與 PB 目標安排訓練重點' },
     { title: '跑者社群陪伴', description: '讓每一位跑者認識跑步、嘗試跑步，最後真正愛上跑步' },
@@ -349,7 +349,7 @@ export const defaultAboutContent: AboutContent = {
   audienceDescription: '我們不把跑者分成「會跑」或「不會跑」。每個人都有自己的起點，也有自己的目標。好運跑班希望做的是，讓你知道今天為什麼這樣跑，這週為什麼這樣練，下一個階段又要怎麼調整。',
   audienceTags: ['新手小白', '業餘跑者', '專業跑者', '菁英跑者', '5000m / 10000m 備賽', '半馬 / 全馬備賽'],
   facts: [
-    { title: '台灣多地開課', description: '本期台北、新竹、竹北、竹南等班級同步整理上線。' },
+    { title: '台灣多地開課', description: '本期臺北、新竹、竹北、竹南等班級同步整理上線。' },
     { title: '週期化訓練', description: '以固定週期建立跑力，讓課表、團練與恢復彼此銜接。' },
     { title: '教練與社群支援', description: '學員回報訓練感受，教練依照狀態調整，讓進步不是孤單發生。' },
   ],
@@ -364,17 +364,17 @@ export const defaultCoursesPageContent: CoursesPageContent = {
   guideLabel: 'REGISTRATION GUIDE',
   guideTitle: '如何加入課程？',
   guideSteps: [
-    { title: '查看本期課表', description: '先依照星期、城市與上課時間，找到能穩定參加的班級。' },
+    { title: '查看本期課表', description: '先依照星期、地區與上課時間，找到能穩定參加的班級。' },
     { title: '進入課程詳情', description: '點擊課表中的課程卡片，確認訓練方向、教練與適合對象。' },
-    { title: '填寫專屬報名表', description: '在課程詳情最下方點擊「立即報名」，登入後完成資料與計費確認。' },
-    { title: '完成匯款與核對', description: '依網站顯示的金額完成匯款並提交後五碼，財務核對後即完成報名。' },
+    { title: '填寫專屬報名表', description: '' },
+    { title: '完成匯款與核對', description: '' },
   ],
   faqTitle: '常見問題',
   faqs: publishedCourseFaqs,
   highlights: [
     { title: '新一期課程', description: '當期日期與開放班級以本頁課表及課程詳情為準。' },
     { title: '多目標備賽', description: '涵蓋 5000m、10000m、半馬、全馬與 PB 目標。' },
-    { title: '多地團練', description: '台北、新竹、竹北、竹南等班級依季度安排開課。' },
+    { title: '多地團練', description: '臺北、新竹、竹北、竹南等班級依季度安排開課。' },
   ],
 }
 

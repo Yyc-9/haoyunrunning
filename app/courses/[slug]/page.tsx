@@ -3,6 +3,7 @@ import CourseDetailClient from './CourseDetailClient'
 import { allCourses } from '@/lib/goodluck-data'
 import { getManagedCourses } from '@/lib/managed-courses-server'
 import { coursePublicPath, coursePublicSlug, courseStorageSlug } from '@/lib/public-course-slugs'
+import { displayTaipeiSpelling, displayTaipeiSpellingDeep } from '@/lib/taipei-display'
 
 type CourseDetailPageProps = {
   params: Promise<{
@@ -30,12 +31,12 @@ export async function generateMetadata({ params }: CourseDetailPageProps) {
   return {
     title: course.slug === 'hsinchu-beginner-tuesday-2'
       ? '新竹市初階跑步班｜週二晚間｜好運跑班'
-      : `${course.title} - 好運跑班`,
-    description: course.slogan,
+      : `${displayTaipeiSpelling(course.title)} - 好運跑班`,
+    description: displayTaipeiSpelling(course.slogan),
     alternates: { canonical: coursePublicPath(course.slug) },
     openGraph: {
-      title: `${course.title} - 好運跑班`,
-      description: course.slogan,
+      title: `${displayTaipeiSpelling(course.title)} - 好運跑班`,
+      description: displayTaipeiSpelling(course.slogan),
       url: coursePublicPath(course.slug),
     },
   }
@@ -46,5 +47,5 @@ export default async function CourseDetailPage({ params }: CourseDetailPageProps
   if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug))
   const course = (await getManagedCourses()).find((item) => item.slug === courseStorageSlug(slug))
 
-  return <CourseDetailClient course={course ?? null} />
+  return <CourseDetailClient course={course ? displayTaipeiSpellingDeep(course) : null} />
 }

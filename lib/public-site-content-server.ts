@@ -7,6 +7,7 @@ import { loadPublicSeatCounts } from '@/lib/managed-courses-server'
 import { presentPublicContent } from '@/lib/public-course-presentation'
 import { siteContentFromRows } from '@/lib/site-content'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { displayTaipeiSpellingDeep } from '@/lib/taipei-display'
 
 // Request-scoped deduplication only; never cache an error as published content.
 export const getPublicSiteContent = cache(async () => {
@@ -27,11 +28,11 @@ export const getPublicSiteContent = cache(async () => {
   const published = applyCourseSeasonToContent(siteContentFromRows(data), currentSeason)
   const content = currentSeason
     ? presentPublicContent(published, currentSeason.courseBillingConfigs, currentSeason.courseCapacities, seatCounts)
-    : published
+    : displayTaipeiSpellingDeep(published)
   return {
     content: {
       ...content,
-      coachProfiles: coachPublicProfilesFromRows(coachRows as CoachPublicProfileRow[]),
+      coachProfiles: displayTaipeiSpellingDeep(coachPublicProfilesFromRows(coachRows as CoachPublicProfileRow[])),
     },
     currentSeason: currentSeason ? { id: currentSeason.id, code: currentSeason.code, name: currentSeason.name } : null,
     source: 'database' as const,

@@ -2,11 +2,12 @@ import { attendanceCourseLabel, validateMakeupTarget, type CoachLeaveOption } fr
 import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { coachSeasonIsReadOnly } from '@/lib/coach-season-access'
 
 // Only schedules and aggregate seat availability leave this helper, never another class's student data.
 export async function getCoachLeaveOptions(seasonId: string, homeCourseId: string, sessionDate: string, originalHomeId = homeCourseId): Promise<CoachLeaveOption[]> {
   const season = (await getCourseSeasons({ includeRegistrationStats: false })).find(item => item.id === seasonId)
-  if (!season || !['active', 'enrolling'].includes(season.status)) return []
+  if (!season || season.status === 'draft' || coachSeasonIsReadOnly(season)) return []
   const courses = applyCourseOverrides(season.courseOverrides, { onlyConfigured: true, includeInactive: true })
   const home = courses.find(item => season.courseOfferingIds[item.slug] === homeCourseId)
   if (!home || !supabaseAdmin) return []

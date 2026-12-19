@@ -8,6 +8,7 @@ import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { allowedSessionDateSet, filterCourseEnrollmentsByAccess, filterCourseMakeupsBySessionAccess, filterRowsBySessionAccess, isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
 import { syncCoachSessionAssignments } from '@/lib/coach-session-duty'
+import { coachCanAccessSeasonAttendance, seasonLastClassDate } from '@/lib/coach-season-access'
 import { getCoachLeaveOptions } from '@/lib/coach-leave-options'
 import { getIsolatedMondayCourse, getIsolatedTestAccount, isolatedTestStudentFixtures, updateIsolatedTestState } from '@/lib/test-account'
 
@@ -101,12 +102,9 @@ async function loadAccess(request: NextRequest) {
   }
 
   // Drafts and archived quarters stay in the database. They are not attendance targets.
-  // Completed quarters remain available for an administrator correction, but never as the default.
-  const activeSeasons = seasons.filter((season) => {
-    if (season.status === 'draft' || season.status === 'archived') return false
-    if (isAdmin) return season.status === 'enrolling' || season.status === 'active' || season.status === 'completed'
-    return season.status === 'enrolling' || season.status === 'active'
-  })
+  // A completed previous quarter stays open for coaches until its last class.
+  // Administrators can still correct a completed quarter after that date.
+  const activeSeasons = seasons.filter((season) => coachCanAccessSeasonAttendance(season, { isAdmin }))
   const courseNames = new Map<string, string>()
   const courses = activeSeasons.flatMap((season) => {
     // Public listing visibility must not hide an assigned class from its coach.
@@ -136,6 +134,7 @@ async function loadAccess(request: NextRequest) {
         seasonCode: season.code || '',
         seasonStatus: season.status,
         isCurrentSeason: season.isCurrent,
+        lastClassDate: seasonLastClassDate(season),
         courseSeasonCourseId,
         courseSlug: course.slug,
         courseName: course.name,

@@ -2,7 +2,7 @@ import { buildCoachRosterCourses, type CoachRosterPayload } from './coach-roster
 
 const seasonId = 'demo-season'
 const courses = [
-  { id: 'demo-class-a', slug: 'demo-a', name: '26Q4 週二台北 PB 班' },
+  { id: 'demo-class-a', slug: 'demo-a', name: '26Q4 週二臺北 PB 班' },
   { id: 'demo-class-b', slug: 'demo-b', name: '26Q4 週三竹北夜跑班' },
   { id: 'demo-class-c', slug: 'demo-c', name: '26Q4 週四竹南初階班' },
 ]
