@@ -31,7 +31,7 @@ export function isOperatingSeasonStatus(status: string | undefined) {
 
 export function isAttendanceSeasonOpen(season: { status?: string; lastClassDate?: string }, today: string) {
   if (isOperatingSeasonStatus(season.status)) return true
-  return season.status === 'completed' && Boolean(season.lastClassDate) && today <= season.lastClassDate
+  return season.status === 'completed' && typeof season.lastClassDate === 'string' && today <= season.lastClassDate
 }
 
 export function isWorkbenchSeasonStatus(status: string | undefined) {
