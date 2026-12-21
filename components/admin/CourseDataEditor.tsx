@@ -188,7 +188,7 @@ export function CourseDataEditor({
             onMeetingPoint={(meetingPoint) => setDraft((current) => ({ ...current, meetingPoint }))}
             onTargetAudience={() => undefined}
             onFocus={() => undefined}
-            whereMeeting={t('課表卡片地點的後半、課程詳情集合點、報名頁地點。', 'The second half of the timetable location, the class-page meeting point, and the registration location.')}
+            whereMeeting={t('課表卡片地點的後半、課程詳情集合點、報名頁地點。常用田徑場在最上面，其他公共田徑場依縣市排列，也可以搜尋或手填。', 'The second half of the timetable location, the class-page meeting point, and the registration location. Frequent tracks are first. Other public tracks are grouped by county, and you can search or type another place.')}
           />
       </EditorGroup>
 
