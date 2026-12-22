@@ -75,6 +75,7 @@ function enrollmentEnvironment(config: typeof question | undefined = question) {
     '@/lib/test-account': { getIsolatedTestAccount: async () => null, updateIsolatedTestState: async () => null },
     '@/lib/course-pricing-token': { verifyCourseQuoteToken: () => ({ email: 'test@example.invalid', courseSlug: 'mixed', seasonId: 'season', referrer: '', quote }) },
     '@/lib/payment-workflow': { transitionRemittanceStatus: () => 'pending_review' },
+    '@/lib/returning-student': { getReturningStudent: async () => ({ data: { name: '測試學員' }, error: null }) },
   }
   const require = createRequire(import.meta.url)
   const ts = require('typescript')
