@@ -12,22 +12,13 @@ import { calculateCourseRegistrationQuote, getCoursePricingOptions } from '@/lib
 import { createCourseQuoteToken, verifyCourseQuoteToken } from '@/lib/course-pricing-token'
 import { transitionRemittanceStatus } from '@/lib/payment-workflow'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
+import { getReturningStudent } from '@/lib/returning-student'
 import {
   COURSE_TERMS_VERSION,
   INVOICE_NOTICE_VERSION,
   PRIVACY_POLICY_VERSION,
   REFUND_POLICY_VERSION,
 } from '@/lib/legal-content'
-
-async function getLegacyStudent(email: string) {
-  const { data, error } = await supabaseAdmin!
-    .from('legacy_students')
-    .select('name')
-    .eq('email', email)
-    .maybeSingle()
-
-  return { data, error }
-}
 
 async function getVerifiedReferrer(referrer: string, applicantEmail: string) {
   const email = referrer.trim().toLowerCase()
@@ -141,7 +132,7 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    getLegacyStudent(email),
+    getReturningStudent(email, currentSeason.id),
   ])
 
   if (enrollmentResult.error || legacyResult.error) {
@@ -191,16 +182,16 @@ export async function POST(request: NextRequest) {
 
   const email = user.email.trim().toLowerCase()
   if (intent === 'course_pricing_quote') {
-    const legacyResult = await getLegacyStudent(email)
-    if (legacyResult.error) {
-      return NextResponse.json({ error: legacyResult.error.message }, { status: 500 })
+    const returningResult = await getReturningStudent(email, currentSeason.id)
+    if (returningResult.error) {
+      return NextResponse.json({ error: returningResult.error.message }, { status: 500 })
     }
 
     try {
       const referrer = await getVerifiedReferrer(cleanText(body.referrer, 200), email)
       const quote = calculateCourseRegistrationQuote({
         config: currentSeason.courseBillingConfigs[courseSlug],
-        isReturning: Boolean(legacyResult.data),
+        isReturning: Boolean(returningResult.data),
         referrerProvided: Boolean(referrer.email),
         referrerVerified: referrer.verified,
         billingStartSessionDate: cleanText(body.billingStartSessionDate, 10),
@@ -280,12 +271,12 @@ export async function POST(request: NextRequest) {
 
   if (intent === 'direct_site_registration') {
     const registration = body.registration ?? {}
-    const legacyResult = await getLegacyStudent(email)
-    if (legacyResult.error) {
-      return NextResponse.json({ error: legacyResult.error.message }, { status: 500 })
+    const returningResult = await getReturningStudent(email, currentSeason.id)
+    if (returningResult.error) {
+      return NextResponse.json({ error: returningResult.error.message }, { status: 500 })
     }
-    const studentType = legacyResult.data ? 'returning' : 'new'
-    const studentName = cleanText(registration.studentName, 200) || cleanText(legacyResult.data?.name, 200)
+    const studentType = returningResult.data ? 'returning' : 'new'
+    const studentName = cleanText(registration.studentName, 200) || cleanText(returningResult.data?.name, 200)
     const phone = cleanText(registration.phone, 80)
     const lineId = cleanText(registration.lineId, 120)
     const emergencyContactName = cleanText(registration.emergencyContactName, 200)
@@ -386,7 +377,7 @@ export async function POST(request: NextRequest) {
           registrationQuestionAnswer: questionAnswer,
           studentType,
           enrollmentTiming: tokenPayload.quote.enrollmentTiming,
-          legacyStudentMatched: Boolean(legacyResult.data),
+          legacyStudentMatched: Boolean(returningResult.data),
           lineId,
           emergencyContactName,
           emergencyContactPhone,
