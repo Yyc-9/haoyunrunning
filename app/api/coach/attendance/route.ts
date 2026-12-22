@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAdminProfile } from '@/lib/admin-auth'
 import { getDefaultCourseCoachKeys } from '@/lib/coach-profiles'
 import { attendanceCourseLabel, taipeiDateKey, type CourseAttendanceStatus } from '@/lib/course-attendance'
+import { COACH_ATTENDANCE_WINDOW_MESSAGE, coachAttendanceStartTime, coachAttendanceWindowOpen } from '@/lib/coach-duty-policy'
 import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
 import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
@@ -59,7 +60,7 @@ async function loadAccess(request: NextRequest) {
     const courses = [{
       seasonId: course.seasonId, seasonName: course.seasonName, courseSeasonCourseId: course.courseSeasonCourseId,
       courseSlug: course.courseSlug, courseName: course.courseName, weekday: course.weekday, location: course.location,
-      meetingPoint: course.meetingPoint, sessionDates: course.sessionDates,
+      meetingPoint: course.meetingPoint, startTime: course.startTime, classTime: course.classTime, sessionDates: course.sessionDates,
     }]
     return { user, courses, courseNames: new Map([[`${course.seasonId}:${course.courseSlug}`, attendanceCourseLabel(course.courseName)]]), testAccount }
   }
@@ -142,6 +143,7 @@ async function loadAccess(request: NextRequest) {
         location: course.location,
         meetingPoint: course.meetingPoint || '',
         startTime: season.courseOverrides[course.slug]?.startTime || '',
+        classTime: course.classTime || course.time || '',
         sessionDates: [...new Set(allowedSessionDates)].sort(),
       }]
     })
@@ -346,6 +348,10 @@ export async function POST(request: NextRequest) {
       })
       return NextResponse.json({ message: body.cancelled ? '測試課次已標記停課，不影響正式課表。' : '測試課次已恢復。', isolatedTest: true }, { headers: noStoreHeaders })
     }
+    const startTime = coachAttendanceStartTime(course.startTime || '', course.classTime || '')
+    if (!coachAttendanceWindowOpen(sessionDate, startTime, course.classTime || '')) {
+      return NextResponse.json({ error: startTime ? COACH_ATTENDANCE_WINDOW_MESSAGE : '本堂尚未設定簽到判定開始時間，請聯絡管理員補齊。' }, { status: 400, headers: noStoreHeaders })
+    }
     const allowedIds = new Set(isolatedTestStudentFixtures().map((row) => row.id))
     const requested = (body.records ?? []).slice(0, 20).map((record) => ({
       enrollmentId: cleanText(record.enrollmentId, 80), status: record.status, note: cleanText(record.note, 300),
@@ -377,8 +383,19 @@ export async function POST(request: NextRequest) {
       : '已恢復本堂課程，可重新進行點名。' }, { headers: noStoreHeaders })
   }
 
-  if (sessionDate > taipeiDateKey()) {
-    return NextResponse.json({ error: '尚未開始的課次不能提前點名。' }, { status: 400, headers: noStoreHeaders })
+  const isAdmin = 'includesEveryOperatingClass' in access && access.includesEveryOperatingClass
+  if (isAdmin) {
+    if (sessionDate > taipeiDateKey()) {
+      return NextResponse.json({ error: '尚未開始的課次不能提前點名。' }, { status: 400, headers: noStoreHeaders })
+    }
+  } else {
+    const startTime = coachAttendanceStartTime(course.startTime || '', course.classTime || '')
+    if (!startTime) {
+      return NextResponse.json({ error: '本堂尚未設定簽到判定開始時間，請聯絡管理員補齊。' }, { status: 409, headers: noStoreHeaders })
+    }
+    if (!coachAttendanceWindowOpen(sessionDate, startTime, course.classTime || '')) {
+      return NextResponse.json({ error: COACH_ATTENDANCE_WINDOW_MESSAGE }, { status: 400, headers: noStoreHeaders })
+    }
   }
 
   const requested = (body.records ?? []).slice(0, 120).map((record) => ({

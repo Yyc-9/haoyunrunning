@@ -5,6 +5,9 @@ import {
   canRecordCoachCheckin,
   canRequestLeaveAtState,
   coachDutyActionCoachId,
+  COACH_CHECKIN_WINDOW_MESSAGE,
+  coachDutyLeaveWindow,
+  coachDutyMakeupOpen,
 } from '@/lib/coach-duty-policy'
 import { normalizeCoachCheckInPlace } from '@/lib/coach-checkin-location'
 import { coachDutyItemsForDisplay } from '@/lib/coach-compensation-display'
@@ -60,8 +63,10 @@ export async function GET(request: NextRequest) {
         const checkin = checkins[sessionDate]
         const leave = leaves[sessionDate]
         const window = coachDutyWindow(sessionDate, course.startTime, now)
-        const attendanceState = checkin?.punctuality
-          ?? (leave?.status === 'approved' ? 'leave_approved' : window.phase === 'missing' ? 'missing_start_time' : window.phase === 'upcoming' ? 'upcoming' : window.phase === 'open' ? 'check_in_open' : 'not_checked_in')
+        const makeupOpen = coachDutyMakeupOpen(sessionDate, now)
+        const attendanceState = checkin
+          ? (checkin.checkedInAt && new Date(checkin.checkedInAt).getTime() >= new Date(`${sessionDate}T00:00:00+08:00`).getTime() + 24 * 60 * 60_000 ? 'makeup' : 'on_time')
+          : (leave?.status === 'approved' ? 'leave_approved' : window.phase === 'missing' ? 'missing_start_time' : window.phase === 'upcoming' ? 'upcoming' : window.phase === 'open' ? 'check_in_open' : makeupOpen ? 'makeup_open' : 'not_checked_in')
         return {
           id, seasonId: course.seasonId, seasonName: course.seasonName, courseSeasonCourseId: course.courseSeasonCourseId,
           courseSlug: course.courseSlug, courseName: course.courseName, weekday: course.weekday, location: course.location,
@@ -71,7 +76,7 @@ export async function GET(request: NextRequest) {
           substituteCoachId: '', substituteCoachName: '', substituteResponse: 'none', adminStatus: leave ? 'pending' : 'not_required', adminReason: '',
           attendanceState, checkedInAt: checkin?.checkedInAt ?? '', punctuality: checkin?.punctuality ?? '', checkInPlace: null, manualCorrection: false,
           canViewCheckIn: !leave,
-          canCheckIn: !checkin && !leave && window.phase === 'open', checkInOpensAt: window.opensAt?.toISOString() ?? '',
+          canCheckIn: !checkin && !leave && (window.phase === 'open' || makeupOpen), checkInOpensAt: window.opensAt?.toISOString() ?? '',
           canRequestLeave: !checkin && !leave, canRespondSubstitute: false,
           managedByAdmin: false,
           salaryStatus: 'pending_rate', salaryStatusLabel: '待設定課酬', isCancelled: false,
@@ -114,12 +119,12 @@ export async function POST(request: NextRequest) {
     if (intent === 'check_in') {
       const now = new Date()
       const punctuality = coachDutyPunctuality(sessionDate, course.startTime, now)
-      if (!punctuality) return NextResponse.json({ error: '目前不在簽到開放時間內；簽到僅限課前 15 分鐘至開課後 15 分鐘。' }, { status: 409, headers })
+      if (!punctuality) return NextResponse.json({ error: coachDutyMakeupOpen(sessionDate, now) ? '目前不在補簽時間內；補簽僅限隔天。' : COACH_CHECKIN_WINDOW_MESSAGE }, { status: 409, headers })
       await updateIsolatedTestState(testAccount, (state) => ({
         ...state,
         dutyCheckins: { ...(state.dutyCheckins as Record<string, unknown> | undefined), [sessionDate]: { checkedInAt: now.toISOString(), punctuality } },
       }))
-      return NextResponse.json({ message: punctuality === 'on_time' ? '測試沙盒已記錄準時簽到。' : '測試沙盒已記錄遲到簽到。', isolatedTest: true }, { headers })
+      return NextResponse.json({ message: coachDutyMakeupOpen(sessionDate, now) && coachDutyWindow(sessionDate, course.startTime, now).phase !== 'open' ? '測試沙盒已記錄補簽。' : '測試沙盒已記錄簽到。', isolatedTest: true }, { headers })
     }
     if (intent === 'request_leave') {
       const reason = clean(body.reason, 800)
@@ -175,6 +180,7 @@ export async function POST(request: NextRequest) {
       if (!startTime) return NextResponse.json({ error: '本堂尚未設定簽到判定開始時間，請聯絡管理員補齊。' }, { status: 409, headers })
       const now = new Date()
       const window = coachDutyWindow(assignment.session_date, startTime, now)
+      const makeupOpen = coachDutyMakeupOpen(assignment.session_date, now)
       if (cancellation) return NextResponse.json({ error: '本堂已停課，不需要簽到。' }, { status: 409, headers })
       if (!canRecordCoachCheckin({
         cancelled: Boolean(cancellation),
@@ -185,13 +191,14 @@ export async function POST(request: NextRequest) {
         isAdmin: managedByAdmin,
         userId: auth.user.id,
         windowPhase: window.phase,
+        makeupOpen,
       })) {
         if (existingCheckin) return NextResponse.json({ error: '本堂已經完成簽到。' }, { status: 409, headers })
-        if (window.phase !== 'open') return NextResponse.json({ error: '目前不在簽到開放時間內；簽到僅限課前 15 分鐘至開課後 15 分鐘。' }, { status: 409, headers })
+        if (window.phase !== 'open' && !(makeupOpen && !managedByAdmin)) return NextResponse.json({ error: makeupOpen ? '管理員代登仍限當天簽到窗口；隔天請由教練本人補簽，或使用人工修正。' : '目前不在簽到開放時間內；當天簽到限課前 45 分鐘至 24:00，補簽僅限隔天。' }, { status: 409, headers })
         return NextResponse.json({ error: '課次狀態已變更，請重新整理後再操作。' }, { status: 409, headers })
       }
       const punctuality = coachDutyPunctuality(assignment.session_date, startTime, now)
-      if (!punctuality) return NextResponse.json({ error: '目前不在簽到開放時間內；簽到僅限課前 15 分鐘至開課後 15 分鐘。' }, { status: 409, headers })
+      if (!punctuality) return NextResponse.json({ error: '目前不在簽到開放時間內；當天簽到限課前 45 分鐘至 24:00，補簽僅限隔天。' }, { status: 409, headers })
       const { data: transition, error } = await applyAtomicDutyTransition(assignment.id, auth.user.id, 'check_in', { reason })
       if (error) {
         return NextResponse.json({ error: error.message || '簽到狀態已變更，請重新整理。' }, { status: 409, headers })
@@ -199,8 +206,8 @@ export async function POST(request: NextRequest) {
       const placeNote = await rememberCoachCheckInPlace(assignment.course_season_course_id, assignment.id, body.place)
       return NextResponse.json({
         message: (managedByAdmin
-          ? punctuality === 'on_time' ? '已為本堂實際授課教練代登準時到課。' : '已為本堂實際授課教練代登遲到到課。'
-          : punctuality === 'on_time' ? '已完成準時簽到。' : '已完成遲到簽到。') + placeNote,
+          ? '已為本堂實際授課教練代登到課。'
+          : makeupOpen && window.phase !== 'open' ? '已完成補簽。' : '已完成簽到。') + placeNote,
         transition,
       }, { headers })
     }
@@ -218,7 +225,7 @@ export async function POST(request: NextRequest) {
       if (!scheduledCoachId) return NextResponse.json({ error: '只有原定教練或管理員可以提出本堂請假。' }, { status: 403, headers })
       if (!reason) return NextResponse.json({ error: '請填寫請假原因。' }, { status: 400, headers })
       const startTime = typeof course.start_time === 'string' ? course.start_time.slice(0, 5) : ''
-      const window = coachDutyWindow(assignment.session_date, startTime, new Date())
+      const window = coachDutyLeaveWindow(assignment.session_date, startTime, new Date())
       if (!canRequestLeaveAtState({
         cancelled: Boolean(cancellation),
         hasCheckin: Boolean(existingCheckin),
@@ -273,7 +280,7 @@ export async function POST(request: NextRequest) {
       if (respondingCoachError) throw respondingCoachError
       if (!respondingCoach) return NextResponse.json({ error: '目前帳號沒有教練權限，不能回覆代班邀請。' }, { status: 403, headers })
       const startTime = typeof course.start_time === 'string' ? course.start_time.slice(0, 5) : ''
-      const window = coachDutyWindow(assignment.session_date, startTime, new Date())
+      const window = coachDutyLeaveWindow(assignment.session_date, startTime, new Date())
       if (cancellation || existingCheckin || window.phase === 'closed' || window.phase === 'missing') {
         return NextResponse.json({ error: cancellation ? '本堂已停課，不能再回覆代班。' : existingCheckin ? '本堂已完成簽到，不能再變更代班。' : '課次已結束或尚未設定開始時間，請由管理員進行異常處理。' }, { status: 409, headers })
       }

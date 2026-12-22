@@ -20,6 +20,7 @@ import AcceptanceTestCheckin from '@/components/AcceptanceTestCheckin'
 import { supabase } from '@/lib/supabase'
 import { displayCourseTime } from '@/lib/course-sort'
 import { attendanceVerification, studentCheckinOpen, type StudentCheckin } from '@/lib/student-checkin'
+import { STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 import { readStudentGps } from '@/lib/student-gps-client'
 
 type AttendancePayload = {
@@ -320,10 +321,10 @@ export default function StudentAttendancePanel({ previewPayload }: { previewPayl
                     </div>
 
                     {row.cancellation ? <p className="mt-3 flex items-center gap-2 text-xs font-bold text-red-700"><Ban className="h-3.5 w-3.5" />{row.cancellation.reason || '本堂停課，不需要請假或扣除課次。'}</p> : null}
-                    {!row.makeup ? checkinControl(row.enrollment.id, row.course, row.sessionDate) : null}
+                    {STUDENT_GPS_CHECKIN_ENABLED && !row.makeup ? checkinControl(row.enrollment.id, row.course, row.sessionDate) : null}
                     {row.makeup && ['scheduled', 'completed'].includes(row.makeup.status) && row.makeup.target_session_date ? (() => {
                       const target = courses.find((course) => course.courseSeasonCourseId === row.makeup?.target_course_season_course_id)
-                      return target ? <div className="mt-3 rounded-lg bg-blue-50 p-3"><p className="text-sm font-bold">補課簽到 · {target.courseName} · {formatAttendanceDate(row.makeup!.target_session_date!, language)}</p>{checkinControl(row.enrollment.id, target, row.makeup!.target_session_date!)}</div> : null
+                      return STUDENT_GPS_CHECKIN_ENABLED && target ? <div className="mt-3 rounded-lg bg-blue-50 p-3"><p className="text-sm font-bold">補課簽到 · {target.courseName} · {formatAttendanceDate(row.makeup!.target_session_date!, language)}</p>{checkinControl(row.enrollment.id, target, row.makeup!.target_session_date!)}</div> : null
                     })() : null}
 
                     {row.makeup?.status === 'scheduled' && targetCourseName && row.makeup.target_session_date ? (

@@ -4,6 +4,7 @@ import { canAccessTrainingContent, getStudentAccessState } from '@/lib/student-a
 import { getTodayInfo } from '@/lib/week-dates'
 import { getIsolatedTestAccount } from '@/lib/test-account'
 import { encodeClassSessionPlan, visibleClassPlans, type ClassSessionPlan } from '@/lib/class-session-plan'
+import { CLASS_SESSION_PLAN_ENABLED } from '@/lib/class-session-features'
 
 function accessMessage(state: string) {
   if (state === 'pending_transfer') {
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
     })
     const stored = Array.isArray(testAccount.sandboxState.classPlans) ? testAccount.sandboxState.classPlans as Array<ClassSessionPlan & { id: string }> : []
     const checkins = Array.isArray(testAccount.sandboxState.studentCheckins) ? testAccount.sandboxState.studentCheckins as Array<{ course_season_course_id?: string; session_date?: string }> : []
-    const visible = visibleClassPlans({
+    const visible = CLASS_SESSION_PLAN_ENABLED ? visibleClassPlans({
       rows: stored.map((plan) => ({ id: plan.id, coach_id: 'isolated-test-coach', note: encodeClassSessionPlan(plan) })),
       courseIds: new Set(stored.map((plan) => plan.courseSeasonCourseId)),
       unlockedKeys: new Set(checkins.map((item) => `${item.course_season_course_id}:${item.session_date}`)),
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
       .map((plan) => ({
         id: plan.id, student_id: user.id, coach_id: plan.coachId, week_number: 1, week_start: week,
         workout_date: plan.sessionDate, day_label: '本堂', title: plan.title, target: plan.body, pace: '', note: '', sort_order: 0,
-      }))
+      })) : []
     return NextResponse.json({ plans: [...plans, ...visible], count: plans.length + visible.length, weekStart: week, isolatedTest: true })
   }
 
@@ -103,7 +104,7 @@ export async function GET(request: NextRequest) {
     supabaseAdmin.from('student_course_checkins').select('course_season_course_id, session_date').eq('student_id', user.id).gte('session_date', weekStart).lte('session_date', weekEnd),
     supabaseAdmin.from('training_plans').select('id, coach_id, note').gte('workout_date', weekStart).lte('workout_date', weekEnd).like('note', '[[class-session]]%').limit(80),
   ])
-  const visible = leadResult.error || checkinResult.error || classResult.error ? [] : visibleClassPlans({
+  const visible = !CLASS_SESSION_PLAN_ENABLED || leadResult.error || checkinResult.error || classResult.error ? [] : visibleClassPlans({
     rows: classResult.data ?? [],
     courseIds: new Set((leadResult.data ?? []).map((lead) => lead.course_season_course_id).filter(Boolean)),
     unlockedKeys: new Set((checkinResult.data ?? []).map((checkin) => `${checkin.course_season_course_id}:${checkin.session_date}`)),

@@ -5,6 +5,8 @@ import { readStoredCheckInPlace, type CoachCheckInPlace } from '@/lib/coach-chec
 import {
   canCoachRequestLeave,
   canCoachViewCheckInControl,
+  coachDutyLeaveWindow,
+  coachDutyMakeupOpen,
   coachDutyWindow,
   resolveCoachDutyAttendanceState,
   type CoachDutyAttendanceState,
@@ -202,6 +204,8 @@ function attendanceState(item: AssignmentRow, checkin: CheckinRow | undefined, c
     startTime,
     now,
     checkedInPunctuality: checkin?.punctuality ?? null,
+    checkedInAt: checkin?.checked_in_at ?? '',
+    manualCorrection: checkin?.manual_correction ?? false,
     leaveApproved: item.leave_status === 'approved',
     hasActualCoach: Boolean(item.actual_coach_id),
     isSubstitute: Boolean(
@@ -246,6 +250,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
       const cancelled = cancellations.has(`${row.course_season_course_id}:${row.session_date}`)
       const state = attendanceState(row, checkin, cancelled, course.startTime, now)
       const window = coachDutyWindow(row.session_date, course.startTime, now)
+      const leaveWindow = coachDutyLeaveWindow(row.session_date, course.startTime, now)
       const actualCoachId = row.actual_coach_id ?? ''
       const canViewCheckIn = canCoachViewCheckInControl({
         cancelled,
@@ -289,8 +294,8 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
         manualCorrection: checkin?.manual_correction ?? false,
         canViewCheckIn,
         canCheckIn: canViewCheckIn
-          && window.phase === 'open'
-          && !checkin,
+          && !checkin
+          && (window.phase === 'open' || (coachDutyMakeupOpen(row.session_date, now) && !(options.isAdmin && (!options.userId || options.userId !== actualCoachId)))),
         checkInOpensAt: window.opensAt?.toISOString() ?? '',
         canRequestLeave: canCoachRequestLeave({
           cancelled,
@@ -300,7 +305,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
           leaveStatus: row.leave_status,
           substituteResponse: row.substitute_response,
           hasCheckin: Boolean(checkin),
-          windowPhase: window.phase,
+          windowPhase: leaveWindow.phase,
         }),
         canRespondSubstitute: row.substitute_coach_id === options.userId && row.substitute_response === 'pending',
         managedByAdmin: Boolean(options.isAdmin && (!options.userId || options.userId !== actualCoachId)),

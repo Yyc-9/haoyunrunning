@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/app/language-context'
 import {
   BellRing,
@@ -25,6 +26,8 @@ import CoachDutyDetails, {
 } from '@/components/coach/CoachDutyDetails'
 import CoachGpsCheckIn from '@/components/coach/CoachGpsCheckIn'
 import ClassSessionPlanNotice from '@/components/coach/ClassSessionPlanNotice'
+import { CLASS_SESSION_PLAN_ENABLED } from '@/lib/class-session-features'
+import { coachMakeupRate, formatCoachMakeupRate } from '@/lib/coach-makeup-rate'
 import {
   groupCoachDutyCalendarItems,
   selectCoachDutyCalendarDate,
@@ -94,6 +97,7 @@ export type CoachDutyPreview = {
 }
 
 export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview } = {}) {
+  const router = useRouter()
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
   const [viewerId, setViewerId] = useState(preview?.viewerId ?? '')
@@ -329,14 +333,20 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   }
 
   function rollCallHref(item: DutyItem) {
-    const base = preview ? '/preview/coach-workspace/attendance' : '/coach/attendance'
+    const base = preview ? '/preview/coach-checkin-roll-call' : '/coach/attendance'
     if (!item.courseSeasonCourseId || !item.sessionDate) return base
-    return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}`
+    const start = preview && item.startTime ? `&startTime=${encodeURIComponent(item.startTime)}` : ''
+    return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}${start}`
   }
 
   async function act(id: string, body: DutyAction) {
     if (preview) {
       setError('')
+      if (body.intent === 'check_in') {
+        const item = items.find((row) => row.id === id)
+        if (item) router.push(rollCallHref(item))
+        return
+      }
       setMessage('這是介面預覽，不會寫入簽到或代班。')
       return
     }
@@ -362,6 +372,10 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
       setMessage(refreshed
         ? payload.message || '操作已完成，畫面已從伺服器更新。'
         : '操作已送出，但目前無法取得最新狀態，請重新整理確認。')
+      if (body.intent === 'check_in') {
+        const item = items.find((row) => row.id === id)
+        if (item && !item.managedByAdmin) router.push(rollCallHref(item))
+      }
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : '操作失敗，請重新整理後再試。')
     } finally {
@@ -369,6 +383,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
     }
   }
 
+  const makeupRate = coachMakeupRate(assignedItems, viewerId)
   const scheduleHeading = todaySessions.length ? '今日課程' : nextSessions.length ? '下一堂課' : '今天沒有你的課'
   const scheduleSubheading = language === 'en'
     ? (todaySessions.length ? `${todaySessions.length} ${todaySessions.length === 1 ? 'class' : 'classes'} assigned to you | Times follow the server record` : nextItems.length ? `Next session: ${formatDutyDate(nextItems[0].sessionDate, language)} | Times follow the server record` : 'No class is assigned to you today. Other coaches’ classes are listed separately.')
@@ -409,6 +424,13 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
 
       {!selectedItem && (error || message) ? <div className="m-4 sm:m-6">{actionFeedback}</div> : null}
 
+      <div className="mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:mx-6" data-testid="coach-makeup-rate">
+        <p className="text-xs font-black tracking-wide text-indigo-800">我的補簽率</p>
+        <p className="mt-1 text-3xl font-black text-indigo-950">{formatCoachMakeupRate(makeupRate.rate)}</p>
+        <p className="mt-1 text-sm font-semibold leading-6 text-indigo-900">補簽 {makeupRate.makeupCount} 次 / 本人簽到 {makeupRate.checkinCount} 次</p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-indigo-800">只計算你自己的上班打卡。分母是已完成的本人簽到，包含當天簽到和補簽。未簽到、停課、請假和管理員代登不計入。學生出勤不計入。</p>
+      </div>
+
       <div className="p-4 sm:p-6">
         <div className={(viewMode === 'calendar' ? 'hidden md:grid' : 'grid') + ' gap-5 lg:grid-cols-[minmax(0,1fr)_320px]'}>
           <section data-testid="coach-agenda" aria-labelledby="coach-agenda-title" className="min-w-0">
@@ -420,7 +442,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
               {todaySessions.length ? <span className="rounded-full bg-[#e6f1ef] px-3 py-1.5 text-xs font-black text-[#0d3b3a]">{todaySessions.length} 堂</span> : null}
             </div>
 
-            <ClassSessionPlanNotice
+            {CLASS_SESSION_PLAN_ENABLED ? <ClassSessionPlanNotice
               preview={Boolean(preview)}
               now={serverTime ? new Date(serverTime) : new Date()}
               sessions={(todaySessions.length ? todaySessions : agendaSessions).map((session) => ({
@@ -430,7 +452,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                 sessionDate: session.items[0].sessionDate,
                 startTime: session.items[0].startTime,
               }))}
-            />
+            /> : null}
 
             {loading && !items.length ? (
               <div className="mt-3 space-y-3 sm:mt-4" aria-label="正在讀取今日課程">
@@ -462,7 +484,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                             <span className={'rounded-full border px-2.5 py-1 text-xs font-black ' + meta.chip}>{meta.label}</span>
                           </div>
                           <p className="mt-2 text-sm font-semibold text-apple-gray-600">{item.coachRole === 'head_coach' ? '主教練' : item.coachRole === 'assistant' ? '助教' : item.coachRole === 'substitute' ? '代班教練' : '教練'}</p>
-                          {item.checkedInAt ? <p className="mt-2 text-sm font-bold text-emerald-700">{item.manualCorrection ? '管理員登記時間' : '伺服器時間'}：{formatDutyTime(item.checkedInAt)}</p> : item.attendanceState === 'not_checked_in' ? <p className="mt-2 text-sm font-bold text-amber-800">未簽到，待管理員確認；不等同未到課。</p> : null}
+                          {item.checkedInAt ? <p className={`mt-2 text-sm font-bold ${item.attendanceState === 'makeup' ? 'text-indigo-800' : 'text-emerald-700'}`}>{item.manualCorrection ? '管理員登記時間' : item.attendanceState === 'makeup' ? '補簽時間' : '伺服器時間'}：{formatDutyTime(item.checkedInAt)}</p> : item.attendanceState === 'makeup_open' ? <p className="mt-2 text-sm font-bold text-indigo-800">當天未簽到，今天仍可補簽。</p> : item.attendanceState === 'not_checked_in' ? <p className="mt-2 text-sm font-bold text-amber-800">未簽到，待管理員確認；不等同未到課。</p> : null}
                         </div>
                         <button type="button" onClick={(event) => openDetails(item, cardTask, event.currentTarget)} aria-expanded={selected} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-black/15 bg-white px-4 py-2.5 text-sm font-black text-black hover:bg-apple-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-apple-blue">查看詳情</button>
                       </div>

@@ -62,8 +62,10 @@ export type DutyTask = 'check_in' | 'leave' | 'substitute'
 export const stateMeta: Record<string, { label: string; chip: string; dot: string }> = {
   upcoming: { label: '尚未開放', chip: 'border-sky-200 bg-sky-50 text-sky-800', dot: 'bg-sky-400' },
   check_in_open: { label: '現在可簽到', chip: 'border-[#176b67] bg-[#176b67] text-white', dot: 'bg-[#176b67]' },
-  on_time: { label: '準時簽到', chip: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
-  late: { label: '遲到簽到', chip: 'border-amber-200 bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
+  makeup_open: { label: '現在可補簽', chip: 'border-indigo-300 bg-indigo-600 text-white', dot: 'bg-indigo-600' },
+  on_time: { label: '簽到', chip: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
+  late: { label: '簽到', chip: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
+  makeup: { label: '補簽', chip: 'border-indigo-300 bg-indigo-50 text-indigo-900', dot: 'bg-indigo-600' },
   not_checked_in: { label: '未簽到，待確認', chip: 'border-amber-200 bg-amber-50 text-amber-900', dot: 'bg-amber-500' },
   substitute_absent: { label: '代班未簽到，待確認', chip: 'border-amber-200 bg-amber-50 text-amber-900', dot: 'bg-amber-500' },
   cancelled: { label: '本堂停課', chip: 'border-gray-200 bg-gray-100 text-gray-700', dot: 'bg-gray-400' },
@@ -102,11 +104,11 @@ export function formatDutyTime(value: string) {
 }
 
 function checkInLabel(item: DutyItem, language: string) {
-  if (item.checkedInAt) return item.punctuality === 'late' ? '已完成遲到簽到' : '已完成準時簽到'
-  if (item.canCheckIn) return item.managedByAdmin ? '確認教練到課' : '本人到課簽到'
+  if (item.checkedInAt) return item.attendanceState === 'makeup' ? '已完成補簽' : '已完成簽到'
+  if (item.canCheckIn) return item.managedByAdmin ? '確認教練到課' : item.attendanceState === 'makeup_open' ? '本人補簽' : '本人到課簽到'
   if (item.attendanceState === 'missing_start_time') return '尚未設定簽到時間'
   if (['not_checked_in', 'substitute_absent'].includes(item.attendanceState)) return '簽到時間已結束'
-  if (item.checkInOpensAt) return language === 'en' ? `Check-in opens at ${formatDutyTime(item.checkInOpensAt)}` : `將於 ${formatDutyTime(item.checkInOpensAt)} 開放簽到`
+  if (item.checkInOpensAt) return language === 'en' ? `Check-in opens at ${formatDutyTime(item.checkInOpensAt)} until 24:00` : `將於 ${formatDutyTime(item.checkInOpensAt)} 開放簽到，至當天 24:00`
   return '簽到尚未開放'
 }
 
@@ -234,12 +236,14 @@ export default function CoachDutyDetails({
       </div>
 
       {item.checkedInAt ? (
-        <div className="mt-3 space-y-1 text-sm font-bold text-emerald-700">
+        <div className={`mt-3 space-y-1 text-sm font-bold ${item.attendanceState === 'makeup' ? 'text-indigo-800' : 'text-emerald-700'}`}>
           <p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{item.manualCorrection ? '管理員登記時間' : '伺服器簽到時間'}：{formatDutyTime(item.checkedInAt)}</p>
           {item.checkInPlace?.locationLabel ? <p className="flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" />{item.checkInPlace.locationLabel}{item.checkInPlace.source === 'gps' ? ' · GPS' : ' · 預設地點'}</p> : null}
         </div>
+      ) : item.attendanceState === 'makeup_open' ? (
+        <p className="mt-3 text-sm font-semibold text-indigo-800">當天簽到已截止，今天 24:00 前可補簽（{APP_TIME_ZONE_LABEL}）</p>
       ) : item.checkInOpensAt ? (
-        <p className="mt-3 text-sm font-semibold text-apple-gray-600">簽到開放時間：{formatDutyTime(item.checkInOpensAt)}（{APP_TIME_ZONE_LABEL}）</p>
+        <p className="mt-3 text-sm font-semibold text-apple-gray-600">簽到時間：{formatDutyTime(item.checkInOpensAt)} 至當天 24:00（{APP_TIME_ZONE_LABEL}）</p>
       ) : null}
 
       {item.canViewCheckIn ? (
@@ -264,9 +268,9 @@ export default function CoachDutyDetails({
             disabled={!item.canCheckIn || isSaving || Boolean(item.checkedInAt) || (item.managedByAdmin && !manualReason.trim())}
             onClick={() => onAction({ intent: 'check_in', ...(item.managedByAdmin && manualReason.trim() ? { reason: manualReason.trim() } : {}) })}
             className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 text-base font-black transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-apple-blue ${item.checkedInAt
-              ? 'cursor-default bg-emerald-100 text-emerald-800'
+              ? item.attendanceState === 'makeup' ? 'cursor-default bg-indigo-100 text-indigo-900' : 'cursor-default bg-emerald-100 text-emerald-800'
               : item.canCheckIn
-                ? 'bg-[#176b67] text-white hover:bg-[#14534f] active:scale-[0.99]'
+                ? item.attendanceState === 'makeup_open' ? 'bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99]' : 'bg-[#176b67] text-white hover:bg-[#14534f] active:scale-[0.99]'
                 : 'cursor-not-allowed bg-apple-gray-100 text-apple-gray-600'
             }`}
           >
@@ -274,6 +278,7 @@ export default function CoachDutyDetails({
             {checkInLabel(item, language)}
           </button>
           )}
+          {!item.checkedInAt && item.attendanceState === 'makeup_open' ? <p className="mt-2 text-sm font-semibold leading-5 text-indigo-800">當天簽到已截止。隔天補簽仍算簽到成功，顏色會和當天簽到不同。</p> : null}
           {!item.checkedInAt && item.attendanceState === 'not_checked_in' ? <p className="mt-2 text-sm font-semibold leading-5 text-amber-800">尚未簽到不等於未到課；目前標記為待確認。</p> : null}
         </div>
       ) : null}

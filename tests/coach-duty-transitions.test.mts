@@ -23,6 +23,9 @@ test('coach duty transition operation serializes the assignment and keeps the RP
   assert.match(sql, /substitution confirmation is stale/i)
   assert.match(sql, /leave_status in \('none', 'rejected'\) then 'approved'/i)
   assert.match(sql, /substitute_coach_id = case when v_decision = 'rejected' then null/i)
+  assert.match(sql, /v_start_at - interval '45 minutes'/)
+  assert.match(sql, /v_makeup_end/)
+  assert.doesNotMatch(sql, /v_now > v_start_at \+ interval '15 minutes' then\s+raise exception 'check-in window is closed'/i)
 })
 
 test('admin review_leave route uses the review guard for no-substitute and pending-invite requests', async () => {

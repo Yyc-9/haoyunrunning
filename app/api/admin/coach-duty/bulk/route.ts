@@ -15,12 +15,13 @@ export async function POST(request: NextRequest) {
     || !['on_time', 'late', 'not_checked_in'].includes(body.state)) {
     return NextResponse.json({ error: '批量修正範圍或狀態無效。' }, { status: 400, headers })
   }
+  const state = body.state === 'late' ? 'on_time' : body.state
   if (body.action === 'apply' && (typeof body.fingerprint !== 'string' || !/^[\da-f]{32}$/.test(body.fingerprint)
     || typeof body.reason !== 'string' || !body.reason.trim() || body.reason.length > 800)) {
     return NextResponse.json({ error: '請先預覽並填寫修正原因。' }, { status: 400, headers })
   }
   const { data, error } = await supabaseAdmin.rpc('admin_bulk_coach_attendance', {
-    p_actor_id: user.id, p_assignment_ids: body.assignmentIds, p_state: body.state,
+    p_actor_id: user.id, p_assignment_ids: body.assignmentIds, p_state: state,
     p_reason: body.action === 'apply' ? body.reason.trim() : '',
     p_fingerprint: body.action === 'apply' ? body.fingerprint : null,
   })

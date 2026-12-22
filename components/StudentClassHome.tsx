@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CalendarCheck2, LockKeyhole, MapPin } from 'lucide-react'
 import { attendanceVerification, openCheckinSession, type StudentCheckin } from '@/lib/student-checkin'
 import { classPlanVisible } from '@/lib/class-session-plan'
+import { CLASS_SESSION_PLAN_ENABLED, STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 import {
   formatAttendanceDate,
   taipeiDateKey,
@@ -141,7 +142,7 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
 
   return (
     <section aria-label="學員主界面" className="mb-6 space-y-4">
-      <div className="apple-card p-5 md:p-6">
+      {STUDENT_GPS_CHECKIN_ENABLED ? <div className="apple-card p-5 md:p-6">
         <p className="text-sm font-semibold text-apple-blue">{course?.courseName || '今天的課'}</p>
         <h2 className="mt-1 text-2xl font-black text-apple-gray-900">打卡</h2>
         <p className="mt-2 text-sm leading-6 text-apple-gray-600">GPS 成功會立刻解鎖當天課表。失敗不能改用手填，請口頭詢問其他學員。自己打卡只解鎖當天課表。</p>
@@ -156,9 +157,9 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
         </button>
         {error ? <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold leading-6 text-red-800">{error}</p> : null}
         {message ? <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm font-semibold leading-6 text-emerald-800">{message}</p> : null}
-      </div>
+      </div> : null}
 
-      <div className="apple-card p-5 md:p-6">
+      {CLASS_SESSION_PLAN_ENABLED ? <div className="apple-card p-5 md:p-6">
         <h2 className="text-2xl font-black text-apple-gray-900">今天的課表</h2>
         {visiblePlan ? (
           <div className="mt-4 rounded-2xl bg-black p-5 text-white">
@@ -173,11 +174,11 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
             <p className="mt-2 text-sm leading-6 text-apple-gray-600">GPS 打卡成功會立刻打開已發布的課表；否則於上課前 1 小時開放。</p>
           </div>
         )}
-      </div>
+      </div> : null}
 
       <div className="apple-card p-5 md:p-6">
         <h2 className="flex items-center gap-2 text-2xl font-black text-apple-gray-900"><CalendarCheck2 className="h-6 w-6" />歷史到課與剩餘課次</h2>
-        <p className="mt-2 text-sm leading-6 text-apple-gray-600">到課紀錄只看教練點名。自己的打卡只解鎖課表，不會把剩餘課次扣掉。</p>
+        <p className="mt-2 text-sm leading-6 text-apple-gray-600">到課紀錄只看教練點名。停課不扣除課次。</p>
         {balance ? (
           <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
@@ -199,7 +200,7 @@ export default function StudentClassHome({ preview }: { preview?: PreviewHome } 
               <p className="font-black text-apple-gray-900">{formatAttendanceDate(row.sessionDate)}</p>
               <p className="mt-1 text-sm text-apple-gray-600">
                 {row.cancelled ? '停課，不扣除課次。' : row.status ? `教練點名：${officialLabel[row.status]}` : '教練尚未點名'}
-                {row.studentCheckedIn ? ` · ${attendanceVerification(true, row.status)}` : ''}
+                {STUDENT_GPS_CHECKIN_ENABLED && row.studentCheckedIn ? ` · ${attendanceVerification(true, row.status)}` : ''}
               </p>
             </li>
           ))}

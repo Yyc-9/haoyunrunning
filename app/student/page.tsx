@@ -28,6 +28,7 @@ import { useLanguage } from '@/app/language-context'
 import { localizeTrainingFeedback } from '@/lib/training-feedback-language'
 import RaceResultUpload from '@/components/RaceResultUpload'
 import StudentClassHome from '@/components/StudentClassHome'
+import { STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 import StudentCoachBindingPanel from '@/components/StudentCoachBindingPanel'
 import CoachStudentHandoff from '@/components/coach/CoachStudentHandoff'
 import { paymentOrderStatusLabels } from '@/lib/payment'
@@ -679,7 +680,7 @@ export default function StudentPage() {
               </h1>
               <p className="mt-5 text-lg leading-8 text-apple-gray-600">
                 {waitingText}
-                {studentAccessState !== 'not_enrolled' && ' 有效報名即可簽到、請假及由教練點名，不必等待財務核帳。'}
+                {studentAccessState !== 'not_enrolled' && (STUDENT_GPS_CHECKIN_ENABLED ? ' 有效報名即可簽到、請假及由教練點名，不必等待財務核帳。' : ' 有效報名即可請假及由教練點名，不必等待財務核帳。')}
               </p>
               <div className="mt-8 grid gap-4 md:grid-cols-3">
                 {[

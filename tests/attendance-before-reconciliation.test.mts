@@ -79,6 +79,11 @@ function harness(role='coach',actorId='coach', historicalStatus: string | null=n
     '@/lib/season-write-guard':{archivedSeasonResponse:async()=>null},
     '@/lib/coach-workspace-focus':{pickAttendanceFocus:()=>({courseId:'home-id',sessionDate:'2026-10-01',seasonId:'quarter'})},
     '@/lib/coach-season-access':{coachCanAccessSeasonAttendance,seasonLastClassDate},
+    '@/lib/coach-duty-policy':{
+      COACH_ATTENDANCE_WINDOW_MESSAGE:'目前不在點名開放時間內；點名僅限課前 45 分鐘至當天 24:00。',
+      coachAttendanceStartTime:(startTime:string)=>startTime||'19:00',
+      coachAttendanceWindowOpen:()=>true,
+    },
   }) as Route
   const req=(body:unknown={})=>({headers:new Headers(),nextUrl:new URL('https://example.invalid/api/coach/attendance'),json:async()=>body})
   return {route,writes,req,rpcCalls}

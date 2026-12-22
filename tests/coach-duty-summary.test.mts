@@ -114,12 +114,14 @@ test('四個狀態跟著傳入的教練課次，代班未簽到仍併入未簽�
   const rows = [
     row({ courseSeasonCourseId: 'a', sessionDate: '2026-12-10', attendanceState: 'on_time' }),
     row({ courseSeasonCourseId: 'b', sessionDate: '2026-12-10', attendanceState: 'late' }),
+    row({ courseSeasonCourseId: 'e', sessionDate: '2026-12-10', attendanceState: 'makeup' }),
     row({ courseSeasonCourseId: 'c', sessionDate: '2026-12-10', attendanceState: 'not_checked_in' }),
     row({ courseSeasonCourseId: 'd', sessionDate: '2026-12-10', attendanceState: 'substitute_absent', leaveStatus: 'approved', actualCoachId: 'coach-b', substituteResponse: 'accepted' }),
   ]
   const buckets = dutyStatusBuckets(rows)
-  assert.deepEqual(buckets.checkedIn.map((item) => item.courseSeasonCourseId), ['a'])
-  assert.deepEqual(buckets.late.map((item) => item.courseSeasonCourseId), ['b'])
+  assert.deepEqual(buckets.checkedIn.map((item) => item.courseSeasonCourseId), ['a', 'b'])
+  assert.deepEqual(buckets.late.map((item) => item.courseSeasonCourseId), [])
+  assert.deepEqual(buckets.makeup.map((item) => item.courseSeasonCourseId), ['e'])
   assert.deepEqual(buckets.missed.map((item) => item.courseSeasonCourseId), ['c', 'd'])
   assert.deepEqual(buckets.leave.map((item) => item.courseSeasonCourseId), ['d'])
 })

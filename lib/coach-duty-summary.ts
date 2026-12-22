@@ -23,6 +23,7 @@ export type DutySummaryRow = {
 export type DutyDrill =
   | 'checkedIn'
   | 'late'
+  | 'makeup'
   | 'missed'
   | 'leave'
   | 'awaitingSubstitute'
@@ -53,7 +54,7 @@ export function coachSlotAdjustment(row: DutySummaryRow): CoachSlotAdjustment {
 
 export function coachAttendedSlot(row: DutySummaryRow) {
   return coachSlotAdjustment(row) === 'keep'
-    && (row.attendanceState === 'on_time' || row.attendanceState === 'late')
+    && (row.attendanceState === 'on_time' || row.attendanceState === 'late' || row.attendanceState === 'makeup')
     && row.actualCoachId === row.scheduledCoachId
 }
 
@@ -92,11 +93,12 @@ export function periodExpectedBreakdown(rows: readonly DutySummaryRow[], coachId
 
 export function dutyStatusBuckets<T extends DutySummaryRow>(rows: readonly T[]) {
   return {
-    checkedIn: rows.filter((row) => row.attendanceState === 'on_time'),
-    late: rows.filter((row) => row.attendanceState === 'late'),
-    missed: rows.filter((row) => row.attendanceState === 'not_checked_in' || row.attendanceState === 'substitute_absent'),
+    checkedIn: rows.filter((row) => row.attendanceState === 'on_time' || row.attendanceState === 'late'),
+    late: [],
+    makeup: rows.filter((row) => row.attendanceState === 'makeup'),
+    missed: rows.filter((row) => row.attendanceState === 'not_checked_in' || row.attendanceState === 'substitute_absent' || row.attendanceState === 'makeup_open'),
     leave: rows.filter((row) => isApprovedLeave(row)),
     awaitingSubstitute: rows.filter((row) => isApprovedLeave(row) && !row.actualCoachId && row.substituteResponse !== 'rejected'),
-    substituteCompleted: rows.filter((row) => isApprovedLeave(row) && Boolean(row.actualCoachId) && row.actualCoachId !== row.scheduledCoachId && (row.attendanceState === 'on_time' || row.attendanceState === 'late')),
+    substituteCompleted: rows.filter((row) => isApprovedLeave(row) && Boolean(row.actualCoachId) && row.actualCoachId !== row.scheduledCoachId && (row.attendanceState === 'on_time' || row.attendanceState === 'late' || row.attendanceState === 'makeup')),
   }
 }
