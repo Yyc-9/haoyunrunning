@@ -1,6 +1,8 @@
 export const adminDutyEnglishCopy: Record<string, string> = {
   '待設定課酬': 'Compensation not configured',
   '已簽到': 'Checked in',
+  '補簽': 'Makeup check-in',
+  '待補簽': 'Awaiting makeup check-in',
   '未簽到': 'Not checked in',
   '未簽到 · 含代班未簽到': 'Not checked in, including substitutes',
   '待班': 'Awaiting cover',

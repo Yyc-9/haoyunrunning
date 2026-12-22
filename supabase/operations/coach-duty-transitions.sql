@@ -33,6 +33,8 @@ declare
   v_emergency boolean := coalesce((p_payload ->> 'emergency')::boolean, false);
   v_managed_by_admin boolean := false;
   v_start_at timestamptz;
+  v_day_end timestamptz;
+  v_makeup_end timestamptz;
   v_now timestamptz := now();
 begin
   select p.role into v_actor_role
@@ -81,6 +83,8 @@ begin
     -- time column and a text-backed fixture used during review.
     v_start_at := (v_assignment.session_date + (v_course.start_time::text)::time) at time zone 'Asia/Taipei';
   end if;
+  v_day_end := ((v_assignment.session_date + 1)::timestamp) at time zone 'Asia/Taipei';
+  v_makeup_end := ((v_assignment.session_date + 2)::timestamp) at time zone 'Asia/Taipei';
 
   if p_action = 'check_in' then
     if v_cancelled then raise exception 'session is cancelled'; end if;
@@ -97,7 +101,16 @@ begin
       raise exception 'approved leave requires a confirmed substitute';
     end if;
     if v_start_at is null then raise exception 'course start time is missing'; end if;
-    if v_now < v_start_at - interval '15 minutes' or v_now > v_start_at + interval '15 minutes' then
+    -- Same-day coach check-in opens 45 minutes before start and closes at 24:00 Asia/Taipei.
+    -- The actual coach may self check-in on the next Taipei day; that record is a makeup.
+    -- Admin proxy check-in stays on the same-day window. Later days stay closed.
+    if v_now < v_start_at - interval '45 minutes' then
+      raise exception 'check-in window is closed';
+    elsif v_now < v_day_end then
+      null;
+    elsif not v_managed_by_admin and v_now < v_makeup_end then
+      null;
+    else
       raise exception 'check-in window is closed';
     end if;
     if v_managed_by_admin and v_reason = '' then

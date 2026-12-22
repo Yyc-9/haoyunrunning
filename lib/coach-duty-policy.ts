@@ -3,6 +3,8 @@ export type CoachDutyAttendanceState =
   | 'check_in_open'
   | 'on_time'
   | 'late'
+  | 'makeup'
+  | 'makeup_open'
   | 'not_checked_in'
   | 'substitute_absent'
   | 'cancelled'
@@ -122,8 +124,11 @@ export function canRecordCoachCheckin(input: {
   isAdmin?: boolean
   userId?: string
   windowPhase: CoachDutyWindowPhase
+  makeupOpen?: boolean
 }) {
-  if (input.cancelled || input.hasCheckin || input.windowPhase !== 'open') return false
+  const sameDayOpen = input.windowPhase === 'open'
+  const makeupSelf = Boolean(input.makeupOpen) && !input.isAdmin
+  if (input.cancelled || input.hasCheckin || (!sameDayOpen && !makeupSelf)) return false
   if (!input.actualCoachId) return false
   if (input.leaveStatus === 'approved' && input.actualCoachId === input.scheduledCoachId) return false
   return Boolean(input.isAdmin || input.actualCoachId === input.userId)
@@ -220,14 +225,29 @@ export function coachAttendanceWindowOpen(
   return coachDutyWindow(sessionDate, coachAttendanceStartTime(startTime, classTime), now).phase === 'open'
 }
 
+export function coachDutyMakeupOpen(sessionDate: string, now = new Date()) {
+  const dayEnd = sessionDayEnd(sessionDate)
+  if (dayEnd == null) return false
+  return now.getTime() >= dayEnd && now.getTime() < dayEnd + 24 * 60 * 60_000
+}
+
+export function coachCheckinIsMakeup(sessionDate: string, checkedInAt: string, manualCorrection = false) {
+  if (!checkedInAt || manualCorrection) return false
+  const checked = new Date(checkedInAt)
+  const dayEnd = sessionDayEnd(sessionDate)
+  return dayEnd != null && !Number.isNaN(checked.getTime()) && checked.getTime() >= dayEnd
+}
+
 export function coachDutyPunctuality(
   sessionDate: string,
   startTime: string,
   now = new Date(),
 ) {
   const window = coachDutyWindow(sessionDate, startTime, now)
-  if (!window.startsAt || window.phase !== 'open') return null
-  return now <= window.startsAt ? 'on_time' as const : 'late' as const
+  if (!window.startsAt) return null
+  if (window.phase === 'open') return now <= window.startsAt ? 'on_time' as const : 'late' as const
+  if (coachDutyMakeupOpen(sessionDate, now)) return 'late' as const
+  return null
 }
 
 export function resolveCoachDutyAttendanceState(input: {
@@ -235,6 +255,8 @@ export function resolveCoachDutyAttendanceState(input: {
   startTime: string
   now: Date
   checkedInPunctuality: 'on_time' | 'late' | null
+  checkedInAt?: string
+  manualCorrection?: boolean
   leaveApproved: boolean
   hasActualCoach: boolean
   isSubstitute: boolean
@@ -242,11 +264,14 @@ export function resolveCoachDutyAttendanceState(input: {
 }): CoachDutyAttendanceState {
   if (input.cancelled) return 'cancelled'
   if (!input.startTime) return 'missing_start_time'
-  if (input.checkedInPunctuality) return input.checkedInPunctuality
+  if (input.checkedInPunctuality) {
+    return coachCheckinIsMakeup(input.sessionDate, input.checkedInAt ?? '', input.manualCorrection) ? 'makeup' : input.checkedInPunctuality
+  }
   if (input.leaveApproved && !input.hasActualCoach) return 'leave_approved'
 
   const window = coachDutyWindow(input.sessionDate, input.startTime, input.now)
   if (window.phase === 'upcoming') return 'upcoming'
   if (window.phase === 'open') return 'check_in_open'
+  if (coachDutyMakeupOpen(input.sessionDate, input.now)) return 'makeup_open'
   return input.isSubstitute ? 'substitute_absent' : 'not_checked_in'
 }

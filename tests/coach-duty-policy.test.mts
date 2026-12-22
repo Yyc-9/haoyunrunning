@@ -9,7 +9,9 @@ import {
   canRequestLeaveAtState,
   canReviewLeaveAtState,
   coachDutyActionCoachId,
+  coachCheckinIsMakeup,
   coachDutyLeaveWindow,
+  coachDutyMakeupOpen,
   coachDutyPunctuality,
   coachDutyWindow,
   resolveCoachDutyAttendanceState,
@@ -65,12 +67,27 @@ test('開課前為準時，開課後至當天二十四點前為遲到', () => {
   )
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T16:00:00.000Z')),
+    'late',
+  )
+  assert.equal(
+    coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-15T16:00:00.000Z')),
     null,
   )
 })
 
+test('隔天可以補簽，再晚一天就關閉', () => {
+  assert.equal(coachDutyMakeupOpen('2026-07-14', new Date('2026-07-14T15:59:00.000Z')), false)
+  assert.equal(coachDutyMakeupOpen('2026-07-14', new Date('2026-07-14T16:00:00.000Z')), true)
+  assert.equal(coachDutyMakeupOpen('2026-07-14', new Date('2026-07-15T15:59:00.000Z')), true)
+  assert.equal(coachDutyMakeupOpen('2026-07-14', new Date('2026-07-15T16:00:00.000Z')), false)
+  assert.equal(coachCheckinIsMakeup('2026-07-14', '2026-07-14T15:30:00.000Z'), false)
+  assert.equal(coachCheckinIsMakeup('2026-07-14', '2026-07-14T16:10:00.000Z'), true)
+  assert.equal(coachCheckinIsMakeup('2026-07-14', '2026-07-14T16:10:00.000Z', true), false)
+})
+
 test('未簽到判定依固定優先順序，不看課程結束時間', () => {
-  const closed = new Date('2026-07-14T16:00:00.000Z')
+  const closed = new Date('2026-07-15T16:00:00.000Z')
+  const makeupDay = new Date('2026-07-14T16:10:00.000Z')
   const openBeforeStart = new Date('2026-07-14T10:50:00.000Z')
   const openAfterStart = new Date('2026-07-14T11:05:00.000Z')
   const beforeWindow = new Date('2026-07-14T10:14:00.000Z')
@@ -98,6 +115,8 @@ test('未簽到判定依固定優先順序，不看課程結束時間', () => {
   assert.equal(resolveCoachDutyAttendanceState({ ...base, now: beforeWindow }), 'upcoming')
   assert.equal(resolveCoachDutyAttendanceState({ ...base, now: openBeforeStart }), 'check_in_open')
   assert.equal(resolveCoachDutyAttendanceState({ ...base, now: openAfterStart }), 'check_in_open')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, now: makeupDay }), 'makeup_open')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, checkedInPunctuality: 'late', checkedInAt: '2026-07-14T16:10:00.000Z' }), 'makeup')
   assert.equal(resolveCoachDutyAttendanceState({ ...base, isSubstitute: true }), 'substitute_absent')
   assert.equal(resolveCoachDutyAttendanceState(base), 'not_checked_in')
   assert.equal(coachDutyPunctuality('2026-07-14', '19:00', openBeforeStart), 'on_time')
@@ -108,7 +127,7 @@ test('停課、缺少時間、請假及代班未到各自保留不同事實', ()
   const base = {
     sessionDate: '2026-07-14',
     startTime: '19:00',
-    now: new Date('2026-07-14T16:00:00.000Z'),
+    now: new Date('2026-07-15T16:00:00.000Z'),
     checkedInPunctuality: null,
     leaveApproved: false,
     hasActualCoach: true,
@@ -249,5 +268,7 @@ test('簽到 guard 只允許本堂實際教練在時間窗內簽到', () => {
   assert.equal(canRecordCoachCheckin({ ...base, userId: 'coach-a' }), false)
   assert.equal(canRecordCoachCheckin({ ...base, hasCheckin: true }), false)
   assert.equal(canRecordCoachCheckin({ ...base, windowPhase: 'closed' }), false)
+  assert.equal(canRecordCoachCheckin({ ...base, windowPhase: 'closed', makeupOpen: true }), true)
+  assert.equal(canRecordCoachCheckin({ ...base, windowPhase: 'closed', makeupOpen: true, isAdmin: true }), false)
   assert.equal(canRecordCoachCheckin({ ...base, actualCoachId: 'coach-a', userId: 'coach-a', leaveStatus: 'approved' }), false)
 })

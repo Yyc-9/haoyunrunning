@@ -29,6 +29,8 @@ export const coachActionEnglishCopy: Record<string, string> = {
   '尚未到學員入班日期，不能登記本堂請假。': 'Leave cannot be recorded for a session before the student’s enrollment start date.',
   '測試課次無效。': 'Invalid test session.',
   '目前不在簽到開放時間內；簽到僅限課前 45 分鐘至當天 24:00。': 'Check-in is closed. It is available from 45 minutes before class until 24:00 the same day.',
+  '已完成補簽。': 'Makeup check-in completed.',
+  '目前不在簽到開放時間內；當天簽到限課前 45 分鐘至 24:00，補簽僅限隔天。': 'Check-in is closed. Same-day check-in runs from 45 minutes before class until 24:00. Makeup check-in is available the next day only.',
   '目前不在點名開放時間內；點名僅限課前 45 分鐘至當天 24:00。': 'Attendance is closed. It is available from 45 minutes before class until 24:00 the same day.',
   '測試沙盒已記錄準時簽到。': 'On-time check-in recorded in the test sandbox.',
   '測試沙盒已記錄遲到簽到。': 'Late check-in recorded in the test sandbox.',

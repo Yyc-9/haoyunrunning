@@ -31,4 +31,5 @@ test('教練點名與本人簽到的伺服器都改用新的時間窗', () => {
   assert.doesNotMatch(dutyRoute, /課前 15 分鐘至開課後 15 分鐘/)
   assert.match(attendanceUi, /課前 45 分鐘至當天 24:00/)
   assert.match(dutyUi, /至當天 24:00/)
+  assert.match(dutyUi, /補簽/)
 })

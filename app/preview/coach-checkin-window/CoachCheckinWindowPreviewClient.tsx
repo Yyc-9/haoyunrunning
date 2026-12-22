@@ -3,10 +3,11 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import CoachAttendanceClient, { type AttendancePayload } from '@/app/coach/attendance/CoachAttendanceClient'
+import AdminCoachDuty, { type DutyItem as AdminDutyItem } from '@/components/admin/AdminCoachDuty'
 import CoachDutyDetails, { type DutyItem } from '@/components/coach/CoachDutyDetails'
-import { coachDutyWindow } from '@/lib/coach-duty-policy'
+import { coachDutyMakeupOpen, coachDutyWindow } from '@/lib/coach-duty-policy'
 
-type WindowState = 'open' | 'before' | 'after'
+type WindowState = 'open' | 'before' | 'after' | 'makeup'
 
 function taipeiParts(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -51,10 +52,11 @@ function previewSession(state: WindowState, now = new Date()) {
   return { sessionDate: taipei.date, startTime: clockFromMinutes(startMinutes) }
 }
 
-function dutyItem(sessionDate: string, startTime: string, now = new Date()): DutyItem {
+function dutyItem(sessionDate: string, startTime: string, now = new Date(), checked?: { state: 'on_time' | 'late' | 'makeup'; checkedInAt: string }): DutyItem {
   const window = coachDutyWindow(sessionDate, startTime, now)
+  const makeupOpen = coachDutyMakeupOpen(sessionDate, now)
   return {
-    id: 'preview-duty',
+    id: checked ? `preview-duty-${checked.state}` : 'preview-duty',
     courseName: '預覽初階班',
     location: '預覽田徑場',
     sessionDate,
@@ -70,11 +72,11 @@ function dutyItem(sessionDate: string, startTime: string, now = new Date()): Dut
     substituteCoachName: '',
     substituteResponse: 'none',
     adminStatus: 'not_required',
-    attendanceState: window.phase === 'open' ? 'check_in_open' : window.phase === 'upcoming' ? 'upcoming' : 'not_checked_in',
-    checkedInAt: '',
-    punctuality: '',
+    attendanceState: checked?.state ?? (window.phase === 'open' ? 'check_in_open' : window.phase === 'upcoming' ? 'upcoming' : makeupOpen ? 'makeup_open' : 'not_checked_in'),
+    checkedInAt: checked?.checkedInAt ?? '',
+    punctuality: checked?.state === 'on_time' ? 'on_time' : checked ? 'late' : '',
     canViewCheckIn: true,
-    canCheckIn: window.phase === 'open',
+    canCheckIn: !checked && (window.phase === 'open' || makeupOpen),
     checkInOpensAt: window.opensAt?.toISOString() ?? '',
     canRequestLeave: true,
     canRespondSubstitute: false,
@@ -83,11 +85,39 @@ function dutyItem(sessionDate: string, startTime: string, now = new Date()): Dut
   }
 }
 
+function adminPreviewItem(partial: Partial<AdminDutyItem> & Pick<AdminDutyItem, 'id' | 'attendanceState' | 'checkedInAt'>): AdminDutyItem {
+  return {
+    seasonId: 'preview-season',
+    seasonName: '預覽季度',
+    courseName: '預覽初階班',
+    courseSeasonCourseId: 'preview-course',
+    sessionDate: '2026-12-21',
+    startTime: '19:00',
+    scheduledCoachId: 'preview-coach',
+    scheduledCoachName: '預覽教練甲',
+    actualCoachId: 'preview-coach',
+    actualCoachName: '預覽教練甲',
+    coachRole: 'coach',
+    leaveStatus: 'none',
+    leaveReason: '',
+    recommendedSubstituteName: '',
+    substituteCoachId: '',
+    substituteCoachName: '',
+    substituteResponse: 'none',
+    adminStatus: 'not_required',
+    adminReason: '',
+    manualCorrection: false,
+    salaryStatusLabel: '待設定課酬',
+    isCancelled: false,
+    ...partial,
+  }
+}
+
 export default function CoachCheckinWindowPreviewClient() {
   const searchParams = useSearchParams()
   const requested = searchParams.get('window')
-  const state: WindowState = requested === 'before' || requested === 'after' ? requested : 'open'
-  const session = useMemo(() => previewSession(state), [state])
+  const state: WindowState = requested === 'before' || requested === 'after' || requested === 'makeup' ? requested : 'open'
+  const session = useMemo(() => previewSession(state === 'makeup' ? 'after' : state), [state])
   const [task, setTask] = useState<'check_in' | 'leave' | 'substitute'>('check_in')
   const item = dutyItem(session.sessionDate, session.startTime)
   const payload: AttendancePayload = {
@@ -137,7 +167,54 @@ export default function CoachCheckinWindowPreviewClient() {
         <a className="mx-1 underline" href="/preview/coach-checkin-window?window=before">窗口前</a>
         <a className="mx-1 underline" href="/preview/coach-checkin-window?window=open">窗口內</a>
         <a className="mx-1 underline" href="/preview/coach-checkin-window?window=after">窗口後</a>
+        <a className="mx-1 underline" href="/preview/coach-checkin-window?window=makeup">隔天補簽</a>
       </div>
+      <section className="px-4 py-6">
+        <div className="container mx-auto grid max-w-5xl gap-4 md:grid-cols-3">
+          {([
+            ['當天準時', dutyItem('2026-12-21', '19:00', new Date('2026-12-21T10:50:00.000Z'), { state: 'on_time', checkedInAt: '2026-12-21T10:50:00.000Z' })],
+            ['當天遲到', dutyItem('2026-12-21', '19:00', new Date('2026-12-21T12:10:00.000Z'), { state: 'late', checkedInAt: '2026-12-21T12:10:00.000Z' })],
+            ['隔天補簽', dutyItem('2026-12-21', '19:00', new Date('2026-12-22T02:10:00.000Z'), { state: 'makeup', checkedInAt: '2026-12-22T02:10:00.000Z' })],
+          ] as const).map(([label, previewItem]) => (
+            <div key={label} className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+              <p className="mb-3 text-xs font-black text-apple-blue">{label}</p>
+              <CoachDutyDetails
+                item={previewItem}
+                coaches={[]}
+                locationChoices={['預覽田徑場']}
+                activeTask="check_in"
+                onTaskChange={() => undefined}
+                leaveReason=""
+                invitedSubstituteId=""
+                onLeaveReasonChange={() => undefined}
+                onInvitedSubstituteChange={() => undefined}
+                manualReason=""
+                onManualReasonChange={() => undefined}
+                onAction={() => undefined}
+                savingKey=""
+                onClose={() => undefined}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="px-4 pb-6">
+        <div className="container mx-auto max-w-5xl rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
+          <p className="mb-3 text-xs font-black text-apple-blue">管理員查看補簽</p>
+          <AdminCoachDuty
+            previewItems={[
+              adminPreviewItem({ id: 'preview-ontime', attendanceState: 'on_time', checkedInAt: '2026-12-21T10:50:00.000Z' }),
+              adminPreviewItem({ id: 'preview-late', attendanceState: 'late', checkedInAt: '2026-12-21T12:10:00.000Z', scheduledCoachName: '預覽教練乙', actualCoachName: '預覽教練乙', scheduledCoachId: 'preview-coach-b', actualCoachId: 'preview-coach-b' }),
+              adminPreviewItem({ id: 'preview-makeup', attendanceState: 'makeup', checkedInAt: '2026-12-22T02:10:00.000Z', scheduledCoachName: '預覽教練丙', actualCoachName: '預覽教練丙', scheduledCoachId: 'preview-coach-c', actualCoachId: 'preview-coach-c', courseName: '預覽進階班' }),
+            ]}
+            previewCoaches={[
+              { id: 'preview-coach', name: '預覽教練甲', email: '' },
+              { id: 'preview-coach-b', name: '預覽教練乙', email: '' },
+              { id: 'preview-coach-c', name: '預覽教練丙', email: '' },
+            ]}
+          />
+        </div>
+      </section>
       <section className="px-4 py-6">
         <div className="container mx-auto max-w-3xl rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
           <p className="text-xs font-black text-apple-blue">教練自己簽到</p>

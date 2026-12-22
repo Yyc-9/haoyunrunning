@@ -6,6 +6,7 @@ import {
   canCoachRequestLeave,
   canCoachViewCheckInControl,
   coachDutyLeaveWindow,
+  coachDutyMakeupOpen,
   coachDutyWindow,
   resolveCoachDutyAttendanceState,
   type CoachDutyAttendanceState,
@@ -203,6 +204,8 @@ function attendanceState(item: AssignmentRow, checkin: CheckinRow | undefined, c
     startTime,
     now,
     checkedInPunctuality: checkin?.punctuality ?? null,
+    checkedInAt: checkin?.checked_in_at ?? '',
+    manualCorrection: checkin?.manual_correction ?? false,
     leaveApproved: item.leave_status === 'approved',
     hasActualCoach: Boolean(item.actual_coach_id),
     isSubstitute: Boolean(
@@ -291,8 +294,8 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
         manualCorrection: checkin?.manual_correction ?? false,
         canViewCheckIn,
         canCheckIn: canViewCheckIn
-          && window.phase === 'open'
-          && !checkin,
+          && !checkin
+          && (window.phase === 'open' || (coachDutyMakeupOpen(row.session_date, now) && !(options.isAdmin && (!options.userId || options.userId !== actualCoachId)))),
         checkInOpensAt: window.opensAt?.toISOString() ?? '',
         canRequestLeave: canCoachRequestLeave({
           cancelled,
