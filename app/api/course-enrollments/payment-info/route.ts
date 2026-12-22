@@ -1,6 +1,7 @@
 import { getPaymentDisplay, paymentDisplayImage } from '@/lib/payment-display-server'
 import { NextRequest, NextResponse } from 'next/server'
-import { getCurrentCourseSeason } from '@/lib/course-seasons-server'
+import { resolveEnrollmentSeason } from '@/lib/course-seasons-server'
+import { remainingLateJoinCourseSlugs } from '@/lib/late-join'
 import { verifyCourseQuoteToken } from '@/lib/course-pricing-token'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { isUuid } from '@/lib/enrollment-notification-policy'
@@ -23,11 +24,13 @@ export async function POST(request: NextRequest) {
 
   const body = (await request.json().catch(() => ({}))) as {
     courseSlug?: string
+    season?: string
     quoteToken?: string
     format?: string
     enrollmentId?: string
   }
   const courseSlug = cleanText(body.courseSlug, 120)
+  const seasonCode = cleanText(body.season, 20)
   const quoteToken = cleanText(body.quoteToken, 12_000)
   const email = user.email.trim().toLowerCase()
   if (body.enrollmentId) {
@@ -40,9 +43,13 @@ export async function POST(request: NextRequest) {
     if (seasonError) return NextResponse.json({ error: '季度核對暫時無法完成。' }, { status: 503 })
     if (!season || season.status === 'archived') return NextResponse.json({ error: '此季度已封存，請聯絡跑班確認款項。' }, { status: 409 })
   } else {
-  const season = await getCurrentCourseSeason({ forEnrollment: true })
+  const resolved = await resolveEnrollmentSeason(seasonCode)
+  const season = resolved?.season ?? null
   if (!season || !season.courseOfferingIds[courseSlug]) {
     return NextResponse.json({ error: '目前無法提供這個課程的匯款資料。' }, { status: 404 })
+  }
+  if (resolved?.lateJoin && !remainingLateJoinCourseSlugs(season).includes(courseSlug)) {
+    return NextResponse.json({ error: '這個班級已上完最後一堂，無法再插班。' }, { status: 409 })
   }
 
   const quote = quoteToken ? verifyCourseQuoteToken(quoteToken) : null

@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { defaultSiteContent, type SiteContent } from '@/lib/site-content'
+import { defaultSiteContent, type CourseOverride, type SiteContent } from '@/lib/site-content'
 import { applyCourseOverrides, type ManagedCourse } from '@/lib/managed-courses'
 import {
   SITE_CONTENT_UPDATED_EVENT,
@@ -14,9 +14,23 @@ import { localizeWebsiteValue } from '@/lib/english-website'
 import { toSimplifiedWebsiteText } from '@/lib/traditional-chinese'
 import { createInflightRequest } from '@/lib/inflight-request'
 
+type LateJoinSeasonSummary = { id: string; code: string; name: string }
+
+type PublicSitePayload = {
+  content?: SiteContent
+  source?: string
+  currentSeason?: LateJoinSeasonSummary | null
+  lateJoinSeason?: LateJoinSeasonSummary | null
+  lateJoinCourseOverrides?: Record<string, CourseOverride>
+}
+
 type SiteContentContextValue = SiteContent & {
   courses: ManagedCourse[]
   sourceCourses: ManagedCourse[]
+  lateJoinCourses: ManagedCourse[]
+  sourceLateJoinCourses: ManagedCourse[]
+  currentSeason: LateJoinSeasonSummary | null
+  lateJoinSeason: LateJoinSeasonSummary | null
   sourceActivities: SiteContent['activities']
   isLoading: boolean
   hasSyncedContent: boolean
@@ -24,10 +38,25 @@ type SiteContentContextValue = SiteContent & {
 
 const SiteContentContext = createContext<SiteContentContextValue | null>(null)
 
-export function SiteContentProvider({ children, initialContent = null }: { children: React.ReactNode; initialContent?: SiteContent | null }) {
+export function SiteContentProvider({
+  children,
+  initialContent = null,
+  initialCurrentSeason = null,
+  initialLateJoinSeason = null,
+  initialLateJoinCourseOverrides = {},
+}: {
+  children: React.ReactNode
+  initialContent?: SiteContent | null
+  initialCurrentSeason?: LateJoinSeasonSummary | null
+  initialLateJoinSeason?: LateJoinSeasonSummary | null
+  initialLateJoinCourseOverrides?: Record<string, CourseOverride>
+}) {
   const pathname = usePathname()
   const { language } = useLanguage()
   const [content, setContent] = useState<SiteContent>(initialContent ?? defaultSiteContent)
+  const [currentSeason, setCurrentSeason] = useState<LateJoinSeasonSummary | null>(initialCurrentSeason)
+  const [lateJoinSeason, setLateJoinSeason] = useState<LateJoinSeasonSummary | null>(initialLateJoinSeason)
+  const [lateJoinCourseOverrides, setLateJoinCourseOverrides] = useState<Record<string, CourseOverride>>(initialLateJoinCourseOverrides)
   const [isLoading, setIsLoading] = useState(!initialContent)
   const [hasSyncedContent, setHasSyncedContent] = useState(Boolean(initialContent))
   const requestIdRef = useRef(0)
@@ -35,7 +64,7 @@ export function SiteContentProvider({ children, initialContent = null }: { child
   const [contentRequest] = useState(() => createInflightRequest(async () => {
     const response = await fetch('/api/site-content', { cache: 'no-store' })
     if (!response.ok) throw new Error('網站內容暫時無法更新。')
-    return await response.json() as { content?: SiteContent; source?: string }
+    return await response.json() as PublicSitePayload
   }))
 
   const loadContent = useCallback(async (showLoading = false, force = false) => {
@@ -46,6 +75,9 @@ export function SiteContentProvider({ children, initialContent = null }: { child
       const payload = await contentRequest.load(force)
       if (requestId === requestIdRef.current && payload.content && payload.source === 'database') {
         setContent(payload.content)
+        setCurrentSeason(payload.currentSeason ?? null)
+        setLateJoinSeason(payload.lateJoinSeason ?? null)
+        setLateJoinCourseOverrides(payload.lateJoinCourseOverrides ?? {})
         setHasSyncedContent(payload.source === 'database')
       }
     } catch (error) {
@@ -74,6 +106,7 @@ export function SiteContentProvider({ children, initialContent = null }: { child
         setContent(detail.content)
         setHasSyncedContent(true)
         setIsLoading(false)
+        void loadContent(false, true)
         return
       }
       void loadContent(false, true)
@@ -121,16 +154,29 @@ export function SiteContentProvider({ children, initialContent = null }: { child
       coachProfiles: content.coachProfiles,
       onlyConfigured: hasSyncedContent,
     })
+    const sourceLateJoinCourses = applyCourseOverrides(lateJoinCourseOverrides, {
+      coachProfiles: content.coachProfiles,
+      onlyConfigured: true,
+    }).map((course) => ({
+      ...course,
+      lateJoin: true,
+      seasonCode: lateJoinSeason?.code,
+      seasonId: lateJoinSeason?.id,
+    }))
     return {
       ...localizedContent,
       // Filters and grouping use the original values, independent of display language.
       sourceCourses,
+      sourceLateJoinCourses,
+      currentSeason,
+      lateJoinSeason,
       sourceActivities: content.activities,
       courses: localize(sourceCourses),
+      lateJoinCourses: localize(sourceLateJoinCourses),
       isLoading,
       hasSyncedContent,
     }
-  }, [content, hasSyncedContent, isLoading, language, pathname])
+  }, [content, currentSeason, hasSyncedContent, isLoading, language, lateJoinCourseOverrides, lateJoinSeason, pathname])
 
   const allowUnsyncedPreview = pathname.startsWith('/preview/course-data') || (process.env.NODE_ENV === 'development' && pathname.startsWith('/preview/'))
   return <SiteContentContext.Provider value={value}>{hasSyncedContent || pathname.startsWith('/admin') || allowUnsyncedPreview ? children : (

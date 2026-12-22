@@ -52,7 +52,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const initialContent = await getPublicSiteContent().then((result) => result.content).catch(() => null)
+  const published = await getPublicSiteContent().catch(() => null)
+  const initialContent = published?.content ?? null
   const projectRef = supabaseProjectRef()
   const knownSessionScript = `(function(){try{var ref=${JSON.stringify(projectRef)};if(!ref)return;var raw=localStorage.getItem("sb-"+ref+"-auth-token");var session=raw?JSON.parse(raw):null;var user=session&&(session.user||(session.currentSession&&session.currentSession.user));var userId=user&&user.id;if(!userId)return;var saved=JSON.parse(sessionStorage.getItem("hy-view:"+userId+":account")||"null");var savedUser=saved&&saved.value&&saved.value.user;var profile=saved&&saved.value&&saved.value.account&&saved.value.account.profile;var accountKnown=!!(savedUser&&savedUser.id===userId&&profile&&profile.id===userId&&(savedUser.role==="student"||savedUser.role==="coach"||savedUser.role==="admin"));if(accountKnown)document.documentElement.setAttribute("data-hy-known","1");if(accountKnown&&savedUser.role!=="admin")return;if(!sessionStorage.getItem("hy-view:"+userId+":admin-dashboard"))return;var ownerRaw=sessionStorage.getItem("hy-view:"+userId+":admin-owner");var owner=ownerRaw?JSON.parse(ownerRaw):null;var ownerOk=!!(owner&&owner.userId===userId&&owner.value===userId);var legacy=accountKnown&&savedUser.role==="admin";if(ownerOk||legacy)document.documentElement.setAttribute("data-hy-admin","1");}catch(e){}})()`
   return (
@@ -60,7 +61,12 @@ export default async function RootLayout({
       <body className="min-h-screen bg-white text-black">
         <script dangerouslySetInnerHTML={{ __html: knownSessionScript }} />
         <LanguageProvider>
-          <SiteContentProvider initialContent={initialContent}>
+          <SiteContentProvider
+            initialContent={initialContent}
+            initialCurrentSeason={published?.currentSeason ?? null}
+            initialLateJoinSeason={published?.lateJoinSeason ?? null}
+            initialLateJoinCourseOverrides={published?.lateJoinCourseOverrides ?? {}}
+          >
             <AuthProvider>
               <CartProvider>
                 <ToastProvider>
