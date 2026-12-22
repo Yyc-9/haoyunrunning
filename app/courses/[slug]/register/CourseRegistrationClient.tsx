@@ -11,8 +11,8 @@ import ProtectedCoursePaymentInfo from '@/components/ProtectedCoursePaymentInfo'
 import { COURSE_CAPACITY, type CourseAvailability, type LegacyStudentStatus, type MyCourseEnrollment } from '@/lib/course-registration'
 import type { CoursePricingOptions } from '@/lib/course-pricing'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
-import { formatPublicPricing, formatPublicSeats } from '@/lib/public-course-presentation'
-import { coursePublicPath } from '@/lib/public-course-slugs'
+import { formatLateJoinPricing, formatPublicPricing, formatPublicSeats } from '@/lib/public-course-presentation'
+import { coursePublicAuthPath, coursePublicPath } from '@/lib/public-course-slugs'
 import { paymentOrderStatusDescriptions, paymentOrderStatusLabels } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
 import DirectCourseRegistrationForm from './DirectCourseRegistrationForm'
@@ -44,11 +44,17 @@ function formatEnrollmentDate(date: string, language: Language) {
   }).format(new Date(`${date}T12:00:00+08:00`))
 }
 
-export default function CourseRegistrationClient({ slug }: { slug: string }) {
+export default function CourseRegistrationClient({ slug, seasonCode = '' }: { slug: string; seasonCode?: string }) {
   const { language } = useLanguage()
-  const { courses } = useSiteContent()
+  const { courses, lateJoinCourses, lateJoinSeason } = useSiteContent()
   const { user, isLoggedIn, isLoading: isAuthLoading } = useAuth()
-  const course = useMemo(() => courses.find((item) => item.slug === slug), [courses, slug])
+  const course = useMemo(() => {
+    if (seasonCode && lateJoinSeason?.code === seasonCode) {
+      return lateJoinCourses.find((item) => item.slug === slug && item.seasonCode === seasonCode)
+    }
+    return courses.find((item) => item.slug === slug)
+  }, [courses, lateJoinCourses, lateJoinSeason?.code, seasonCode, slug])
+  const enrollmentSeason = course?.lateJoin ? course.seasonCode || seasonCode : ''
   const [availability, setAvailability] = useState<CourseAvailability | null>(null)
   const [pricingOptions, setPricingOptions] = useState<CoursePricingOptions | null>(null)
   const [enrollment, setEnrollment] = useState<MyCourseEnrollment | null>(null)
@@ -66,7 +72,8 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
 
     try {
       const { data: { session } } = supabase ? await supabase.auth.getSession() : { data: { session: null } }
-      const response = await fetch(`/api/course-enrollments?courseSlug=${encodeURIComponent(course.slug)}`, {
+      const seasonQuery = enrollmentSeason ? `&season=${encodeURIComponent(enrollmentSeason)}` : ''
+      const response = await fetch(`/api/course-enrollments?courseSlug=${encodeURIComponent(course.slug)}${seasonQuery}`, {
         cache: 'no-store',
         headers: session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : undefined,
       })
@@ -83,7 +90,7 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
     } finally {
       setIsLoading(false)
     }
-  }, [course])
+  }, [course, enrollmentSeason])
 
   useEffect(() => {
     if (!course || isAuthLoading) return
@@ -148,16 +155,17 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
 
   return (
     <div className="mobile-focused-main min-h-screen bg-apple-gray-50 pt-20">
-      <MobileContextHeader backHref={'/courses/' + course.slug} backLabel="課程" title={course.name + '報名'} />
+      <MobileContextHeader backHref={coursePublicPath(course.slug, '', enrollmentSeason)} backLabel="課程" title={course.name + '報名'} />
       <header className="registration-native-header border-b border-black/10 bg-white px-4 py-8 sm:px-6">
         <div className="mx-auto max-w-5xl">
-          <Link href={coursePublicPath(course.slug)} className="registration-back-link -ml-3 hidden min-h-11 items-center rounded-lg px-3 text-sm font-bold text-apple-blue transition-colors hover:bg-blue-50 active:bg-blue-100 md:inline-flex">返回課程詳情</Link>
+          <Link href={coursePublicPath(course.slug, '', enrollmentSeason)} className="registration-back-link -ml-3 hidden min-h-11 items-center rounded-lg px-3 text-sm font-bold text-apple-blue transition-colors hover:bg-blue-50 active:bg-blue-100 md:inline-flex">返回課程詳情</Link>
           <div className="mt-4 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-sm font-bold leading-6 text-apple-gray-500">{course.weekday} · {displayCourseTime(course.classTime)} · {displayCourseLocation(course.location)}{course.meetingPoint ? ` · ${course.meetingPoint}` : ''} · {course.period}</p>
+              {course.lateJoin ? <p className="mt-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-950">第四季插班</p> : null}
               <h1 className="mt-2 text-2xl font-black text-apple-gray-950 sm:text-4xl">{course.name}報名</h1>
               <div className="mt-3 grid max-w-2xl gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2"><span className="text-apple-gray-400">費用：</span>{course.publicPricing ? formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : (language === 'en' ? 'Sign in to see the exact fee.' : '登入後才會顯示你的實際費用。')}</p>
+                <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2"><span className="text-apple-gray-400">費用：</span>{course.publicPricing ? (course.lateJoin ? formatLateJoinPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW')) : (language === 'en' ? 'Sign in to see the exact fee.' : '登入後才會顯示你的實際費用。')}</p>
                 {course.publicSeats ? <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2">{formatPublicSeats(course.publicSeats, language === 'en' ? 'en' : 'zh-TW')}</p> : null}
                 <p className="font-semibold leading-6 text-apple-gray-600"><span className="text-apple-gray-400">訓練重點：</span>{course.focus}</p>
                 <p className="font-semibold leading-6 text-apple-gray-600 sm:col-span-2"><span className="text-apple-gray-400">適合對象：</span>{course.targetAudience}</p>
@@ -185,7 +193,7 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
               <ShieldCheck className="mx-auto h-10 w-10 text-apple-blue" />
               <h2 className="mt-5 text-2xl font-black">登入或註冊後才完成報名</h2>
               <p className="cjk-title mx-auto mt-3 max-w-lg text-sm leading-6 text-apple-gray-600">{language === 'en' ? 'Sign in to confirm your fee and fill in the registration form.' : '登入後即可確認你的實際費用並填寫報名資料。'}</p>
-              <Link href={`${coursePublicPath(course.slug, '/register')}?auth=login`} className="apple-button-primary mt-6 w-full sm:w-fit">登入或註冊後確認費用</Link>
+              <Link href={coursePublicAuthPath(course.slug, '/register', enrollmentSeason)} className="apple-button-primary mt-6 w-full sm:w-fit">登入或註冊後確認費用</Link>
             </div>
           ) : enrollment ? (
             <div className="px-6 py-10 sm:px-10 sm:py-12">
@@ -208,6 +216,7 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
             <DirectCourseRegistrationForm
               key={`${user?.email ?? ''}:${legacyStudent.matched}:${legacyStudent.name}:${pricingOptions.today}`}
               course={course}
+              seasonCode={enrollmentSeason}
               userEmail={user?.email ?? ''}
               legacyStudent={legacyStudent}
               pricingOptions={pricingOptions}
@@ -236,7 +245,7 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
             ) : !isLoggedIn ? (
               <div className="mt-5">
                 <p className="text-sm leading-6 text-apple-gray-600">請先登入；第一次使用可在登入視窗切換到註冊，再於網站內填寫報名與匯款資料。</p>
-                <Link href={`${coursePublicPath(course.slug, '/register')}?auth=login`} className="apple-button-outline mt-4 w-full">登入或註冊查看狀態</Link>
+                <Link href={coursePublicAuthPath(course.slug, '/register', enrollmentSeason)} className="apple-button-outline mt-4 w-full">登入或註冊查看狀態</Link>
               </div>
             ) : !enrollment ? (
               <div className="mt-5">
@@ -266,7 +275,7 @@ export default function CourseRegistrationClient({ slug }: { slug: string }) {
               <div className="flex items-center gap-2"><WalletCards className="h-5 w-5" /><h2 className="font-black">完成匯款後回報</h2></div>
               <p className="mt-2 text-sm leading-6 text-apple-gray-600">依下方收款資料完成匯款，再填寫匯款帳號後五碼。</p>
               <div className="mt-4 overflow-hidden rounded-lg border border-black/10 bg-[#f5f1eb] p-2">
-                <ProtectedCoursePaymentInfo courseSlug={course.slug} />
+                <ProtectedCoursePaymentInfo courseSlug={course.slug} seasonCode={enrollmentSeason} />
               </div>
               <label className="mt-4 block">
                 <span className="mb-2 block text-xs font-bold text-apple-gray-500">匯款帳號後五碼</span>

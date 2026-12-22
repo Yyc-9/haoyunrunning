@@ -6,8 +6,7 @@ import {
   invoiceDeliveryOptions,
   type DirectCourseRegistration,
 } from '@/lib/course-registration-form'
-import { getManagedCourses } from '@/lib/managed-courses-server'
-import { getCurrentCourseSeason } from '@/lib/course-seasons-server'
+import { resolveEnrollmentCourse } from '@/lib/managed-courses-server'
 import { calculateCourseRegistrationQuote, getCoursePricingOptions } from '@/lib/course-pricing'
 import { createCourseQuoteToken, verifyCourseQuoteToken } from '@/lib/course-pricing-token'
 import { transitionRemittanceStatus } from '@/lib/payment-workflow'
@@ -63,17 +62,12 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url)
   const courseSlug = cleanText(searchParams.get('courseSlug'), 120)
-  const [managedCourses, currentSeason] = await Promise.all([
-    getManagedCourses(),
-    getCurrentCourseSeason({ forEnrollment: true }),
-  ])
-  const course = managedCourses.find((item) => item.slug === courseSlug)
-  if (!course) {
-    return NextResponse.json({ error: '找不到這個課程。' }, { status: 404 })
+  const seasonCode = cleanText(searchParams.get('season'), 20)
+  const resolved = await resolveEnrollmentCourse(courseSlug, seasonCode)
+  if (!resolved) {
+    return NextResponse.json({ error: seasonCode ? '找不到這個可插班的課程。' : '找不到這個課程。' }, { status: 404 })
   }
-  if (!currentSeason) {
-    return NextResponse.json({ error: '目前尚未設定招生季度。' }, { status: 503 })
-  }
+  const { season: currentSeason } = resolved
 
   const [paidResult, pendingReviewResult, registeredResult] = await Promise.all([
     supabaseAdmin
@@ -163,6 +157,7 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => ({}))) as {
     intent?: string
     courseSlug?: string
+    season?: string
     registration?: Partial<DirectCourseRegistration>
     referrer?: string
     billingStartSessionDate?: string
@@ -170,15 +165,12 @@ export async function POST(request: NextRequest) {
   }
   const intent = cleanText(body.intent, 80)
   const courseSlug = cleanText(body.courseSlug, 120)
-  const [managedCourses, currentSeason] = await Promise.all([
-    getManagedCourses(),
-    getCurrentCourseSeason({ forEnrollment: true }),
-  ])
-  const course = managedCourses.find((item) => item.slug === courseSlug)
-
-  if (!course || !currentSeason) {
+  const seasonCode = cleanText(body.season, 20)
+  const resolved = await resolveEnrollmentCourse(courseSlug, seasonCode)
+  if (!resolved) {
     return NextResponse.json({ error: '無法確認這筆課程報名。' }, { status: 400 })
   }
+  const { course, season: currentSeason } = resolved
 
   const email = user.email.trim().toLowerCase()
   if (intent === 'course_pricing_quote') {

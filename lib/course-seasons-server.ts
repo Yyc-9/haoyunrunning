@@ -11,6 +11,7 @@ import {
 } from '@/lib/course-seasons'
 import { defaultCourseBillingConfig, normalizeCourseBillingConfig } from '@/lib/course-pricing'
 import { allCourses } from '@/lib/goodluck-data'
+import { pickLateJoinSeason } from '@/lib/late-join'
 import { supabaseAdmin } from '@/lib/supabase-server'
 
 type SeasonRow = {
@@ -129,4 +130,23 @@ export async function getCurrentCourseSeason(options: { forEnrollment?: boolean 
       ? isCourseSeasonEnrollmentOpen(season)
       : isCourseSeasonPubliclyAvailable(season)
   )) ?? null
+}
+
+export async function getLateJoinCourseSeason(now = new Date()) {
+  const seasons = await getCourseSeasons({ includeRegistrationStats: false })
+  const currentSeason = seasons.find((season) => isCourseSeasonPubliclyAvailable(season)) ?? null
+  return pickLateJoinSeason(seasons, currentSeason, now)
+}
+
+export async function resolveEnrollmentSeason(seasonCode = '') {
+  const seasons = await getCourseSeasons({ includeRegistrationStats: false })
+  const currentSeason = seasons.find((season) => isCourseSeasonEnrollmentOpen(season)) ?? null
+  if (!seasonCode || seasonCode === currentSeason?.code) {
+    return currentSeason ? { season: currentSeason, lateJoin: false } : null
+  }
+
+  const publicSeason = seasons.find((season) => isCourseSeasonPubliclyAvailable(season)) ?? currentSeason
+  const lateJoinSeason = pickLateJoinSeason(seasons, publicSeason)
+  if (!lateJoinSeason || lateJoinSeason.code !== seasonCode) return null
+  return { season: lateJoinSeason, lateJoin: true }
 }

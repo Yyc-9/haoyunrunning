@@ -44,9 +44,16 @@ function ScheduleClassTitle({ title, className }: { title: string; className: st
   return <p className={`course-card-title ${className}`} data-spaced={spaced ? 'true' : 'false'}>{nodes}</p>
 }
 
-export default function CoursesTable() {
+export default function CoursesTable({
+  courses: coursesProp,
+  lateJoin = false,
+}: {
+  courses?: ReturnType<typeof useSiteContent>['sourceCourses']
+  lateJoin?: boolean
+} = {}) {
   const { language } = useLanguage()
-  const { sourceCourses: courses } = useSiteContent()
+  const { sourceCourses } = useSiteContent()
+  const courses = coursesProp ?? sourceCourses
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('all')
   const [cityFilter, setCityFilter] = useState('all')
   const [badgePreview, setBadgePreview] = useState<Record<string, ScheduleBadge> | null>(null)
@@ -173,9 +180,10 @@ export default function CoursesTable() {
                   const hideArrow = badge?.position === 'top-right'
                   const titleInset = badge?.position === 'top-right' ? 'pr-9' : badge?.position === 'top-left' ? 'pl-9' : ''
                   return (
-                    <Link key={course.slug} href={coursePublicPath(course.slug)} style={badge?.position === 'bottom-right' || badge?.position === 'bottom-left' ? { paddingBottom: 48 } : undefined} className={`group relative block rounded-lg border p-4 transition active:scale-[0.99] ${getCourseTone(getCourseLevel(course.name))}`}>
+                    <Link key={`${course.seasonCode ?? 'current'}:${course.slug}`} href={coursePublicPath(course.slug, '', lateJoin ? course.seasonCode : '')} style={badge?.position === 'bottom-right' || badge?.position === 'bottom-left' ? { paddingBottom: 48 } : undefined} className={`group relative block rounded-lg border p-4 transition active:scale-[0.99] ${lateJoin ? 'border-amber-300 bg-amber-50 text-amber-950 hover:border-amber-400' : getCourseTone(getCourseLevel(course.name))}`}>
                       {badge ? <CourseScheduleBadge badge={badge} size={44} /> : null}
                       {badge ? <span className="sr-only">{badge.type === 'new' ? 'NEW' : badge.text}</span> : null}
+                      {lateJoin ? <p className="mb-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-black tracking-wide text-amber-950">{language === 'en' ? 'Previous season late join' : '第四季插班'}</p> : null}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <ScheduleClassTitle title={cardTitle} className={`w-full text-base font-black leading-6 ${titleInset}`} />
@@ -219,9 +227,10 @@ export default function CoursesTable() {
                       const hideArrow = badge?.position === 'top-right'
                       const titleInset = badge?.position === 'top-right' ? 'pr-8' : badge?.position === 'top-left' ? 'pl-8' : ''
                       return (
-                        <Link key={course.slug} href={coursePublicPath(course.slug)} style={badge?.position === 'bottom-right' || badge?.position === 'bottom-left' ? { paddingBottom: 36 } : undefined} className={`course-event-card group relative block min-w-0 rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${getCourseTone(getCourseLevel(course.name))}`}>
+                        <Link key={`${course.seasonCode ?? 'current'}:${course.slug}`} href={coursePublicPath(course.slug, '', lateJoin ? course.seasonCode : '')} style={badge?.position === 'bottom-right' || badge?.position === 'bottom-left' ? { paddingBottom: 36 } : undefined} className={`course-event-card group relative block min-w-0 rounded-lg border p-3 transition hover:-translate-y-0.5 hover:shadow-md ${lateJoin ? 'border-amber-300 bg-amber-50 text-amber-950 hover:border-amber-400' : getCourseTone(getCourseLevel(course.name))}`}>
                           {badge ? <CourseScheduleBadge badge={badge} size={34} /> : null}
                           {badge ? <span className="sr-only">{badge.type === 'new' ? 'NEW' : badge.text}</span> : null}
+                          {lateJoin ? <p className="mb-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-black tracking-wide text-amber-950">{language === 'en' ? 'Late join' : '第四季插班'}</p> : null}
                           <div className="flex min-w-0 items-start justify-between gap-2">
                             <ScheduleClassTitle title={cardTitle} className={`w-full min-w-0 flex-1 text-sm font-black leading-5 ${titleInset}`} />
                             {hideArrow ? null : <ArrowUpRight className="h-4 w-4 shrink-0 opacity-45 transition group-hover:opacity-100" />}

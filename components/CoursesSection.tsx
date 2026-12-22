@@ -22,7 +22,7 @@ const ENTRANCE_EASE = [0.16, 1, 0.3, 1] as const
 
 export default function CoursesSection({ preview = false }: CoursesSectionProps) {
   const { language } = useLanguage()
-  const { courses: managedCourses, home, coursesPage, pageMedia } = useSiteContent()
+  const { courses: managedCourses, sourceLateJoinCourses, currentSeason, lateJoinSeason, home, coursesPage, pageMedia } = useSiteContent()
   const prefersReducedMotion = useReducedMotion()
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [selectedCourse, setSelectedCourse] = useState<ManagedCourse | null>(null)
@@ -128,6 +128,17 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
                 <ChevronRight className="h-4 w-4" />
               </Link>
             </div>
+            {sourceLateJoinCourses.length ? (
+              <div className="mt-10 rounded-3xl border border-amber-200 bg-amber-50 p-5 sm:p-6">
+                <p className="text-sm font-black tracking-wide text-amber-800">{language === 'en' ? 'Previous season late join' : '第四季插班'}</p>
+                <h3 className="mt-2 text-xl font-black text-apple-gray-950">{language === 'en' ? 'Some previous-season classes still have sessions left' : '第四季還有尚未上完的班級'}</h3>
+                <p className="mt-2 text-sm leading-7 text-apple-gray-700">{language === 'en' ? 'Season 1 enrollment stays open. Open the course list to join a remaining previous-season class.' : '第一季招生照常進行。若要插班第四季剩餘課程，請到課程列表查看。'}</p>
+                <Link href="/courses" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-900 px-5 py-2 text-sm font-black text-white">
+                  {language === 'en' ? 'See late-join classes' : '查看第四季插班'}
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              </div>
+            ) : null}
           </div>
 
           <dialog
@@ -231,9 +242,27 @@ export default function CoursesSection({ preview = false }: CoursesSectionProps)
             </div>
           </div>
 
-          <div className="container mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <div className="container mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <div className="mb-6">
+              <p className="text-sm font-black tracking-wide text-apple-blue">{language === 'en' ? 'Now enrolling' : '本期招生'}</p>
+              <h2 className="mt-2 text-2xl font-black text-apple-gray-950 sm:text-3xl">{language === 'en' ? `${currentSeason?.name || 'Current season'} classes` : `${currentSeason?.name || '2027 第一季'}課程`}</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-7 text-apple-gray-600">{language === 'en' ? 'These are the current season classes. Fees, details, and registration stay on Season 1.' : '這裡是目前招生中的第一季班級。課程內容、費用與報名都維持第一季。'}</p>
+            </div>
             <CoursesTable />
           </div>
+
+          {sourceLateJoinCourses.length ? (
+            <div className="border-t border-amber-200 bg-amber-50/70">
+              <div className="container mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+                <div className="mb-6">
+                  <p className="text-sm font-black tracking-wide text-amber-800">{language === 'en' ? 'Previous season late join' : '上一季插班'}</p>
+                  <h2 className="mt-2 text-2xl font-black text-apple-gray-950 sm:text-3xl">{language === 'en' ? `${lateJoinSeason?.name || 'Previous season'} remaining classes` : `${lateJoinSeason?.name || '2026 第四季'}尚未上完的班級`}</h2>
+                  <p className="mt-2 max-w-3xl text-sm leading-7 text-apple-gray-700">{language === 'en' ? 'These classes still have sessions left. Late-join registration is recorded in the previous season and priced by remaining sessions. Finished classes are hidden automatically.' : '這些班級還有尚未上完的課次，可從這裡進入第四季插班詳情與報名。費用依該班剩餘堂數計算，報名會記在第四季。已上完最後一堂的班級不會出現。'}</p>
+                </div>
+                <CoursesTable courses={sourceLateJoinCourses} lateJoin />
+              </div>
+            </div>
+          ) : null}
 
           <section className="kinetic-reveal border-y border-black/10 bg-white px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
             <div className="container mx-auto max-w-7xl">

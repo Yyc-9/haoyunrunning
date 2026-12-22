@@ -19,7 +19,7 @@ import type { ManagedCourse } from '@/lib/managed-courses'
 import { useSiteContent } from '@/app/site-content-provider'
 import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
 import { formatCourseWeekday } from '@/lib/course-weekday'
-import { formatPublicPricing, formatPublicSeats } from '@/lib/public-course-presentation'
+import { formatLateJoinPricing, formatPublicPricing, formatPublicSeats } from '@/lib/public-course-presentation'
 import { coursePublicPath } from '@/lib/public-course-slugs'
 
 type CourseDetail = ManagedCourse
@@ -54,9 +54,13 @@ function withUnbrokenEnding(text: string) {
 export default function CourseDetailClient({ course }: CourseDetailClientProps) {
   const { language, t } = useLanguage()
   const { isLoggedIn } = useAuth()
-  const { courses, brand, coachProfiles, isLoading } = useSiteContent()
+  const { courses, lateJoinCourses, brand, coachProfiles, isLoading } = useSiteContent()
   const courseSlug = course?.slug
-  const managedCourse = courseSlug ? courses.find((item) => item.slug === courseSlug) ?? (isLoading ? course : null) : null
+  const managedCourse = courseSlug
+    ? ((course?.lateJoin
+      ? lateJoinCourses.find((item) => item.slug === courseSlug && item.seasonCode === course?.seasonCode)
+      : courses.find((item) => item.slug === courseSlug)) ?? (isLoading ? course : null))
+    : null
 
   if (!managedCourse) {
     return (
@@ -89,8 +93,11 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
   const courseText = text
   const instagramUrl = brand.instagramUrl || course.instagramUrl || 'https://www.instagram.com/nurture.running.team/'
   const courseCoaches = course.coaches ?? (course.coach ? [course.coach] : [])
-  const registerHref = coursePublicPath(course.slug, '/register')
-  const pricingText = course.publicPricing ? formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : ''
+  const seasonCode = course.lateJoin ? course.seasonCode || '' : ''
+  const registerHref = coursePublicPath(course.slug, '/register', seasonCode)
+  const pricingText = course.publicPricing
+    ? (course.lateJoin ? formatLateJoinPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW') : formatPublicPricing(course.publicPricing, language === 'en' ? 'en' : 'zh-TW'))
+    : ''
   const enrollmentOpen = course.publicPricing?.kind !== 'ended'
   const signupLabel = (surface: 'detail' | 'mobile-bar') => courseSignupButtonLabel({
     enrollmentOpen,
@@ -118,7 +125,7 @@ export default function CourseDetailClient({ course }: CourseDetailClientProps) 
       <section data-course-section="running-camp" className="overflow-hidden border-b border-black/5 bg-white px-4 py-6 sm:px-6 lg:px-8">
         <div className="container mx-auto max-w-7xl">
           <div className="kinetic-card rounded-[1.5rem] border border-black/5 bg-apple-gray-50 p-5 shadow-sm md:p-7">
-              <p className="text-xs font-bold uppercase tracking-wide text-apple-blue">{course.campaignLabel || t.courseDetail.heroLabel}</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-apple-blue">{course.lateJoin ? (language === 'en' ? 'Previous season late join' : '第四季插班') : (course.campaignLabel || t.courseDetail.heroLabel)}</p>
               <h1 className="course-title mt-2 max-w-4xl text-3xl font-black leading-[1.08] text-apple-gray-900 md:text-4xl">
                 {withUnbrokenEnding(courseText(course.title))}
               </h1>
