@@ -1,21 +1,27 @@
 import { redirect } from 'next/navigation'
 import { allCourses } from '@/lib/goodluck-data'
-import { getManagedCourses } from '@/lib/managed-courses-server'
+import { getPublicCourseBySlug } from '@/lib/managed-courses-server'
 import CourseRegistrationClient from './CourseRegistrationClient'
 import { coursePublicPath, coursePublicSlug, courseStorageSlug } from '@/lib/public-course-slugs'
 import { displayTaipeiSpelling } from '@/lib/taipei-display'
 
 type CourseRegistrationPageProps = {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ season?: string }>
 }
 
 export function generateStaticParams() {
   return allCourses.map((course) => ({ slug: course.slug }))
 }
 
-export async function generateMetadata({ params }: CourseRegistrationPageProps) {
+function requestedSeason(value: string | string[] | undefined) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+export async function generateMetadata({ params, searchParams }: CourseRegistrationPageProps) {
   const { slug } = await params
-  const course = (await getManagedCourses({ includeInactive: true })).find((item) => item.slug === courseStorageSlug(slug))
+  const seasonCode = requestedSeason((await searchParams).season)
+  const course = await getPublicCourseBySlug(courseStorageSlug(slug), seasonCode)
   const courseName = displayTaipeiSpelling(course?.name ?? '')
   return {
     title: course ? `${courseName}報名 - 好運跑班` : '課程報名 - 好運跑班',
@@ -27,8 +33,9 @@ export async function generateMetadata({ params }: CourseRegistrationPageProps) 
   }
 }
 
-export default async function CourseRegistrationPage({ params }: CourseRegistrationPageProps) {
+export default async function CourseRegistrationPage({ params, searchParams }: CourseRegistrationPageProps) {
   const { slug } = await params
-  if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug, '/register'))
-  return <CourseRegistrationClient slug={courseStorageSlug(slug)} />
+  const seasonCode = requestedSeason((await searchParams).season)
+  if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug, '/register', seasonCode))
+  return <CourseRegistrationClient slug={courseStorageSlug(slug)} seasonCode={seasonCode} />
 }

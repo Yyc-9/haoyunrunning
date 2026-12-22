@@ -46,7 +46,8 @@ function environment() {
   mocks['@/lib/payment-display-server'] = load('lib/payment-display-server.ts')
   const admin = load('app/api/admin/payment-info/route.ts')
   const shop = load('app/api/shop/payment-info/route.ts')
-  mocks['@/lib/course-seasons-server'] = { getCurrentCourseSeason: async () => ({ id: 'season', courseOfferingIds: { fixture: true } }) }
+  mocks['@/lib/course-seasons-server'] = { resolveEnrollmentSeason: async () => ({ season: { id: 'season', courseOfferingIds: { fixture: true } }, lateJoin: false }) }
+  mocks['@/lib/late-join'] = { remainingLateJoinCourseSlugs: () => ['fixture'] }
   mocks['@/lib/course-pricing-token'] = { verifyCourseQuoteToken: () => ({ email: 'fixture@example.com', courseSlug: 'fixture', seasonId: 'season', quote: { lockedUntil: '2099-01-01' } }) }
   mocks['@/lib/enrollment-notification-policy'] = { isUuid: () => false }
   const course = load('app/api/course-enrollments/payment-info/route.ts')

@@ -35,8 +35,8 @@ export function isRetiredSignupUrl(url: string) {
   return RETIRED_SIGNUP.test(url)
 }
 
-export function officialSignupUrl(slug: string) {
-  return coursePublicPath(slug, '/register')
+export function officialSignupUrl(slug: string, seasonCode = '') {
+  return coursePublicPath(slug, '/register', seasonCode)
 }
 
 function monthDay(iso: string) {
@@ -147,6 +147,7 @@ function presentOneCourse(
   capacity: number | undefined,
   registeredCount: number | undefined,
   now: Date,
+  seasonCode = '',
 ): CourseOverride {
   const sessions = billing?.sessionDates ?? []
   const next: CourseOverride = { ...override }
@@ -154,7 +155,7 @@ function presentOneCourse(
   if (slug === 'zhubei-night-run-monday-3') next.templateSlug = 'hsinchu-mixed-training-tuesday'
   if (slug === 'hsinchu-beginner-tuesday-2') next.templateSlug = 'hsinchu-beginner-tuesday'
 
-  next.signupUrl = officialSignupUrl(slug)
+  next.signupUrl = officialSignupUrl(slug, seasonCode)
   next.period = publicCoursePeriod(override.period || '', sessions)
 
   if (slug === 'taipei-morning-run-saturday') {
@@ -187,10 +188,11 @@ export function presentCourseOverrides(
   capacities: Record<string, number>,
   seatCounts: Record<string, number>,
   now = new Date(),
+  seasonCode = '',
 ) {
   return Object.fromEntries(Object.entries(overrides).map(([slug, override]) => [
     slug,
-    presentOneCourse(slug, override, billing[slug], capacities[slug], seatCounts[slug], now),
+    presentOneCourse(slug, override, billing[slug], capacities[slug], seatCounts[slug], now, seasonCode),
   ]))
 }
 
@@ -288,6 +290,23 @@ export function formatPublicPricing(summary: PublicPricingSummary, language: 'zh
   }
   const rate = summary.unitRate ? `（每堂 ${formatTwd(summary.unitRate)}）` : ''
   return `本期進行中。以今天計算，${range} 還有 ${summary.sessionCount} 堂。新學員估算 ${summary.amountText}${rate}。舊生或有推薦人時金額不同，登入後才是你的實際費用。`
+}
+
+export function formatLateJoinPricing(summary: PublicPricingSummary, language: 'zh-TW' | 'zh-CN' | 'en' = 'zh-TW') {
+  if (summary.kind === 'ended') {
+    return language === 'en'
+      ? 'This class has no upcoming sessions, so late join is closed.'
+      : '本班已上完最後一堂，不再開放第四季插班。'
+  }
+  const range = summary.startDate === summary.endDate
+    ? monthDay(summary.startDate)
+    : `${monthDay(summary.startDate)}–${monthDay(summary.endDate)}`
+  if (language === 'en') {
+    const rate = summary.unitRate ? ` (${formatTwd(summary.unitRate)} per session)` : ''
+    return `Late join for the previous season. Counted from today, ${summary.sessionCount} session${summary.sessionCount === 1 ? '' : 's'} remain (${range}). A new student is estimated at ${summary.amountText}${rate}. Returning students and referrals can differ. Sign in on the registration page for your exact fee.`
+  }
+  const rate = summary.unitRate ? `（每堂 ${formatTwd(summary.unitRate)}）` : ''
+  return `第四季插班。以今天計算，${range} 還有 ${summary.sessionCount} 堂。新學員估算 ${summary.amountText}${rate}。舊生或有推薦人時金額不同，登入後才是你的實際費用。`
 }
 
 export function formatPublicSeats(seats: PublicSeatSummary, language: 'zh-TW' | 'zh-CN' | 'en' = 'zh-TW') {

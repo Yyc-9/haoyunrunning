@@ -109,7 +109,7 @@ export default function AcceptanceTestCheckin({
             <p className="text-xs font-black text-blue-700">7 月 25 日網站驗收</p>
             <h2 className="mt-0.5 text-base font-black text-blue-950">{role === 'coach' ? '教練本人測試簽到' : '學員自主測試簽到'}</h2>
             <p className="mt-1 text-xs font-semibold leading-5 text-blue-800">{payload.test.dateLabel} · {payload.test.timeLabel}（{payload.test.timeZoneLabel}）｜{status}</p>
-            <p className="mt-1 flex items-start gap-1.5 text-[11px] font-semibold leading-5 text-blue-700"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />只寫入驗收測試紀錄，不計入正式出勤、點名、課酬或季度統計。</p>
+            <p className="mt-1 flex items-start gap-1.5 text-[11px] font-semibold leading-5 text-blue-700"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />只寫入驗收測試紀錄，不計入正式出勤、點名或季度統計。</p>
           </div>
         </div>
         <button type="button" disabled={!open || checkedIn || saving} onClick={() => void checkIn()} className="min-h-11 rounded-xl bg-blue-700 px-5 text-sm font-black text-white disabled:bg-blue-200 disabled:text-blue-500">

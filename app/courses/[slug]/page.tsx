@@ -1,13 +1,16 @@
 import { redirect } from 'next/navigation'
 import CourseDetailClient from './CourseDetailClient'
 import { allCourses } from '@/lib/goodluck-data'
-import { getManagedCourses } from '@/lib/managed-courses-server'
+import { getPublicCourseBySlug } from '@/lib/managed-courses-server'
 import { coursePublicPath, coursePublicSlug, courseStorageSlug } from '@/lib/public-course-slugs'
 import { displayTaipeiSpelling, displayTaipeiSpellingDeep } from '@/lib/taipei-display'
 
 type CourseDetailPageProps = {
   params: Promise<{
     slug: string
+  }>
+  searchParams: Promise<{
+    season?: string
   }>
 }
 
@@ -17,9 +20,14 @@ export function generateStaticParams() {
   }))
 }
 
-export async function generateMetadata({ params }: CourseDetailPageProps) {
+function requestedSeason(value: string | string[] | undefined) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+export async function generateMetadata({ params, searchParams }: CourseDetailPageProps) {
   const { slug } = await params
-  const course = (await getManagedCourses({ includeInactive: true })).find((item) => item.slug === courseStorageSlug(slug))
+  const seasonCode = requestedSeason((await searchParams).season)
+  const course = await getPublicCourseBySlug(courseStorageSlug(slug), seasonCode)
 
   if (!course) {
     return {
@@ -33,19 +41,20 @@ export async function generateMetadata({ params }: CourseDetailPageProps) {
       ? '新竹市初階跑步班｜週二晚間｜好運跑班'
       : `${displayTaipeiSpelling(course.title)} - 好運跑班`,
     description: displayTaipeiSpelling(course.slogan),
-    alternates: { canonical: coursePublicPath(course.slug) },
+    alternates: { canonical: coursePublicPath(course.slug, '', course.lateJoin ? course.seasonCode : '') },
     openGraph: {
       title: `${displayTaipeiSpelling(course.title)} - 好運跑班`,
       description: displayTaipeiSpelling(course.slogan),
-      url: coursePublicPath(course.slug),
+      url: coursePublicPath(course.slug, '', course.lateJoin ? course.seasonCode : ''),
     },
   }
 }
 
-export default async function CourseDetailPage({ params }: CourseDetailPageProps) {
+export default async function CourseDetailPage({ params, searchParams }: CourseDetailPageProps) {
   const { slug } = await params
-  if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug))
-  const course = (await getManagedCourses()).find((item) => item.slug === courseStorageSlug(slug))
+  const seasonCode = requestedSeason((await searchParams).season)
+  if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug, '', seasonCode))
+  const course = await getPublicCourseBySlug(courseStorageSlug(slug), seasonCode)
 
   return <CourseDetailClient course={course ? displayTaipeiSpellingDeep(course) : null} />
 }

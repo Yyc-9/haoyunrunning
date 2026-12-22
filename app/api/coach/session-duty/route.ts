@@ -7,6 +7,7 @@ import {
   coachDutyActionCoachId,
 } from '@/lib/coach-duty-policy'
 import { normalizeCoachCheckInPlace } from '@/lib/coach-checkin-location'
+import { coachDutyItemsForDisplay } from '@/lib/coach-compensation-display'
 import { coachCheckInLocationChoices, coachDutyPunctuality, coachDutyWindow, loadCoachDutyItems, recordCoachCheckInPlace } from '@/lib/coach-session-duty'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getIsolatedMondayCourse, getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
@@ -76,7 +77,7 @@ export async function GET(request: NextRequest) {
           salaryStatus: 'pending_rate', salaryStatusLabel: '待設定課酬', isCancelled: false,
         }
       })
-      return NextResponse.json({ items, viewerId: auth.user.id, coaches: [], serverTime: now.toISOString(), timeZone: APP_TIME_ZONE_LABEL, isolatedTest: true }, { headers })
+      return NextResponse.json({ items: coachDutyItemsForDisplay(items), viewerId: auth.user.id, coaches: [], serverTime: now.toISOString(), timeZone: APP_TIME_ZONE_LABEL, isolatedTest: true }, { headers })
     }
     const [items, coachesResult] = await Promise.all([
       loadCoachDutyItems({ userId: auth.user.id, isAdmin: auth.isAdmin }),
@@ -84,7 +85,7 @@ export async function GET(request: NextRequest) {
     ])
     if (coachesResult.error) throw coachesResult.error
     return NextResponse.json({
-      items,
+      items: coachDutyItemsForDisplay(items),
       viewerId: auth.user.id,
       coaches: (coachesResult.data ?? []).map((coach) => ({ id: coach.id, name: coach.name || coach.email || '未命名教練' })),
       serverTime: new Date().toISOString(),

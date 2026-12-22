@@ -123,6 +123,7 @@ test('報名接口改用含封存季度的舊生判斷，且沒有排除 archive
   const matcher = readFileSync(new URL('../lib/returning-student-match.ts', import.meta.url), 'utf8')
 
   assert.match(route, /getReturningStudent\(email, currentSeason\.id\)/)
+  assert.match(route, /resolveEnrollmentCourse/)
   assert.doesNotMatch(route, /getLegacyStudent/)
   assert.match(lookup, /legacy_students/)
   assert.match(lookup, /signup_leads/)
