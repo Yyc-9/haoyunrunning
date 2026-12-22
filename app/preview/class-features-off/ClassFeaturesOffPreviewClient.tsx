@@ -6,7 +6,21 @@ import StudentClassHome from '@/components/StudentClassHome'
 
 const today = '2026-12-22'
 
+function openPreviewStartTime(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  const minutes = Number(values.hour) * 60 + Number(values.minute)
+  const startMinutes = Math.min(23 * 60 + 30, Math.max(minutes + 20, 45))
+  return `${String(Math.floor(startMinutes / 60)).padStart(2, '0')}:${String(startMinutes % 60).padStart(2, '0')}`
+}
+
 export default function ClassFeaturesOffPreviewClient() {
+  const startTime = openPreviewStartTime()
   return (
     <div className="min-h-screen bg-apple-gray-50 px-4 py-8">
       <div className="mx-auto max-w-5xl space-y-8">
@@ -29,7 +43,7 @@ export default function ClassFeaturesOffPreviewClient() {
                 courseName: '預覽初階班',
                 weekday: '週二',
                 classTime: '19:00',
-                startTime: '19:00',
+                startTime,
                 location: '預覽田徑場',
                 sessionDates: [today],
                 capacity: 20,
@@ -89,7 +103,7 @@ export default function ClassFeaturesOffPreviewClient() {
           <h2 className="mb-3 text-xl font-black">教練本人簽到</h2>
           <CoachDutyPanel preview={{
             viewerId: 'preview-coach',
-            serverTime: `${today}T11:00:00.000Z`,
+            serverTime: new Date().toISOString(),
             items: [
               {
                 id: 'preview-duty',
@@ -97,7 +111,7 @@ export default function ClassFeaturesOffPreviewClient() {
                 courseName: '預覽初階班',
                 location: '預覽田徑場',
                 sessionDate: today,
-                startTime: '19:00',
+                startTime,
                 scheduledCoachId: 'preview-coach',
                 scheduledCoachName: '預覽教練',
                 actualCoachId: 'preview-coach',
@@ -126,7 +140,7 @@ export default function ClassFeaturesOffPreviewClient() {
                 courseName: '預覽初階班',
                 location: '預覽田徑場',
                 sessionDate: '2026-12-15',
-                startTime: '19:00',
+                startTime,
                 scheduledCoachId: 'preview-coach',
                 scheduledCoachName: '預覽教練',
                 actualCoachId: 'preview-coach',
@@ -155,7 +169,7 @@ export default function ClassFeaturesOffPreviewClient() {
                 courseName: '預覽初階班',
                 location: '預覽田徑場',
                 sessionDate: '2026-12-16',
-                startTime: '19:00',
+                startTime,
                 scheduledCoachId: 'preview-coach',
                 scheduledCoachName: '預覽教練',
                 actualCoachId: 'preview-coach',
@@ -184,7 +198,7 @@ export default function ClassFeaturesOffPreviewClient() {
                 courseName: '預覽初階班',
                 location: '預覽田徑場',
                 sessionDate: '2026-12-17',
-                startTime: '19:00',
+                startTime,
                 scheduledCoachId: 'preview-coach',
                 scheduledCoachName: '預覽教練',
                 actualCoachId: 'preview-coach',

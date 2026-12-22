@@ -7,6 +7,7 @@ export default function CoachCheckinRollCallPreviewClient() {
   const searchParams = useSearchParams()
   const courseId = searchParams.get('courseId') || 'preview-course'
   const sessionDate = searchParams.get('sessionDate') || '2026-12-22'
+  const startTime = searchParams.get('startTime') || '19:00'
   const payload: AttendancePayload = {
     includesEveryOperatingClass: false,
     courses: [{
@@ -20,8 +21,8 @@ export default function CoachCheckinRollCallPreviewClient() {
       weekday: '週二',
       location: '預覽田徑場',
       meetingPoint: '預覽田徑場門口',
-      startTime: '19:00',
-      classTime: '19:00（預覽）',
+      startTime,
+      classTime: `${startTime}（預覽）`,
       sessionDates: [sessionDate],
     }],
     focus: { courseId, sessionDate, seasonId: 'preview-season' },

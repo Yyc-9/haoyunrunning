@@ -335,7 +335,8 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   function rollCallHref(item: DutyItem) {
     const base = preview ? '/preview/coach-checkin-roll-call' : '/coach/attendance'
     if (!item.courseSeasonCourseId || !item.sessionDate) return base
-    return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}`
+    const start = preview && item.startTime ? `&startTime=${encodeURIComponent(item.startTime)}` : ''
+    return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}${start}`
   }
 
   async function act(id: string, body: DutyAction) {
