@@ -8,6 +8,7 @@ import { CheckCircle2, ChevronDown, Loader2, RefreshCw, ShieldCheck, UserRoundCh
 import type { AcceptanceTestPhase } from '@/lib/attendance-acceptance-test'
 import { supabase } from '@/lib/supabase'
 import AdminBulkCoachAttendance from '@/components/admin/AdminBulkCoachAttendance'
+import { SHOW_COACH_COMPENSATION_UI } from '@/lib/coach-compensation-display'
 import { dutyStatusBuckets, periodExpectedBreakdown, rowsForCoach, type DutyDrill } from '@/lib/coach-duty-summary'
 
 export type DutyItem = {
@@ -34,7 +35,7 @@ export type DutyItem = {
   attendanceState: string
   checkedInAt: string
   manualCorrection: boolean
-  salaryStatusLabel: string
+  salaryStatusLabel?: string
   isCancelled: boolean
 }
 
@@ -408,7 +409,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
               </div>
             </summary>
             <div className="border-t border-blue-200 p-4">
-              <p className="mb-3 text-xs font-semibold leading-5 text-blue-800">測試期間每 30 秒自動更新；這些紀錄不會進入正式出勤、點名、課酬或季度統計。</p>
+              <p className="mb-3 text-xs font-semibold leading-5 text-blue-800">測試期間每 30 秒自動更新；這些紀錄不會進入正式出勤、點名或季度統計。</p>
               {acceptanceTest.checkins.length ? (
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {acceptanceTest.checkins.map((item) => (
@@ -491,7 +492,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
             const isDirectSubstituteActive = isDirectInvitation
               && item.substituteResponse === 'accepted'
               && item.actualCoachId === item.substituteCoachId
-            return <details key={item.id} className={`rounded-lg border ${anomaly ? 'border-red-200 bg-red-50/40' : 'border-black/10 bg-white'}`}><summary className="grid cursor-pointer list-none gap-2 p-3 text-sm md:grid-cols-[140px_minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1fr)_140px_130px] md:items-center"><span className="font-black">{formatDate(item.sessionDate)} {item.startTime || '未設定'}</span><span className="truncate font-bold">{item.courseName}</span><span className="break-words leading-5">原定：{scheduledCoachNames.join('、')}</span><span className="truncate">實際：{item.actualCoachName || '待安排'}</span><span className={`font-black ${anomaly ? 'text-red-700' : item.attendanceState === 'makeup' ? 'text-indigo-800' : item.attendanceState === 'on_time' ? 'text-emerald-700' : item.attendanceState === 'late' ? 'text-amber-700' : 'text-apple-gray-700'}`}>{attendanceLabel[item.attendanceState] || item.attendanceState}</span><span className="text-xs font-bold text-violet-700">{item.salaryStatusLabel}</span></summary><div className="border-t border-black/10 p-4">
+            return <details key={item.id} className={`rounded-lg border ${anomaly ? 'border-red-200 bg-red-50/40' : 'border-black/10 bg-white'}`}><summary className={`grid cursor-pointer list-none gap-2 p-3 text-sm ${SHOW_COACH_COMPENSATION_UI ? 'md:grid-cols-[140px_minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1fr)_140px_130px]' : 'md:grid-cols-[140px_minmax(0,1.3fr)_minmax(0,1.35fr)_minmax(0,1fr)_140px]'} md:items-center`}><span className="font-black">{formatDate(item.sessionDate)} {item.startTime || '未設定'}</span><span className="truncate font-bold">{item.courseName}</span><span className="break-words leading-5">原定：{scheduledCoachNames.join('、')}</span><span className="truncate">實際：{item.actualCoachName || '待安排'}</span><span className={`font-black ${anomaly ? 'text-red-700' : item.attendanceState === 'makeup' ? 'text-indigo-800' : item.attendanceState === 'on_time' || item.attendanceState === 'late' ? 'text-emerald-700' : 'text-apple-gray-700'}`}>{attendanceLabel[item.attendanceState] || item.attendanceState}</span>{SHOW_COACH_COMPENSATION_UI ? <span className="text-xs font-bold text-violet-700">{item.salaryStatusLabel}</span> : null}</summary><div className="border-t border-black/10 p-4">
               <div className="grid gap-2 text-xs font-semibold text-apple-gray-600 sm:grid-cols-2 lg:grid-cols-4"><p>本筆原定教練：{item.scheduledCoachName}</p><p>角色：{item.coachRole === 'substitute' ? '代班教練' : item.coachRole === 'head_coach' ? '主教練' : item.coachRole === 'assistant' ? '助教' : '教練'}</p><p>排班：{isDirectSubstituteActive ? '代班已接受並生效' : isDirectInvitation && item.substituteResponse === 'pending' ? '原教練已邀請，待代班回覆' : isDirectInvitation && item.substituteResponse === 'rejected' ? '代班已拒絕，待重新邀請' : item.leaveStatus === 'requested' ? '請假待核對' : item.leaveStatus === 'approved' ? '請假已核准' : item.leaveStatus === 'rejected' ? '請假已拒絕' : '原定排班'}</p><p>代班：{item.substituteCoachName ? (language === 'en' ? `${item.substituteCoachName} (${item.substituteResponse === 'accepted' ? 'Accepted' : item.substituteResponse === 'rejected' ? 'Declined' : 'Awaiting reply'})` : `${item.substituteCoachName}（${item.substituteResponse === 'accepted' ? '已接受' : item.substituteResponse === 'rejected' ? '已拒絕' : '待回覆'}）`) : '未安排'}</p><p>簽到：{item.checkedInAt ? `${formatDate(item.checkedInAt, true)}${item.attendanceState === 'makeup' ? (language === 'en' ? ' (Makeup)' : '（補簽）') : item.manualCorrection ? (language === 'en' ? ' (Manually corrected)' : '（人工修正）') : ''}` : '尚無記錄'}</p></div>
               {item.leaveReason ? <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs font-bold text-amber-800">請假原因：<span translate="no">{item.leaveReason}</span>{item.recommendedSubstituteName ? <span>{language === 'en' ? ' | Invited by original coach: ' : '｜原教練邀請：'}<span translate="no">{item.recommendedSubstituteName}</span></span> : null}</p> : null}
               <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -506,7 +507,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
           })}
           {!loading && !listed.length ? <p className="rounded-lg border border-dashed border-black/15 p-8 text-center text-sm font-semibold text-apple-gray-500">目前沒有符合篩選條件的課次。</p> : null}
         </div>
-        <p className="mt-4 rounded-lg bg-violet-50 p-3 text-xs font-bold leading-5 text-violet-800">課酬目前只預留事實來源與狀態欄位，所有課次統一顯示「待設定課酬」；尚未啟用金額、扣薪、結算或付款。</p>
+        {SHOW_COACH_COMPENSATION_UI ? <p className="mt-4 rounded-lg bg-violet-50 p-3 text-xs font-bold leading-5 text-violet-800">課酬目前只預留事實來源與狀態欄位，所有課次統一顯示「待設定課酬」；尚未啟用金額、扣薪、結算或付款。</p> : null}
       </div>
       </details>
       {actionForm ? (
@@ -540,7 +541,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
             <div className="mb-4 flex items-start justify-between gap-3"><div><h2 id="coach-correction-title" className="text-xl font-black text-apple-gray-900">人工修正出勤</h2><p className="mt-1 text-xs leading-5 text-apple-gray-500">{correctionItem.courseName} · {formatDate(correctionItem.sessionDate)} {correctionItem.startTime || '未設定'}</p></div><button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-apple-gray-600 hover:bg-apple-gray-100" aria-label="關閉人工修正" onClick={() => setCorrectionItem(null)}><X className="h-5 w-5" /></button></div>
             <div className="grid gap-3">
               <fieldset><legend className="mb-2 text-xs font-bold text-apple-gray-500">簽到結果</legend><div className="grid grid-cols-3 gap-2">{([['on_time', '準時'], ['late', '遲到'], ['not_checked_in', '未到']] as const).map(([value, label]) => <button type="button" aria-pressed={correctionState === value} key={value} className={correctionState === value ? 'min-h-11 rounded-xl border border-[#0c7887] bg-[#edf8f7] px-2 text-xs font-black text-[#0c7887]' : 'min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-black text-apple-gray-700'} onClick={() => setCorrectionState(value)}>{label}</button>)}</div></fieldset>
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-apple-gray-50 p-3 text-xs"><p><span className="block text-apple-gray-400">實際到課教練</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.actualCoachName || correctionItem.scheduledCoachName || '待安排'}</strong></p><p><span className="block text-apple-gray-400">目前簽到時間</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.checkedInAt ? formatDate(correctionItem.checkedInAt, true) : '尚無記錄'}</strong></p><p><span className="block text-apple-gray-400">薪資狀態</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.salaryStatusLabel}</strong></p></div>
+              <div className="grid grid-cols-2 gap-3 rounded-xl bg-apple-gray-50 p-3 text-xs"><p><span className="block text-apple-gray-400">實際到課教練</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.actualCoachName || correctionItem.scheduledCoachName || '待安排'}</strong></p><p><span className="block text-apple-gray-400">目前簽到時間</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.checkedInAt ? formatDate(correctionItem.checkedInAt, true) : '尚無記錄'}</strong></p>{SHOW_COACH_COMPENSATION_UI ? <p><span className="block text-apple-gray-400">薪資狀態</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.salaryStatusLabel}</strong></p> : null}</div>
               <label className="grid gap-1.5"><span className="text-xs font-bold text-apple-gray-500">管理員修正原因 *</span><textarea value={correctionReason} onChange={(event) => { setCorrectionReason(event.target.value); if (error) setError('') }} className="min-h-24 w-full rounded-xl border border-black/10 px-3 py-3 text-sm outline-none focus:border-[#1597a8] focus:ring-4 focus:ring-[#1597a8]/10" placeholder="請說明為何需要人工修正" /></label>
               {error ? <p className="rounded-xl bg-red-50 p-3 text-xs font-bold leading-5 text-red-700" role="alert">{error}</p> : null}
               <p className="rounded-xl bg-[#eef4f5] p-3 text-xs leading-5 text-[#4c656e]">儲存後會保留操作人、時間與原因，方便日後追查。</p>

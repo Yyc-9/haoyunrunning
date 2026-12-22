@@ -39,7 +39,7 @@ export const adminDutyEnglishCopy: Record<string, string> = {
   '請填寫原因。': 'Enter a reason.',
   '人工修正必須填寫原因。': 'A reason is required for manual corrections.',
   '網站驗收測試': 'Website acceptance test',
-  '測試期間每 30 秒自動更新；這些紀錄不會進入正式出勤、點名、課酬或季度統計。': 'Updates every 30 seconds during the test. These records are excluded from official attendance, roll calls, compensation, and season statistics.',
+  '測試期間每 30 秒自動更新；這些紀錄不會進入正式出勤、點名或季度統計。': 'Updates every 30 seconds during the test. These records are excluded from official attendance, roll calls, and season statistics.',
   '尚未有人完成測試簽到。': 'No test check-ins yet.',
   '原定：': 'Scheduled: ',
   '實際：': 'Actual: ',
