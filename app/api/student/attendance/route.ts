@@ -12,6 +12,7 @@ import { preferredStudentSeasonId } from '@/lib/coach-workspace-focus'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
+import { CLASS_SESSION_FEATURE_DISABLED_MESSAGE, STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 
 const noStoreHeaders = { 'Cache-Control': 'no-store' }
 
@@ -255,6 +256,7 @@ export async function POST(request: NextRequest) {
 
   const testAccount = 'testAccount' in context ? context.testAccount : undefined
   if (intent === 'check_in') {
+    if (!STUDENT_GPS_CHECKIN_ENABLED) return NextResponse.json({ error: CLASS_SESSION_FEATURE_DISABLED_MESSAGE }, { status: 403, headers: noStoreHeaders })
     if (testAccount && !testAccount.previewOnly) return NextResponse.json({ error: '隔離測試帳號不會寫入正式簽到，請使用測試資料庫驗收。' }, { status: 409, headers: noStoreHeaders })
     if (testAccount?.previewOnly) {
       if (!validStudentGps(body.latitude, body.longitude)) {

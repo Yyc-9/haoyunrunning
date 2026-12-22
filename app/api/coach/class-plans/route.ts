@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { encodeClassSessionPlan, parseClassSessionPlan, type ClassSessionPlan } from '@/lib/class-session-plan'
 import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
+import { CLASS_SESSION_FEATURE_DISABLED_MESSAGE, CLASS_SESSION_PLAN_ENABLED } from '@/lib/class-session-features'
 
 const headers = { 'Cache-Control': 'no-store' }
 
@@ -41,6 +42,7 @@ async function requireCoach(request: NextRequest) {
 }
 
 export async function GET(request: NextRequest) {
+  if (!CLASS_SESSION_PLAN_ENABLED) return NextResponse.json({ plans: [] }, { headers })
   const auth = await requireCoach(request)
   if ('error' in auth) return auth.error
   const sessionDate = clean(request.nextUrl.searchParams.get('sessionDate'), 10)
@@ -67,6 +69,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!CLASS_SESSION_PLAN_ENABLED) return NextResponse.json({ error: CLASS_SESSION_FEATURE_DISABLED_MESSAGE }, { status: 403, headers })
   const auth = await requireCoach(request)
   if ('error' in auth) return auth.error
   const body = await request.json().catch(() => ({})) as Record<string, unknown>

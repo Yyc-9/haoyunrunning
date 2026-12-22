@@ -10,6 +10,7 @@ import { isFinalizedLeave, type CoachLeaveOption, type CourseAttendanceStatus, t
 import CoachLeaveDialog, { type CoachLeaveChoice } from '@/components/CoachLeaveDialog'
 import { supabase } from '@/lib/supabase'
 import { attendanceVerification, type StudentCheckin } from '@/lib/student-checkin'
+import { STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 import { noteForCoachMark, studentOfficialRate } from '@/lib/attendance-mark'
 import { isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
 import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
@@ -557,7 +558,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                             <p className="mt-1 truncate text-[11px] font-bold text-apple-gray-500">所屬班級：{enrollment.home_course_name}</p>
                             {makeup ? <p className="mt-2 rounded-md bg-blue-50 p-2 text-xs font-bold text-blue-800">補課學員｜來自 {enrollment.home_course_name}｜原請假日期：{formatSessionDate(makeup.original_session_date, language)}</p> : null}
                             {originalLeave ? <p className="mt-2 text-xs font-bold text-amber-800">原班請假保留｜{originalLeave.status === 'self_training' ? '自主訓練 · 可點選請假調整補課方式' : originalLeave.status === 'completed' ? '補課已完成' : originalLeave.status === 'forfeited' ? '補課資格已結束' : originalLeave.target_session_date ? `已安排 ${formatSessionDate(originalLeave.target_session_date, language)} 補課` : '尚未安排補課'}</p> : null}
-                            <p className="mt-2 text-xs font-bold text-apple-blue">{attendanceVerification(Boolean(selfCheckin), savedByEnrollment.get(enrollment.id)?.status)}</p>
+                            {STUDENT_GPS_CHECKIN_ENABLED ? <p className="mt-2 text-xs font-bold text-apple-blue">{attendanceVerification(Boolean(selfCheckin), savedByEnrollment.get(enrollment.id)?.status)}</p> : null}
                             <p className="mt-1 truncate text-xs text-apple-gray-500">{enrollment.email}</p>
                             <p className="mt-1 text-xs font-semibold text-apple-gray-500">計費起點：{enrollment.billing_start_session_date ? formatSessionDate(enrollment.billing_start_session_date, language) : '未設定'}</p>
                             {enrollment.emergency_contact_name || enrollment.emergency_contact_phone ? <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs font-bold text-red-700"><span>緊急聯絡：{enrollment.emergency_contact_name || '未填姓名'}</span>{enrollment.emergency_contact_phone ? <a href={`tel:${enrollment.emergency_contact_phone}`} className="inline-flex items-center gap-1 underline underline-offset-2"><Phone className="h-3.5 w-3.5" />{enrollment.emergency_contact_phone}</a> : null}</p> : null}
