@@ -39,6 +39,7 @@ import {
 
 type DirectCourseRegistrationFormProps = {
   course: Course
+  seasonCode?: string
   userEmail: string
   legacyStudent: LegacyStudentStatus
   pricingOptions: CoursePricingOptions
@@ -131,7 +132,7 @@ function FieldLabel({ children, optional = false }: { children: React.ReactNode;
   )
 }
 
-export default function DirectCourseRegistrationForm({ course, userEmail, legacyStudent, pricingOptions, onSubmitted }: DirectCourseRegistrationFormProps) {
+export default function DirectCourseRegistrationForm({ course, seasonCode = '', userEmail, legacyStudent, pricingOptions, onSubmitted }: DirectCourseRegistrationFormProps) {
   const { language } = useLanguage()
   const [step, setStep] = useState(0)
   const courseDisplayName = course.name
@@ -216,6 +217,7 @@ export default function DirectCourseRegistrationForm({ course, userEmail, legacy
         body: JSON.stringify({
           intent: 'course_pricing_quote',
           courseSlug: course.slug,
+          season: seasonCode,
           referrer: overrides?.referrer ?? form.referrer,
           billingStartSessionDate: overrides?.billingStartSessionDate ?? form.billingStartSessionDate,
           priorAttendanceClaimed: overrides?.priorAttendanceClaimed ?? form.priorAttendanceClaimed,
@@ -283,6 +285,7 @@ export default function DirectCourseRegistrationForm({ course, userEmail, legacy
         body: JSON.stringify({
           intent: 'direct_site_registration',
           courseSlug: course.slug,
+          season: seasonCode,
           registration: { ...form, registrationQuestionVersion: registrationQuestionVersion(course.registrationQuestion) },
         }),
       })
@@ -497,7 +500,7 @@ export default function DirectCourseRegistrationForm({ course, userEmail, legacy
           <div>
             <div className="flex items-center gap-2"><WalletCards className="h-5 w-5 text-apple-blue" /><h3 className="text-lg font-black">匯款資訊</h3></div>
             <div className="mt-4 overflow-hidden rounded-lg border border-black/10 bg-[#f5f1eb] p-2">
-              <ProtectedCoursePaymentInfo courseSlug={course.slug} quoteToken={form.quoteToken} />
+              <ProtectedCoursePaymentInfo courseSlug={course.slug} seasonCode={seasonCode} quoteToken={form.quoteToken} />
             </div>
             <div className="mt-3 flex items-start gap-2 rounded-lg border border-black/10 bg-apple-gray-50 px-4 py-3 text-xs leading-5 text-apple-gray-600"><LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />網站只記錄匯款帳號後五碼，不會要求信用卡號、網銀密碼或完整付款帳號。</div>
 

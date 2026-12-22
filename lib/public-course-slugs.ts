@@ -22,6 +22,12 @@ export function courseStorageSlug(slug: string) {
   return publicToStored.get(slug) ?? slug
 }
 
-export function coursePublicPath(slug: string, suffix = '') {
-  return `/courses/${coursePublicSlug(slug)}${suffix}`
+export function coursePublicPath(slug: string, suffix = '', seasonCode = '') {
+  const path = `/courses/${coursePublicSlug(slug)}${suffix}`
+  return seasonCode ? `${path}?season=${encodeURIComponent(seasonCode)}` : path
+}
+
+export function coursePublicAuthPath(slug: string, suffix = '', seasonCode = '') {
+  const path = coursePublicPath(slug, suffix, seasonCode)
+  return `${path}${path.includes('?') ? '&' : '?'}auth=login`
 }
