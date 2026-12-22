@@ -240,6 +240,8 @@ export default function CoachDutyDetails({
           <p className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />{item.manualCorrection ? '管理員登記時間' : '伺服器簽到時間'}：{formatDutyTime(item.checkedInAt)}</p>
           {item.checkInPlace?.locationLabel ? <p className="flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" />{item.checkInPlace.locationLabel}{item.checkInPlace.source === 'gps' ? ' · GPS' : ' · 預設地點'}</p> : null}
         </div>
+      ) : item.attendanceState === 'makeup_open' ? (
+        <p className="mt-3 text-sm font-semibold text-indigo-800">當天簽到已截止，今天 24:00 前可補簽（{APP_TIME_ZONE_LABEL}）</p>
       ) : item.checkInOpensAt ? (
         <p className="mt-3 text-sm font-semibold text-apple-gray-600">簽到時間：{formatDutyTime(item.checkInOpensAt)} 至當天 24:00（{APP_TIME_ZONE_LABEL}）</p>
       ) : null}
