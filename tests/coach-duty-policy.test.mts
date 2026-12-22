@@ -9,6 +9,7 @@ import {
   canRequestLeaveAtState,
   canReviewLeaveAtState,
   coachDutyActionCoachId,
+  coachDutyLeaveWindow,
   coachDutyPunctuality,
   coachDutyWindow,
   resolveCoachDutyAttendanceState,
@@ -19,20 +20,37 @@ test('所有可見時區名稱統一為 UTC+8', () => {
   assert.equal(APP_TIME_ZONE_LABEL, 'UTC+8')
 })
 
-test('教練本人簽到於課前十五分鐘開放並於課後十五分鐘關閉', () => {
+test('教練本人簽到與點名於課前四十五分鐘開放並於當天二十四點關閉', () => {
   const window = coachDutyWindow(
+    '2026-07-14',
+    '19:00',
+    new Date('2026-07-14T10:15:00.000Z'),
+  )
+
+  assert.equal(window.opensAt?.toISOString(), '2026-07-14T10:15:00.000Z')
+  assert.equal(window.startsAt?.toISOString(), '2026-07-14T11:00:00.000Z')
+  assert.equal(window.closesAt?.toISOString(), '2026-07-14T16:00:00.000Z')
+  assert.equal(window.phase, 'open')
+  assert.equal(coachDutyWindow('2026-07-14', '19:00', new Date('2026-07-14T10:14:59.000Z')).phase, 'upcoming')
+  assert.equal(coachDutyWindow('2026-07-14', '19:00', new Date('2026-07-14T15:59:59.000Z')).phase, 'open')
+  assert.equal(coachDutyWindow('2026-07-14', '19:00', new Date('2026-07-14T16:00:00.000Z')).phase, 'closed')
+})
+
+test('請假與代班仍沿用課前十五分鐘至課後十五分鐘', () => {
+  const window = coachDutyLeaveWindow(
     '2026-07-14',
     '19:00',
     new Date('2026-07-14T10:45:00.000Z'),
   )
 
   assert.equal(window.opensAt?.toISOString(), '2026-07-14T10:45:00.000Z')
-  assert.equal(window.startsAt?.toISOString(), '2026-07-14T11:00:00.000Z')
   assert.equal(window.closesAt?.toISOString(), '2026-07-14T11:15:00.000Z')
   assert.equal(window.phase, 'open')
+  assert.equal(coachDutyLeaveWindow('2026-07-14', '19:00', new Date('2026-07-14T11:15:00.000Z')).phase, 'open')
+  assert.equal(coachDutyLeaveWindow('2026-07-14', '19:00', new Date('2026-07-14T11:15:01.000Z')).phase, 'closed')
 })
 
-test('開課前為準時，開課後十五分鐘內為遲到', () => {
+test('開課前為準時，開課後至當天二十四點前為遲到', () => {
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T10:59:00.000Z')),
     'on_time',
@@ -42,16 +60,20 @@ test('開課前為準時，開課後十五分鐘內為遲到', () => {
     'late',
   )
   assert.equal(
-    coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T11:16:00.000Z')),
+    coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T15:59:00.000Z')),
+    'late',
+  )
+  assert.equal(
+    coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T16:00:00.000Z')),
     null,
   )
 })
 
 test('未簽到判定依固定優先順序，不看課程結束時間', () => {
-  const closed = new Date('2026-07-14T11:16:00.000Z')
+  const closed = new Date('2026-07-14T16:00:00.000Z')
   const openBeforeStart = new Date('2026-07-14T10:50:00.000Z')
   const openAfterStart = new Date('2026-07-14T11:05:00.000Z')
-  const beforeWindow = new Date('2026-07-14T10:44:00.000Z')
+  const beforeWindow = new Date('2026-07-14T10:14:00.000Z')
   const base = {
     sessionDate: '2026-07-14',
     startTime: '19:00',
@@ -86,7 +108,7 @@ test('停課、缺少時間、請假及代班未到各自保留不同事實', ()
   const base = {
     sessionDate: '2026-07-14',
     startTime: '19:00',
-    now: new Date('2026-07-14T11:16:00.000Z'),
+    now: new Date('2026-07-14T16:00:00.000Z'),
     checkedInPunctuality: null,
     leaveApproved: false,
     hasActualCoach: true,

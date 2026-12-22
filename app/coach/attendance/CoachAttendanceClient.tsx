@@ -13,6 +13,8 @@ import { attendanceVerification, type StudentCheckin } from '@/lib/student-check
 import { noteForCoachMark, studentOfficialRate } from '@/lib/attendance-mark'
 import { isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
 import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
+import { coachAttendanceStartTime, coachDutyWindow } from '@/lib/coach-duty-policy'
+import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
 
 type AttendanceDraftStatus = CourseAttendanceStatus | 'unmarked'
 type AttendanceFilter = CourseAttendanceStatus | 'makeup' | 'unmarked'
@@ -31,6 +33,7 @@ type AttendanceCourse = {
   location: string
   meetingPoint: string
   startTime?: string
+  classTime?: string
   sessionDates: string[]
 }
 
@@ -70,7 +73,7 @@ type SessionCancellation = {
   cancelled_at: string
 }
 
-type AttendancePayload = {
+export type AttendancePayload = {
   courses?: AttendanceCourse[]
   focus?: { courseId?: string; sessionDate?: string; seasonId?: string }
   includesEveryOperatingClass?: boolean
@@ -220,6 +223,16 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
     .map((record) => [record.enrollment_id, record])), [attendance, courseId, sessionDate])
   const selectedCancellation = cancellations.find((record) => record.course_season_course_id === courseId && record.session_date === sessionDate)
   const isFutureSession = sessionDate > taipeiDateKey()
+  const attendanceStartTime = coachAttendanceStartTime(selectedCourse?.startTime || '', selectedCourse?.classTime || '')
+  const attendanceWindow = coachDutyWindow(sessionDate, attendanceStartTime)
+  const attendanceLocked = !includesEveryOperatingClass && attendanceWindow.phase !== 'open'
+  const attendanceWindowHint = attendanceWindow.phase === 'missing'
+    ? '尚未設定點名開始時間'
+    : attendanceWindow.phase === 'upcoming' && attendanceWindow.opensAt
+      ? `將於 ${new Intl.DateTimeFormat(language, { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(attendanceWindow.opensAt)} 開放點名`
+      : attendanceWindow.phase === 'closed'
+        ? '本堂點名時間已結束'
+        : `點名時間：課前 45 分鐘至當天 24:00（${APP_TIME_ZONE_LABEL}）`
 
   useEffect(() => {
     setCancellationReason(selectedCancellation?.reason ?? '')
@@ -313,6 +326,10 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
   }
 
   async function saveAttendance(overrides?: Record<string, DraftRow>) {
+    if (previewPayload) {
+      setError('這是介面預覽，不會儲存點名。')
+      return false
+    }
     if (savingAttendance.current || isSaving || !courseId || !sessionDate || roster.length === 0) return false
     savingAttendance.current = true
     setIsSaving(true)
@@ -338,7 +355,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
           if (!result.ok) throw new Error(enrollment.name + '：' + ((await result.json()).error || '請假儲存失敗'))
           wroteLeave = true
           setPendingLeaves(current => { const next = { ...current }; delete next[enrollment.id]; return next })
-          if (!remaining[enrollment.id].note || isFutureSession) delete remaining[enrollment.id]
+          if (!remaining[enrollment.id].note || isFutureSession || attendanceLocked) delete remaining[enrollment.id]
         }
         const regular = changed.filter(e => remaining[e.id])
         if (regular.length) {
@@ -475,6 +492,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                   <label><span className="mb-2 block text-xs font-bold text-apple-gray-500">點名課次</span><select disabled={isSaving || isLoading} value={sessionDate} onChange={async (event) => { const date = event.target.value; if (unsavedCount) { setError('請先儲存本堂紀錄再切換課次。'); return }; setSessionDate(date); setView('day'); setActiveFilter('unmarked'); setMessage('') }} className="apple-input">{selectedCourse?.sessionDates.map((date) => <option key={date} value={date}>第 {selectedCourse.sessionDates.indexOf(date) + 1} 堂｜{formatSessionDate(date, language)}{date > todayKey ? '｜未開始' : date === todayKey ? '｜今天' : ''}</option>)}</select></label>
                 </div>
                 <p className="mt-3 text-xs font-semibold text-apple-gray-500">{selectedCourse?.meetingPoint || selectedCourse?.location}</p>
+                <p className="mt-2 text-xs font-semibold text-apple-gray-600">{attendanceWindowHint}。請假仍可提前登記。</p>
               </section>
 
               <div className="mt-4 grid grid-cols-2 gap-2 md:hidden" role="group" aria-label="出勤檢視">{(['day', 'term'] as const).map(mode => <button key={mode} type="button" disabled={isLoading || isSaving} aria-pressed={view === mode} className={view === mode ? 'apple-button-primary min-h-12 px-5' : 'apple-button-outline min-h-12 px-5'} onClick={async () => { if (unsavedCount) { setError('請先儲存本堂紀錄再切換檢視。'); return }; setEditingId(''); setView(mode) }}>{mode === 'term' ? '整期總表' : '當堂點名'}</button>)}</div>
@@ -527,7 +545,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                               const active = row.status === option.value
                               const disabled = isSaving || isLoading || Boolean(selectedCancellation) || (option.value === 'excused'
                                 ? Boolean(makeup && (makeup.status === 'completed' || selfCheckin || row.status === 'present')) || (originalLeave?.status !== 'self_training' && isFinalizedLeave(originalLeave?.status))
-                                : isFutureSession || Boolean(originalLeave))
+                                : isFutureSession || attendanceLocked || Boolean(originalLeave))
                               return <button key={option.value} type="button" disabled={disabled} aria-pressed={active} aria-label={option.value === 'present' ? '代打到課' : option.label} onClick={() => option.value === 'excused' ? openLeave(enrollment) : markStatus(enrollment.id, active ? 'unmarked' : option.value)} className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border disabled:opacity-40 ${active ? option.tone : 'border-black/10 bg-white text-apple-gray-500'}`}><Icon className="h-4 w-4" /></button>
                             })}
                           </div>
@@ -550,7 +568,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                               const active = row.status === option.value
                               const disabled = isSaving || isLoading || Boolean(selectedCancellation) || (option.value === 'excused'
                                 ? sessionDate < new Date(Date.now() + 8 * 3600000 - 7 * 86400000).toISOString().slice(0, 10) || Boolean(makeup && (makeup.status === 'completed' || selfCheckin || row.status === 'present')) || (originalLeave?.status !== 'self_training' && isFinalizedLeave(originalLeave?.status))
-                                : isFutureSession || Boolean(originalLeave))
+                                : isFutureSession || attendanceLocked || Boolean(originalLeave))
                               return <button key={option.value} type="button" disabled={disabled} aria-pressed={active} onClick={() => option.value === 'excused' ? openLeave(enrollment) : markStatus(enrollment.id, active ? 'unmarked' : option.value)} className={`inline-flex min-h-12 items-center justify-center gap-1 rounded-xl border px-2 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-40 ${active ? option.tone : 'border-black/10 bg-white text-apple-gray-500 hover:bg-apple-gray-50'}`}><Icon className="h-4 w-4" /><span>{option.label}</span></button>
                             })}
                           </div>
@@ -558,7 +576,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                         {pendingLeaves[enrollment.id] && <div className="mt-2 flex items-center gap-3 text-sm"><span>{pendingLeaves[enrollment.id].leaveMode === 'self_training' ? '自主訓練' : '線下補課 ' + pendingLeaves[enrollment.id].targetSessionDate} · 待儲存</span><button type="button" disabled={isSaving} className="underline" onClick={() => markStatus(enrollment.id, savedByEnrollment.get(enrollment.id)?.status ?? 'unmarked')}>撤回這次請假選擇</button></div>}
                         {earlyAttendance ? <p className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs font-bold leading-5 text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />本次到課早於學員選擇的計費起點，儲存後會交由管理員處理補繳或免除。</p> : null}
                         {verifiesClaim ? <p className="mt-3 rounded-md bg-blue-50 p-2.5 text-xs font-bold leading-5 text-blue-800">這堂是學員申報的補繳課次；點名結果會自動完成到課核對。</p> : null}
-                        <input disabled={isSaving || isLoading || Boolean(selectedCancellation) || isFutureSession} value={row.note} onChange={(event) => updateDraft(enrollment.id, { note: event.target.value })} className="apple-input mt-3 hidden min-h-10 text-sm disabled:cursor-not-allowed disabled:opacity-50 md:block" maxLength={300} placeholder={isFutureSession ? '課次尚未開始' : '點名備註（選填）'} />
+                        <input disabled={isSaving || isLoading || Boolean(selectedCancellation) || isFutureSession || attendanceLocked} value={row.note} onChange={(event) => updateDraft(enrollment.id, { note: event.target.value })} className="apple-input mt-3 hidden min-h-10 text-sm disabled:cursor-not-allowed disabled:opacity-50 md:block" maxLength={300} placeholder={isFutureSession || attendanceLocked ? '目前不在點名時間內' : '點名備註（選填）'} />
                         <p className="mt-2 hidden text-xs text-apple-gray-500 md:block">{view === 'day' ? '點名與請假選好後，請按' : '點名狀態即時儲存；備註請按'}{editingId ? '「完成」或' : ''}「儲存本堂紀錄」。到課由教練逐個代打，會計入學員到課率。{savedByEnrollment.get(enrollment.id)?.updated_at ? ` 上次更新：${new Date(savedByEnrollment.get(enrollment.id)!.updated_at).toLocaleString(language, { timeZone: 'Asia/Taipei' })}` : ''}</p>
                       </article>
                     )
@@ -567,7 +585,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                 </div>
               </section>
 
-              <div className="sticky bottom-24 z-20 mt-5 flex flex-col items-stretch justify-end gap-2 bg-apple-gray-50/95 py-2 sm:flex-row sm:items-center md:static"><p role="status" className="text-center text-xs font-bold text-apple-gray-500 sm:text-left">{isSaving ? '正在儲存，請稍候' : isFutureSession ? '可提前登記請假；到課點名須等課次開始' : unsavedCount > 0 ? `尚有 ${unsavedCount} 筆未儲存變更` : view === 'day' ? '選好後統一儲存' : '點名狀態會自動儲存'}</p><button type="button" disabled={isSaving || !roster.length || !sessionDate || Boolean(selectedCancellation) || unsavedCount === 0} onClick={() => void saveAttendance()} className="apple-button-primary min-h-12 w-full gap-2 px-6 shadow-sm disabled:opacity-40 sm:w-auto">{isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}儲存本堂紀錄</button></div>
+              <div className="sticky bottom-24 z-20 mt-5 flex flex-col items-stretch justify-end gap-2 bg-apple-gray-50/95 py-2 sm:flex-row sm:items-center md:static"><p role="status" className="text-center text-xs font-bold text-apple-gray-500 sm:text-left">{isSaving ? '正在儲存，請稍候' : attendanceLocked ? `${attendanceWindowHint}；可提前登記請假` : unsavedCount > 0 ? `尚有 ${unsavedCount} 筆未儲存變更` : view === 'day' ? '選好後統一儲存' : '點名狀態會自動儲存'}</p><button type="button" disabled={isSaving || !roster.length || !sessionDate || Boolean(selectedCancellation) || unsavedCount === 0} onClick={() => void saveAttendance()} className="apple-button-primary min-h-12 w-full gap-2 px-6 shadow-sm disabled:opacity-40 sm:w-auto">{isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}儲存本堂紀錄</button></div>
               {error && editingId ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
               </AttendanceEditorPanel> : null}
               </div>

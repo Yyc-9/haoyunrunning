@@ -134,7 +134,55 @@ function sessionStart(sessionDate: string, startTime: string) {
   return new Date(`${sessionDate}T${startTime}:00+08:00`)
 }
 
+function sessionDayEnd(sessionDate: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) return null
+  return new Date(`${sessionDate}T00:00:00+08:00`).getTime() + 24 * 60 * 60_000
+}
+
+export const COACH_CHECKIN_OPENS_BEFORE_MINUTES = 45
+export const COACH_CHECKIN_WINDOW_MESSAGE = '目前不在簽到開放時間內；簽到僅限課前 45 分鐘至當天 24:00。'
+export const COACH_ATTENDANCE_WINDOW_MESSAGE = '目前不在點名開放時間內；點名僅限課前 45 分鐘至當天 24:00。'
+
+function dutyWindow(
+  sessionDate: string,
+  startTime: string,
+  now: Date,
+  opensBeforeMinutes: number,
+  closesAtMs: number | null,
+): { startsAt: Date | null; opensAt: Date | null; closesAt: Date | null; phase: CoachDutyWindowPhase } {
+  const startsAt = sessionStart(sessionDate, startTime)
+  if (!startsAt || closesAtMs == null) {
+    return {
+      startsAt: null,
+      opensAt: null,
+      closesAt: null,
+      phase: 'missing' as const,
+    }
+  }
+
+  const opensAt = new Date(startsAt.getTime() - opensBeforeMinutes * 60_000)
+  const closesAt = new Date(closesAtMs)
+  const phase = now < opensAt ? 'upcoming' : now < closesAt ? 'open' : 'closed'
+  return { startsAt, opensAt, closesAt, phase }
+}
+
+/** Coach self check-in and student roll call share this window. */
 export function coachDutyWindow(
+  sessionDate: string,
+  startTime: string,
+  now = new Date(),
+): { startsAt: Date | null; opensAt: Date | null; closesAt: Date | null; phase: CoachDutyWindowPhase } {
+  return dutyWindow(
+    sessionDate,
+    startTime,
+    now,
+    COACH_CHECKIN_OPENS_BEFORE_MINUTES,
+    sessionDayEnd(sessionDate),
+  )
+}
+
+/** Leave, substitute replies, and admin review stay on the previous 15-minute window. */
+export function coachDutyLeaveWindow(
   sessionDate: string,
   startTime: string,
   now = new Date(),
@@ -153,6 +201,23 @@ export function coachDutyWindow(
   const closesAt = new Date(startsAt.getTime() + 15 * 60_000)
   const phase = now < opensAt ? 'upcoming' : now <= closesAt ? 'open' : 'closed'
   return { startsAt, opensAt, closesAt, phase }
+}
+
+export function coachAttendanceStartTime(startTime = '', classTime = '') {
+  const clock = startTime.match(/^([01]\d|2[0-3]):([0-5]\d)/)
+  if (clock) return `${clock[1]}:${clock[2]}`
+  const parsed = classTime.match(/(?:^|\D)([01]?\d|2[0-3])[:：]([0-5]\d)/)
+  if (!parsed) return ''
+  return `${parsed[1].padStart(2, '0')}:${parsed[2]}`
+}
+
+export function coachAttendanceWindowOpen(
+  sessionDate: string,
+  startTime: string,
+  classTime = '',
+  now = new Date(),
+) {
+  return coachDutyWindow(sessionDate, coachAttendanceStartTime(startTime, classTime), now).phase === 'open'
 }
 
 export function coachDutyPunctuality(

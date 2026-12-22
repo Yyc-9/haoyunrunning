@@ -5,6 +5,7 @@ import { readStoredCheckInPlace, type CoachCheckInPlace } from '@/lib/coach-chec
 import {
   canCoachRequestLeave,
   canCoachViewCheckInControl,
+  coachDutyLeaveWindow,
   coachDutyWindow,
   resolveCoachDutyAttendanceState,
   type CoachDutyAttendanceState,
@@ -246,6 +247,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
       const cancelled = cancellations.has(`${row.course_season_course_id}:${row.session_date}`)
       const state = attendanceState(row, checkin, cancelled, course.startTime, now)
       const window = coachDutyWindow(row.session_date, course.startTime, now)
+      const leaveWindow = coachDutyLeaveWindow(row.session_date, course.startTime, now)
       const actualCoachId = row.actual_coach_id ?? ''
       const canViewCheckIn = canCoachViewCheckInControl({
         cancelled,
@@ -300,7 +302,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
           leaveStatus: row.leave_status,
           substituteResponse: row.substitute_response,
           hasCheckin: Boolean(checkin),
-          windowPhase: window.phase,
+          windowPhase: leaveWindow.phase,
         }),
         canRespondSubstitute: row.substitute_coach_id === options.userId && row.substitute_response === 'pending',
         managedByAdmin: Boolean(options.isAdmin && (!options.userId || options.userId !== actualCoachId)),

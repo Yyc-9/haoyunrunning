@@ -30,6 +30,11 @@ function harness({ makeup = false, originalMakeup = false } = {}) {
       if (name === '@/lib/admin-auth') return { getAdminProfile: async () => ({ id: 'coach' }) }
       if (name === '@/lib/coach-profiles') return { getDefaultCourseCoachKeys: () => [] }
       if (name === '@/lib/course-attendance') return { attendanceCourseLabel: (v: string) => v, taipeiDateKey: () => '2026-10-31' }
+      if (name === '@/lib/coach-duty-policy') return {
+        COACH_ATTENDANCE_WINDOW_MESSAGE: '目前不在點名開放時間內；點名僅限課前 45 分鐘至當天 24:00。',
+        coachAttendanceStartTime: (startTime: string) => startTime,
+        coachAttendanceWindowOpen: () => true,
+      }
       if (name === '@/lib/course-seasons-server') return { getCourseSeasons: async () => [{ id: 'season', name: 'Current', isCurrent: true, status: 'active', courseOverrides: {}, courseOfferingIds: { class: 'home' }, courseBillingConfigs: { class: { scheduleReady: true, sessionDates: ['2026-10-08', '2026-10-15', '2026-10-22'] } } }] }
       if (name === '@/lib/managed-courses') return { applyCourseOverrides: () => [{ slug: 'class', name: 'Fixture class' }] }
       if (name === '@/lib/coach-attendance-access') return access

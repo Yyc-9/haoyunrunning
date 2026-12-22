@@ -5,6 +5,8 @@ import {
   canRecordCoachCheckin,
   canRequestLeaveAtState,
   coachDutyActionCoachId,
+  COACH_CHECKIN_WINDOW_MESSAGE,
+  coachDutyLeaveWindow,
 } from '@/lib/coach-duty-policy'
 import { normalizeCoachCheckInPlace } from '@/lib/coach-checkin-location'
 import { coachCheckInLocationChoices, coachDutyPunctuality, coachDutyWindow, loadCoachDutyItems, recordCoachCheckInPlace } from '@/lib/coach-session-duty'
@@ -113,7 +115,7 @@ export async function POST(request: NextRequest) {
     if (intent === 'check_in') {
       const now = new Date()
       const punctuality = coachDutyPunctuality(sessionDate, course.startTime, now)
-      if (!punctuality) return NextResponse.json({ error: '目前不在簽到開放時間內；簽到僅限課前 15 分鐘至開課後 15 分鐘。' }, { status: 409, headers })
+      if (!punctuality) return NextResponse.json({ error: COACH_CHECKIN_WINDOW_MESSAGE }, { status: 409, headers })
       await updateIsolatedTestState(testAccount, (state) => ({
         ...state,
         dutyCheckins: { ...(state.dutyCheckins as Record<string, unknown> | undefined), [sessionDate]: { checkedInAt: now.toISOString(), punctuality } },
@@ -186,11 +188,11 @@ export async function POST(request: NextRequest) {
         windowPhase: window.phase,
       })) {
         if (existingCheckin) return NextResponse.json({ error: '本堂已經完成簽到。' }, { status: 409, headers })
-        if (window.phase !== 'open') return NextResponse.json({ error: '目前不在簽到開放時間內；簽到僅限課前 15 分鐘至開課後 15 分鐘。' }, { status: 409, headers })
+        if (window.phase !== 'open') return NextResponse.json({ error: COACH_CHECKIN_WINDOW_MESSAGE }, { status: 409, headers })
         return NextResponse.json({ error: '課次狀態已變更，請重新整理後再操作。' }, { status: 409, headers })
       }
       const punctuality = coachDutyPunctuality(assignment.session_date, startTime, now)
-      if (!punctuality) return NextResponse.json({ error: '目前不在簽到開放時間內；簽到僅限課前 15 分鐘至開課後 15 分鐘。' }, { status: 409, headers })
+      if (!punctuality) return NextResponse.json({ error: COACH_CHECKIN_WINDOW_MESSAGE }, { status: 409, headers })
       const { data: transition, error } = await applyAtomicDutyTransition(assignment.id, auth.user.id, 'check_in', { reason })
       if (error) {
         return NextResponse.json({ error: error.message || '簽到狀態已變更，請重新整理。' }, { status: 409, headers })
@@ -217,7 +219,7 @@ export async function POST(request: NextRequest) {
       if (!scheduledCoachId) return NextResponse.json({ error: '只有原定教練或管理員可以提出本堂請假。' }, { status: 403, headers })
       if (!reason) return NextResponse.json({ error: '請填寫請假原因。' }, { status: 400, headers })
       const startTime = typeof course.start_time === 'string' ? course.start_time.slice(0, 5) : ''
-      const window = coachDutyWindow(assignment.session_date, startTime, new Date())
+      const window = coachDutyLeaveWindow(assignment.session_date, startTime, new Date())
       if (!canRequestLeaveAtState({
         cancelled: Boolean(cancellation),
         hasCheckin: Boolean(existingCheckin),
@@ -272,7 +274,7 @@ export async function POST(request: NextRequest) {
       if (respondingCoachError) throw respondingCoachError
       if (!respondingCoach) return NextResponse.json({ error: '目前帳號沒有教練權限，不能回覆代班邀請。' }, { status: 403, headers })
       const startTime = typeof course.start_time === 'string' ? course.start_time.slice(0, 5) : ''
-      const window = coachDutyWindow(assignment.session_date, startTime, new Date())
+      const window = coachDutyLeaveWindow(assignment.session_date, startTime, new Date())
       if (cancellation || existingCheckin || window.phase === 'closed' || window.phase === 'missing') {
         return NextResponse.json({ error: cancellation ? '本堂已停課，不能再回覆代班。' : existingCheckin ? '本堂已完成簽到，不能再變更代班。' : '課次已結束或尚未設定開始時間，請由管理員進行異常處理。' }, { status: 409, headers })
       }

@@ -106,7 +106,7 @@ function checkInLabel(item: DutyItem, language: string) {
   if (item.canCheckIn) return item.managedByAdmin ? '確認教練到課' : '本人到課簽到'
   if (item.attendanceState === 'missing_start_time') return '尚未設定簽到時間'
   if (['not_checked_in', 'substitute_absent'].includes(item.attendanceState)) return '簽到時間已結束'
-  if (item.checkInOpensAt) return language === 'en' ? `Check-in opens at ${formatDutyTime(item.checkInOpensAt)}` : `將於 ${formatDutyTime(item.checkInOpensAt)} 開放簽到`
+  if (item.checkInOpensAt) return language === 'en' ? `Check-in opens at ${formatDutyTime(item.checkInOpensAt)} until 24:00` : `將於 ${formatDutyTime(item.checkInOpensAt)} 開放簽到，至當天 24:00`
   return '簽到尚未開放'
 }
 
@@ -239,7 +239,7 @@ export default function CoachDutyDetails({
           {item.checkInPlace?.locationLabel ? <p className="flex items-center gap-2"><MapPin className="h-4 w-4" aria-hidden="true" />{item.checkInPlace.locationLabel}{item.checkInPlace.source === 'gps' ? ' · GPS' : ' · 預設地點'}</p> : null}
         </div>
       ) : item.checkInOpensAt ? (
-        <p className="mt-3 text-sm font-semibold text-apple-gray-600">簽到開放時間：{formatDutyTime(item.checkInOpensAt)}（{APP_TIME_ZONE_LABEL}）</p>
+        <p className="mt-3 text-sm font-semibold text-apple-gray-600">簽到時間：{formatDutyTime(item.checkInOpensAt)} 至當天 24:00（{APP_TIME_ZONE_LABEL}）</p>
       ) : null}
 
       {item.canViewCheckIn ? (

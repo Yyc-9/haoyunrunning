@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAdminProfile } from '@/lib/admin-auth'
 import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
 import { ATTENDANCE_ACCEPTANCE_TEST, acceptanceTestPhase } from '@/lib/attendance-acceptance-test'
-import { canChangeSubstituteAtState, canReviewLeaveAtState, coachDutyWindow } from '@/lib/coach-duty-policy'
+import { canChangeSubstituteAtState, canReviewLeaveAtState, coachDutyLeaveWindow } from '@/lib/coach-duty-policy'
 import { loadCoachDutyItems } from '@/lib/coach-session-duty'
 import { archivedSeasonResponse } from '@/lib/season-write-guard'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
@@ -102,7 +102,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: error?.message || '找不到課程開始時間。' }, { status: 500, headers })
   }
   const startTime = typeof course.start_time === 'string' ? course.start_time.slice(0, 5) : ''
-  const window = coachDutyWindow(assignment.session_date, startTime, new Date())
+  const window = coachDutyLeaveWindow(assignment.session_date, startTime, new Date())
 
   try {
     if (action === 'review_leave') {
