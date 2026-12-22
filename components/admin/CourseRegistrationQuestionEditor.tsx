@@ -5,7 +5,6 @@ export default function CourseRegistrationQuestionEditor({ value, onChange, plai
   const question = value ?? { enabled: false, title: '', options: [], required: true }
   return <section className={plain ? 'min-w-0 md:col-span-2' : 'col-span-full rounded-xl border border-black/10 bg-white p-4'}>
     <h4 className="font-bold">報名自訂下拉題</h4>
-    <p className="mt-2 text-sm text-apple-gray-600">顯示於本課程「匯款與發票」步驟的備註上方。儲存並發布課程後生效；歷史回答保留原題目與答案。</p>
     <label className="mt-3 flex items-center gap-2"><input type="checkbox" checked={question.enabled} onChange={e => onChange({ ...question, enabled: e.target.checked })} />啟用報名下拉題</label>
     {question.enabled ? <div className="mt-4 grid gap-4">
       <label className="grid gap-2 text-sm font-bold">題目<input className="apple-input" maxLength={200} value={question.title} onChange={e => onChange({ ...question, title: e.target.value })} placeholder="請填寫給學員看的問題" /></label>

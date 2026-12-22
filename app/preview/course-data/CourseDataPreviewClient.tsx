@@ -92,7 +92,7 @@ export default function CourseDataPreviewClient() {
       <div className="mx-auto max-w-5xl">
         <p className="rounded-2xl bg-amber-100 px-4 py-3 text-sm font-black leading-6 text-amber-950">預覽 · 不寫入資料庫 · 正式站不會變更</p>
         <h1 className="mt-4 text-3xl font-black leading-tight text-apple-gray-900 md:text-4xl">季度設定 · 課程資料</h1>
-        <p className="mt-3 max-w-3xl text-base leading-7 text-apple-gray-600">示範班是目前招生季的 2027Q1週四新莊初階班。欄位旁寫著前台出現的位置。下面的前台對照用同一份畫面資料，套上正式站的顯示規則。</p>
+        <p className="mt-3 max-w-3xl text-base leading-7 text-apple-gray-600">示範班是目前招生季的 2027Q1週四新莊初階班。下面的前台對照用同一份畫面資料，套上正式站的顯示規則。</p>
 
         <div className="mt-6 rounded-[28px] border border-black/10 bg-white md:overflow-hidden md:rounded-lg">
           <div className="border-b border-black/10 px-4 py-5 md:px-6">
