@@ -93,8 +93,8 @@ export function periodExpectedBreakdown(rows: readonly DutySummaryRow[], coachId
 
 export function dutyStatusBuckets<T extends DutySummaryRow>(rows: readonly T[]) {
   return {
-    checkedIn: rows.filter((row) => row.attendanceState === 'on_time'),
-    late: rows.filter((row) => row.attendanceState === 'late'),
+    checkedIn: rows.filter((row) => row.attendanceState === 'on_time' || row.attendanceState === 'late'),
+    late: [],
     makeup: rows.filter((row) => row.attendanceState === 'makeup'),
     missed: rows.filter((row) => row.attendanceState === 'not_checked_in' || row.attendanceState === 'substitute_absent' || row.attendanceState === 'makeup_open'),
     leave: rows.filter((row) => isApprovedLeave(row)),

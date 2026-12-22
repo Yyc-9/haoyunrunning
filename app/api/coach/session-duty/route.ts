@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
         const window = coachDutyWindow(sessionDate, course.startTime, now)
         const makeupOpen = coachDutyMakeupOpen(sessionDate, now)
         const attendanceState = checkin
-          ? (checkin.checkedInAt && new Date(checkin.checkedInAt).getTime() >= new Date(`${sessionDate}T00:00:00+08:00`).getTime() + 24 * 60 * 60_000 ? 'makeup' : checkin.punctuality)
+          ? (checkin.checkedInAt && new Date(checkin.checkedInAt).getTime() >= new Date(`${sessionDate}T00:00:00+08:00`).getTime() + 24 * 60 * 60_000 ? 'makeup' : 'on_time')
           : (leave?.status === 'approved' ? 'leave_approved' : window.phase === 'missing' ? 'missing_start_time' : window.phase === 'upcoming' ? 'upcoming' : window.phase === 'open' ? 'check_in_open' : makeupOpen ? 'makeup_open' : 'not_checked_in')
         return {
           id, seasonId: course.seasonId, seasonName: course.seasonName, courseSeasonCourseId: course.courseSeasonCourseId,
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
         ...state,
         dutyCheckins: { ...(state.dutyCheckins as Record<string, unknown> | undefined), [sessionDate]: { checkedInAt: now.toISOString(), punctuality } },
       }))
-      return NextResponse.json({ message: coachDutyMakeupOpen(sessionDate, now) && coachDutyWindow(sessionDate, course.startTime, now).phase !== 'open' ? '測試沙盒已記錄補簽。' : punctuality === 'on_time' ? '測試沙盒已記錄準時簽到。' : '測試沙盒已記錄遲到簽到。', isolatedTest: true }, { headers })
+      return NextResponse.json({ message: coachDutyMakeupOpen(sessionDate, now) && coachDutyWindow(sessionDate, course.startTime, now).phase !== 'open' ? '測試沙盒已記錄補簽。' : '測試沙盒已記錄簽到。', isolatedTest: true }, { headers })
     }
     if (intent === 'request_leave') {
       const reason = clean(body.reason, 800)
@@ -206,8 +206,8 @@ export async function POST(request: NextRequest) {
       const placeNote = await rememberCoachCheckInPlace(assignment.course_season_course_id, assignment.id, body.place)
       return NextResponse.json({
         message: (managedByAdmin
-          ? punctuality === 'on_time' ? '已為本堂實際授課教練代登準時到課。' : '已為本堂實際授課教練代登遲到到課。'
-          : makeupOpen && window.phase !== 'open' ? '已完成補簽。' : punctuality === 'on_time' ? '已完成準時簽到。' : '已完成遲到簽到。') + placeNote,
+          ? '已為本堂實際授課教練代登到課。'
+          : makeupOpen && window.phase !== 'open' ? '已完成補簽。' : '已完成簽到。') + placeNote,
         transition,
       }, { headers })
     }

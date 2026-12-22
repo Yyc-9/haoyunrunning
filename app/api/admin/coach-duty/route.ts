@@ -175,8 +175,9 @@ export async function PATCH(request: NextRequest) {
     }
 
     if (action === 'manual_correction') {
-      const state = clean(body.attendanceState, 30)
-      if (!['on_time', 'late', 'not_checked_in'].includes(state) || !reason) return NextResponse.json({ error: '人工修正必須選擇狀態並填寫原因。' }, { status: 400, headers })
+      const requestedState = clean(body.attendanceState, 30)
+      const state = requestedState === 'late' ? 'on_time' : requestedState
+      if (!['on_time', 'not_checked_in'].includes(state) || !reason) return NextResponse.json({ error: '人工修正必須選擇狀態並填寫原因。' }, { status: 400, headers })
       const { data: transition, error } = await applyAtomicDutyTransition(assignmentId, auth.user.id, 'manual_correction', { attendanceState: state, reason })
       if (error) return NextResponse.json({ error: error.message || '出勤狀態已變更，請重新整理。' }, { status: 409, headers })
       return NextResponse.json({ message: '出勤狀態已人工修正，操作人、時間與原因已保留。', transition }, { headers })

@@ -14,7 +14,8 @@ export type CoachMakeupRate = {
 
 /**
  * Makeup rate uses only this coach's own completed duty check-ins.
- * Denominator: on-time, late, and makeup check-ins the coach recorded for themselves.
+ * Denominator: normal check-ins and makeup check-ins the coach recorded for themselves.
+ * A same-day check-in stored earlier as late still counts as a normal check-in.
  * Numerator: those check-ins marked makeup.
  * Left out: sessions not yet checked in, cancelled sessions, approved leave,
  * and administrator manual corrections.

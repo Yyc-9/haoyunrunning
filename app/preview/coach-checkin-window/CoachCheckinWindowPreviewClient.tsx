@@ -74,7 +74,7 @@ function dutyItem(sessionDate: string, startTime: string, now = new Date(), chec
     adminStatus: 'not_required',
     attendanceState: checked?.state ?? (window.phase === 'open' ? 'check_in_open' : window.phase === 'upcoming' ? 'upcoming' : makeupOpen ? 'makeup_open' : 'not_checked_in'),
     checkedInAt: checked?.checkedInAt ?? '',
-    punctuality: checked?.state === 'on_time' ? 'on_time' : checked ? 'late' : '',
+    punctuality: checked ? 'on_time' : '',
     canViewCheckIn: true,
     canCheckIn: !checked && (window.phase === 'open' || makeupOpen),
     checkInOpensAt: window.opensAt?.toISOString() ?? '',
@@ -170,10 +170,9 @@ export default function CoachCheckinWindowPreviewClient() {
         <a className="mx-1 underline" href="/preview/coach-checkin-window?window=makeup">隔天補簽</a>
       </div>
       <section className="px-4 py-6">
-        <div className="container mx-auto grid max-w-5xl gap-4 md:grid-cols-3">
+        <div className="container mx-auto grid max-w-5xl gap-4 md:grid-cols-2">
           {([
-            ['當天準時', dutyItem('2026-12-21', '19:00', new Date('2026-12-21T10:50:00.000Z'), { state: 'on_time', checkedInAt: '2026-12-21T10:50:00.000Z' })],
-            ['當天遲到', dutyItem('2026-12-21', '19:00', new Date('2026-12-21T12:10:00.000Z'), { state: 'late', checkedInAt: '2026-12-21T12:10:00.000Z' })],
+            ['當天簽到', dutyItem('2026-12-21', '19:00', new Date('2026-12-21T12:10:00.000Z'), { state: 'on_time', checkedInAt: '2026-12-21T12:10:00.000Z' })],
             ['隔天補簽', dutyItem('2026-12-21', '19:00', new Date('2026-12-22T02:10:00.000Z'), { state: 'makeup', checkedInAt: '2026-12-22T02:10:00.000Z' })],
           ] as const).map(([label, previewItem]) => (
             <div key={label} className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
@@ -203,8 +202,7 @@ export default function CoachCheckinWindowPreviewClient() {
           <p className="mb-3 text-xs font-black text-apple-blue">管理員查看補簽</p>
           <AdminCoachDuty
             previewItems={[
-              adminPreviewItem({ id: 'preview-ontime', attendanceState: 'on_time', checkedInAt: '2026-12-21T10:50:00.000Z' }),
-              adminPreviewItem({ id: 'preview-late', attendanceState: 'late', checkedInAt: '2026-12-21T12:10:00.000Z', scheduledCoachName: '預覽教練乙', actualCoachName: '預覽教練乙', scheduledCoachId: 'preview-coach-b', actualCoachId: 'preview-coach-b' }),
+              adminPreviewItem({ id: 'preview-ontime', attendanceState: 'on_time', checkedInAt: '2026-12-21T12:10:00.000Z' }),
               adminPreviewItem({ id: 'preview-makeup', attendanceState: 'makeup', checkedInAt: '2026-12-22T02:10:00.000Z', scheduledCoachName: '預覽教練丙', actualCoachName: '預覽教練丙', scheduledCoachId: 'preview-coach-c', actualCoachId: 'preview-coach-c', courseName: '預覽進階班' }),
             ]}
             previewCoaches={[

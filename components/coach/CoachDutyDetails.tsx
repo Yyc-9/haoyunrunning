@@ -63,8 +63,8 @@ export const stateMeta: Record<string, { label: string; chip: string; dot: strin
   upcoming: { label: '尚未開放', chip: 'border-sky-200 bg-sky-50 text-sky-800', dot: 'bg-sky-400' },
   check_in_open: { label: '現在可簽到', chip: 'border-[#176b67] bg-[#176b67] text-white', dot: 'bg-[#176b67]' },
   makeup_open: { label: '現在可補簽', chip: 'border-indigo-300 bg-indigo-600 text-white', dot: 'bg-indigo-600' },
-  on_time: { label: '準時簽到', chip: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
-  late: { label: '遲到簽到', chip: 'border-amber-200 bg-amber-50 text-amber-800', dot: 'bg-amber-500' },
+  on_time: { label: '簽到', chip: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
+  late: { label: '簽到', chip: 'border-emerald-200 bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' },
   makeup: { label: '補簽', chip: 'border-indigo-300 bg-indigo-50 text-indigo-900', dot: 'bg-indigo-600' },
   not_checked_in: { label: '未簽到，待確認', chip: 'border-amber-200 bg-amber-50 text-amber-900', dot: 'bg-amber-500' },
   substitute_absent: { label: '代班未簽到，待確認', chip: 'border-amber-200 bg-amber-50 text-amber-900', dot: 'bg-amber-500' },
@@ -104,7 +104,7 @@ export function formatDutyTime(value: string) {
 }
 
 function checkInLabel(item: DutyItem, language: string) {
-  if (item.checkedInAt) return item.attendanceState === 'makeup' ? '已完成補簽' : item.punctuality === 'late' ? '已完成遲到簽到' : '已完成準時簽到'
+  if (item.checkedInAt) return item.attendanceState === 'makeup' ? '已完成補簽' : '已完成簽到'
   if (item.canCheckIn) return item.managedByAdmin ? '確認教練到課' : item.attendanceState === 'makeup_open' ? '本人補簽' : '本人到課簽到'
   if (item.attendanceState === 'missing_start_time') return '尚未設定簽到時間'
   if (['not_checked_in', 'substitute_absent'].includes(item.attendanceState)) return '簽到時間已結束'

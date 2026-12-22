@@ -130,7 +130,7 @@ begin
       v_assignment.id,
       v_assignment.actual_coach_id,
       v_now,
-      case when v_now <= v_start_at then 'on_time' else 'late' end,
+      'on_time',
       v_managed_by_admin,
       case when v_managed_by_admin then p_actor_profile_id else null end,
       case when v_managed_by_admin then v_now else null end,

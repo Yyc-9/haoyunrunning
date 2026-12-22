@@ -59,7 +59,7 @@ type CoachActionForm =
   | { kind: 'confirm_substitute'; item: DutyItem; emergency: boolean; required: boolean }
 
 const attendanceLabel: Record<string, string> = {
-  upcoming: '尚未開放', check_in_open: '待簽到', makeup_open: '待補簽', on_time: '準時', late: '遲到', makeup: '補簽',
+  upcoming: '尚未開放', check_in_open: '待簽到', makeup_open: '待補簽', on_time: '簽到', late: '簽到', makeup: '補簽',
   not_checked_in: '未簽到待確認', substitute_absent: '未簽到待確認', cancelled: '本堂停課',
   missing_start_time: '請補齊開始時間', leave_approved: '已請假，待安排代班',
 }
@@ -114,7 +114,7 @@ async function accessToken() {
 
 const dutyDrillLabels: Record<DutyDrill, string> = {
   checkedIn: '已簽到',
-  late: '遲到',
+  late: '簽到',
   makeup: '補簽',
   missed: '未簽到',
   leave: '請假',
@@ -306,7 +306,8 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
     if (scheduleFilter === 'substitute' && !isSubstitute) return false
     if (scheduleFilter === 'regular' && (item.leaveStatus !== 'none' || isSubstitute)) return false
     if (statusFilter === 'anomaly' && !['not_checked_in', 'substitute_absent', 'missing_start_time'].includes(item.attendanceState) && !(item.leaveStatus === 'approved' && !item.actualCoachId)) return false
-    if (statusFilter !== 'all' && statusFilter !== 'anomaly' && item.attendanceState !== statusFilter) return false
+    if (statusFilter === 'on_time' && item.attendanceState !== 'on_time' && item.attendanceState !== 'late') return false
+    if (statusFilter !== 'all' && statusFilter !== 'anomaly' && statusFilter !== 'on_time' && item.attendanceState !== statusFilter) return false
     return true
   }), [coachFilter, courseFilter, items, monthFilter, priorityFilter, scheduleFilter, statusFilter, yearFilter, seasonFilter])
   const listed = drill ? buckets[drill] : filtered
@@ -368,7 +369,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
 
   function openCorrection(item: DutyItem) {
     setCorrectionItem(item)
-    setCorrectionState(item.attendanceState === 'late' ? 'late' : item.attendanceState === 'on_time' ? 'on_time' : 'not_checked_in')
+    setCorrectionState(item.attendanceState === 'on_time' || item.attendanceState === 'late' || item.attendanceState === 'makeup' ? 'on_time' : 'not_checked_in')
     setCorrectionReason('')
     setError('')
   }
@@ -431,8 +432,8 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
           <p className="mt-1 text-2xl font-black text-black">{expected.expected} <span className="text-sm font-bold text-apple-gray-600">節應到</span> <span className="ml-3 text-2xl">{expected.attended}</span> <span className="text-sm font-bold text-apple-gray-600">節實到</span></p>
           <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-600">課表 {expected.timetable} 節，扣請假 {expected.leaveSessions}、代班 {expected.substituteSessions}。教練到課率 {expected.rate === null ? '—' : `${Math.round(expected.rate * 100)}%`}，和學員到課率分開。每位教練只算自己被排到的節；代班被拒絕的節算回原教練。</p>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {(['checkedIn', 'late', 'makeup', 'missed', 'leave'] as const).map((key) => (
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {(['checkedIn', 'makeup', 'missed', 'leave'] as const).map((key) => (
             <button key={key} type="button" aria-pressed={drill === key} onClick={() => setDrill((current) => current === key ? null : key)} className={drill === key ? 'min-h-16 rounded-lg border-2 border-black bg-white p-3 text-left' : 'min-h-16 rounded-lg border border-black/10 bg-apple-gray-50 p-3 text-left'}>
               <p className={`text-xl font-black ${key === 'checkedIn' ? 'text-emerald-700' : key === 'makeup' ? 'text-indigo-800' : key === 'leave' ? 'text-orange-700' : 'text-amber-700'}`}>{buckets[key].length}</p>
               <p className="mt-1 text-[11px] font-bold text-apple-gray-500">{dutyDrillLabels[key]}{key === 'missed' ? ' · 含代班未簽到' : ''}</p>
@@ -478,7 +479,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
           <select value={courseFilter} onChange={(event) => setCourseFilter(event.target.value)} className="apple-input"><option value="all">全部課程</option>{courseOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
           <select value={coachFilter} onChange={(event) => setCoachFilter(event.target.value)} className="apple-input"><option value="all">全部教練</option>{coaches.map((coach) => <option key={coach.id} value={coach.id}>{coach.name}</option>)}</select>
           <select value={scheduleFilter} onChange={(event) => setScheduleFilter(event.target.value)} className="apple-input"><option value="all">全部排班</option><option value="leave">只看請假</option><option value="substitute">只看代班</option><option value="regular">原定出勤</option></select>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="apple-input"><option value="all">全部狀態</option><option value="anomaly">只看異常</option><option value="on_time">準時</option><option value="late">遲到</option><option value="makeup">補簽</option><option value="not_checked_in">未簽到待確認</option><option value="substitute_absent">未簽到待確認（代班）</option><option value="missing_start_time">未設定時間</option></select>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="apple-input"><option value="all">全部狀態</option><option value="anomaly">只看異常</option><option value="on_time">簽到</option><option value="makeup">補簽</option><option value="not_checked_in">未簽到待確認</option><option value="substitute_absent">未簽到待確認（代班）</option><option value="missing_start_time">未設定時間</option></select>
         </div>
         {previewItems ? null : <AdminBulkCoachAttendance key={[seasonFilter, yearFilter, monthFilter, courseFilter, coachFilter, scheduleFilter, statusFilter, priorityFilter].join(':')} assignmentIds={listed.map(item => item.id)} onSaved={load} />}
         {error ? <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p> : null}
@@ -540,7 +541,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
           <section ref={correctionDialogRef} className="admin-coach-action-sheet w-full max-w-xl rounded-t-3xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-3"><div><h2 id="coach-correction-title" className="text-xl font-black text-apple-gray-900">人工修正出勤</h2><p className="mt-1 text-xs leading-5 text-apple-gray-500">{correctionItem.courseName} · {formatDate(correctionItem.sessionDate)} {correctionItem.startTime || '未設定'}</p></div><button type="button" className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-apple-gray-600 hover:bg-apple-gray-100" aria-label="關閉人工修正" onClick={() => setCorrectionItem(null)}><X className="h-5 w-5" /></button></div>
             <div className="grid gap-3">
-              <fieldset><legend className="mb-2 text-xs font-bold text-apple-gray-500">簽到結果</legend><div className="grid grid-cols-3 gap-2">{([['on_time', '準時'], ['late', '遲到'], ['not_checked_in', '未到']] as const).map(([value, label]) => <button type="button" aria-pressed={correctionState === value} key={value} className={correctionState === value ? 'min-h-11 rounded-xl border border-[#0c7887] bg-[#edf8f7] px-2 text-xs font-black text-[#0c7887]' : 'min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-black text-apple-gray-700'} onClick={() => setCorrectionState(value)}>{label}</button>)}</div></fieldset>
+              <fieldset><legend className="mb-2 text-xs font-bold text-apple-gray-500">簽到結果</legend><div className="grid grid-cols-2 gap-2">{([['on_time', '簽到'], ['not_checked_in', '未到']] as const).map(([value, label]) => <button type="button" aria-pressed={correctionState === value} key={value} className={correctionState === value ? 'min-h-11 rounded-xl border border-[#0c7887] bg-[#edf8f7] px-2 text-xs font-black text-[#0c7887]' : 'min-h-11 rounded-xl border border-black/10 bg-white px-2 text-xs font-black text-apple-gray-700'} onClick={() => setCorrectionState(value)}>{label}</button>)}</div></fieldset>
               <div className="grid grid-cols-2 gap-3 rounded-xl bg-apple-gray-50 p-3 text-xs"><p><span className="block text-apple-gray-400">實際到課教練</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.actualCoachName || correctionItem.scheduledCoachName || '待安排'}</strong></p><p><span className="block text-apple-gray-400">目前簽到時間</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.checkedInAt ? formatDate(correctionItem.checkedInAt, true) : '尚無記錄'}</strong></p>{SHOW_COACH_COMPENSATION_UI ? <p><span className="block text-apple-gray-400">薪資狀態</span><strong className="mt-1 block text-apple-gray-900">{correctionItem.salaryStatusLabel}</strong></p> : null}</div>
               <label className="grid gap-1.5"><span className="text-xs font-bold text-apple-gray-500">管理員修正原因 *</span><textarea value={correctionReason} onChange={(event) => { setCorrectionReason(event.target.value); if (error) setError('') }} className="min-h-24 w-full rounded-xl border border-black/10 px-3 py-3 text-sm outline-none focus:border-[#1597a8] focus:ring-4 focus:ring-[#1597a8]/10" placeholder="請說明為何需要人工修正" /></label>
               {error ? <p className="rounded-xl bg-red-50 p-3 text-xs font-bold leading-5 text-red-700" role="alert">{error}</p> : null}

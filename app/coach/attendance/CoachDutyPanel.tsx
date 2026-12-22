@@ -428,7 +428,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
         <p className="text-xs font-black tracking-wide text-indigo-800">我的補簽率</p>
         <p className="mt-1 text-3xl font-black text-indigo-950">{formatCoachMakeupRate(makeupRate.rate)}</p>
         <p className="mt-1 text-sm font-semibold leading-6 text-indigo-900">補簽 {makeupRate.makeupCount} 次 / 本人簽到 {makeupRate.checkinCount} 次</p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-indigo-800">只計算你自己的上班打卡。分母是已完成的本人簽到，包含當天準時、當天遲到和補簽。未簽到、停課、請假和管理員代登不計入。學生出勤不計入。</p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-indigo-800">只計算你自己的上班打卡。分母是已完成的本人簽到，包含當天簽到和補簽。未簽到、停課、請假和管理員代登不計入。學生出勤不計入。</p>
       </div>
 
       <div className="p-4 sm:p-6">

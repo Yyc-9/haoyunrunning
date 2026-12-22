@@ -22,8 +22,11 @@ export default function AdminBulkCoachAttendance({ assignmentIds, onSaved }: {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const labels: Record<string, string> = en
-    ? { on_time: 'On time', late: 'Late', not_checked_in: 'Not checked in' }
-    : { on_time: '準時', late: '遲到', not_checked_in: '未打卡' }
+    ? { on_time: 'Checked in', late: 'Checked in', not_checked_in: 'Not checked in' }
+    : { on_time: '簽到', late: '簽到', not_checked_in: '未打卡' }
+  const choices = en
+    ? { on_time: 'Checked in', not_checked_in: 'Not checked in' }
+    : { on_time: '簽到', not_checked_in: '未打卡' }
   async function request(action: 'preview' | 'apply') {
     if (busy) return
     setBusy(true); setError(''); setMessage('')
@@ -53,7 +56,7 @@ export default function AdminBulkCoachAttendance({ assignmentIds, onSaved }: {
     <h3 className="font-black">{en ? 'Bulk attendance correction' : '批量修正教練考勤'}</h3>
     <p className="mt-2 text-sm leading-6">{en ? `Preview the ${assignmentIds.length} records in the current filters. Future or cancelled sessions, archived seasons, and unassigned coaches are excluded. Each correction keeps an audit record.` : `依目前篩選預覽 ${assignmentIds.length} 筆記錄。尚未開課、停課、封存季度及未確認實際教練的出勤會略過，每筆修正均保留操作紀錄。`}</p>
     {!preview ? <div className="mt-3 flex flex-wrap items-end gap-3">
-      <label className="grid gap-2 text-sm font-bold">{en ? 'Set status' : '改為狀態'}<select className="apple-input bg-white" value={state} disabled={busy} onChange={event => setState(event.target.value)}>{Object.entries(labels).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
+      <label className="grid gap-2 text-sm font-bold">{en ? 'Set status' : '改為狀態'}<select className="apple-input bg-white" value={state} disabled={busy} onChange={event => setState(event.target.value)}>{Object.entries(choices).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
       <button type="button" className="apple-button-primary disabled:opacity-50" disabled={busy || !assignmentIds.length || assignmentIds.length > 500} onClick={() => void request('preview')}>{en ? 'Preview changes' : '預覽影響範圍'}</button>
       {assignmentIds.length > 500 ? <p role="alert">{en ? 'Narrow the filters to 500 records or fewer.' : '請縮小篩選至 500 筆以內。'}</p> : null}
     </div> : <div className="mt-3">

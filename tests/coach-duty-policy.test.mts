@@ -52,22 +52,22 @@ test('請假與代班仍沿用課前十五分鐘至課後十五分鐘', () => {
   assert.equal(coachDutyLeaveWindow('2026-07-14', '19:00', new Date('2026-07-14T11:15:01.000Z')).phase, 'closed')
 })
 
-test('開課前為準時，開課後至當天二十四點前為遲到', () => {
+test('當天窗口內的本人打卡都算簽到，不再分成遲到', () => {
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T10:59:00.000Z')),
     'on_time',
   )
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T11:01:00.000Z')),
-    'late',
+    'on_time',
   )
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T15:59:00.000Z')),
-    'late',
+    'on_time',
   )
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-14T16:00:00.000Z')),
-    'late',
+    'on_time',
   )
   assert.equal(
     coachDutyPunctuality('2026-07-14', '19:00', new Date('2026-07-15T16:00:00.000Z')),
@@ -105,7 +105,7 @@ test('未簽到判定依固定優先順序，不看課程結束時間', () => {
   assert.equal(resolveCoachDutyAttendanceState({ ...base, cancelled: true, checkedInPunctuality: 'late' }), 'cancelled')
   assert.equal(resolveCoachDutyAttendanceState({ ...base, startTime: '', checkedInPunctuality: 'on_time' }), 'missing_start_time')
   assert.equal(resolveCoachDutyAttendanceState({ ...base, checkedInPunctuality: 'on_time' }), 'on_time')
-  assert.equal(resolveCoachDutyAttendanceState({ ...base, checkedInPunctuality: 'late' }), 'late')
+  assert.equal(resolveCoachDutyAttendanceState({ ...base, checkedInPunctuality: 'late' }), 'on_time')
   assert.equal(resolveCoachDutyAttendanceState({
     ...base,
     leaveApproved: true,
@@ -120,7 +120,7 @@ test('未簽到判定依固定優先順序，不看課程結束時間', () => {
   assert.equal(resolveCoachDutyAttendanceState({ ...base, isSubstitute: true }), 'substitute_absent')
   assert.equal(resolveCoachDutyAttendanceState(base), 'not_checked_in')
   assert.equal(coachDutyPunctuality('2026-07-14', '19:00', openBeforeStart), 'on_time')
-  assert.equal(coachDutyPunctuality('2026-07-14', '19:00', openAfterStart), 'late')
+  assert.equal(coachDutyPunctuality('2026-07-14', '19:00', openAfterStart), 'on_time')
 })
 
 test('停課、缺少時間、請假及代班未到各自保留不同事實', () => {
