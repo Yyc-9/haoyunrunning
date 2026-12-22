@@ -30,6 +30,7 @@ export type MyCourseEnrollment = {
   reviewNote: string
   createdAt: string
   paymentSubmittedAt: string | null
+  seasonCode?: string
 }
 
 export function courseEnrollmentPayload(row: Record<string, unknown>): MyCourseEnrollment {
@@ -48,5 +49,6 @@ export function courseEnrollmentPayload(row: Record<string, unknown>): MyCourseE
     reviewNote: status === 'rejected' ? String(row.student_review_message || '匯款資料需補充，請查看報名通知。') : '',
     createdAt: String(row.created_at ?? ''),
     paymentSubmittedAt: row.payment_submitted_at ? String(row.payment_submitted_at) : null,
+    seasonCode: typeof row.season_code === 'string' ? row.season_code : undefined,
   }
 }
