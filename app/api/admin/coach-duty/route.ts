@@ -3,6 +3,7 @@ import { getAdminProfile } from '@/lib/admin-auth'
 import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
 import { ATTENDANCE_ACCEPTANCE_TEST, acceptanceTestPhase } from '@/lib/attendance-acceptance-test'
 import { canChangeSubstituteAtState, canReviewLeaveAtState, coachDutyWindow } from '@/lib/coach-duty-policy'
+import { coachDutyItemsForDisplay } from '@/lib/coach-compensation-display'
 import { loadCoachDutyItems } from '@/lib/coach-session-duty'
 import { archivedSeasonResponse } from '@/lib/season-write-guard'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
       { name: profile.name || profile.email || '未命名帳號', email: profile.email || '' },
     ]))
     return NextResponse.json({
-      items,
+      items: coachDutyItemsForDisplay(items),
       coaches: (coachResult.data ?? []).map((coach) => ({ id: coach.id, name: coach.name || coach.email || '未命名教練', email: coach.email || '' })),
       audits: auditResult.data ?? [],
       acceptanceTest: {
