@@ -367,7 +367,7 @@ export const studentEnglishCopy: Record<string, string> = {
   '7 月 25 日網站驗收': 'July 25 website acceptance test',
   '教練本人測試簽到': 'Coach test check-in',
   '學員自主測試簽到': 'Student test check-in',
-  '只寫入驗收測試紀錄，不計入正式出勤、點名、課酬或季度統計。': 'This creates a test record only. It does not affect official attendance, payroll, or season totals.',
+  '只寫入驗收測試紀錄，不計入正式出勤、點名或季度統計。': 'This creates a test record only. It does not affect official attendance or season totals.',
   '處理中': 'Processing',
   '已完成測試簽到': 'Test check-in complete',
   '立即測試簽到': 'Test check-in now',
