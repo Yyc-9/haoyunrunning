@@ -15,13 +15,11 @@ export function MeetingPointPicker({
   meetingPoint,
   meetingPoints,
   onMeetingPoint,
-  whereMeeting,
   plain = false,
 }: {
   meetingPoint: string
   meetingPoints: readonly string[]
   onMeetingPoint: (value: string) => void
-  whereMeeting?: string
   plain?: boolean
 }) {
   const [placesOpen, setPlacesOpen] = useState(false)
@@ -133,16 +131,13 @@ export function MeetingPointPicker({
       {plain ? (
         <span className="mb-2 block">
           <span className="block text-sm font-black leading-5 text-apple-gray-900">集合地點</span>
-          {whereMeeting ? <span className="mt-1 block text-xs font-semibold leading-5 text-apple-gray-500">{whereMeeting}</span> : null}
         </span>
       ) : (
         <div className="mb-4">
           <span className="block text-lg font-black leading-6 text-apple-gray-900 md:text-base">集合地點</span>
-          <span className="mt-0.5 block text-sm font-semibold leading-5 text-apple-gray-500 md:text-xs">常用田徑場在最上面。其他公共田徑場依縣市排列，也可以搜尋或手填。</span>
         </div>
       )}
       <p className="mb-3 text-xs font-bold leading-5 text-apple-gray-700"><span>目前集合地點</span><span>：{currentPlace}</span></p>
-      <p className="mb-3 text-xs font-semibold leading-5 text-apple-gray-500">點選只改這個畫面上的集合地點。已存的班級地點文字不會被改寫，要按儲存才會寫入。</p>
 
       <div className={`md:hidden ${placesOpen ? 'relative z-40' : ''}`}>
         <button

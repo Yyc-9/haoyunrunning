@@ -5,7 +5,6 @@ import { MeetingPointPicker } from '@/components/admin/MeetingPointPicker'
 import { normalizeWeekday, orderedWeekdays } from '@/lib/course-sort'
 import {
   collectStoredCourseText,
-  courseClosureStatusNote,
   coursePeriodDates,
   coursePeriodDayChoices,
   formatMonthDay,
@@ -24,11 +23,10 @@ function choiceClass(selected: boolean) {
     : 'border-black/10 bg-white text-apple-gray-900'
 }
 
-function ChoiceNote({ label, where }: { label: string; where?: string }) {
+function ChoiceNote({ label }: { label: string }) {
   return (
     <span className="mb-2 block">
       <span className="block text-sm font-black leading-5 text-apple-gray-900">{label}</span>
-      {where ? <span className="mt-1 block text-xs font-semibold leading-5 text-apple-gray-500">{where}</span> : null}
     </span>
   )
 }
@@ -48,11 +46,6 @@ export function CourseDataChoiceFields({
   onFocus,
   part = 'all',
   plain = false,
-  whereWeekday,
-  whereTime,
-  whereMeeting,
-  whereAudience,
-  whereFocus,
 }: {
   weekday: string
   classTime: string
@@ -68,11 +61,6 @@ export function CourseDataChoiceFields({
   onFocus: (value: string) => void
   part?: 'all' | 'weekday' | 'meeting' | 'audience' | 'focus'
   plain?: boolean
-  whereWeekday?: string
-  whereTime?: string
-  whereMeeting?: string
-  whereAudience?: string
-  whereFocus?: string
 }) {
   const selectedWeekday = normalizeWeekday(weekday)
   const times = collectStoredCourseText([classTime, ...classTimes], 'time')
@@ -86,8 +74,8 @@ export function CourseDataChoiceFields({
   return (
     <div className={plain ? 'contents' : 'space-y-3 md:space-y-4'}>
       {showWeekday ? <section id="course-weekday-time" className={card}>
-        {plain ? null : <SectionHeading index="1" title="星期與上課時間" detail="直接點選。不用打字。" />}
-        {plain ? <ChoiceNote label="星期" where={whereWeekday} /> : null}
+        {plain ? null : <SectionHeading index="1" title="星期與上課時間" />}
+        {plain ? <ChoiceNote label="星期" /> : null}
         <div role="radiogroup" aria-label="星期" className="grid grid-cols-3 gap-2 md:grid-cols-7">
           {orderedWeekdays.map((day) => {
             const selected = selectedWeekday === day
@@ -105,7 +93,7 @@ export function CourseDataChoiceFields({
             )
           })}
         </div>
-        {plain ? <div className="mt-4"><ChoiceNote label="上課時間" where={whereTime} /></div> : null}
+        {plain ? <div className="mt-4"><ChoiceNote label="上課時間" /></div> : null}
         <div role="radiogroup" aria-label="上課時間" className="mt-3 flex flex-col gap-2 md:mt-4 md:flex-row md:flex-wrap">
           {times.map((time) => {
             const selected = classTime.trim() === time
@@ -127,13 +115,13 @@ export function CourseDataChoiceFields({
         </div>
       </section> : null}
 
-      {showMeeting ? <MeetingPointPicker meetingPoint={meetingPoint} meetingPoints={meetingPoints} onMeetingPoint={onMeetingPoint} whereMeeting={whereMeeting} plain={plain} /> : null}
+      {showMeeting ? <MeetingPointPicker meetingPoint={meetingPoint} meetingPoints={meetingPoints} onMeetingPoint={onMeetingPoint} plain={plain} /> : null}
 
       {showAudience || showFocus ? <section id={part === 'focus' ? 'course-focus-field' : 'course-written-fields'} className={part === 'all' ? card : 'contents'}>
-        {part === 'all' ? <SectionHeading index="3" title="適合對象與訓練方向" detail="這兩欄每班不同，仍要自己輸入。" /> : null}
+        {part === 'all' ? <SectionHeading index="3" title="適合對象與訓練方向" /> : null}
         <div className={part === 'all' ? 'grid gap-3 md:grid-cols-2' : 'contents'}>
           {showAudience ? <label className={`block min-w-0 ${part === 'audience' ? 'md:col-span-2' : ''}`}>
-            {plain || part === 'audience' ? <ChoiceNote label="適合對象" where={whereAudience} /> : <span className="mb-2 block text-sm font-black text-apple-gray-800 md:text-xs md:text-apple-gray-500">適合對象</span>}
+            {plain || part === 'audience' ? <ChoiceNote label="適合對象" /> : <span className="mb-2 block text-sm font-black text-apple-gray-800 md:text-xs md:text-apple-gray-500">適合對象</span>}
             <textarea
               value={targetAudience}
               onChange={(event) => onTargetAudience(event.target.value)}
@@ -143,7 +131,7 @@ export function CourseDataChoiceFields({
             />
           </label> : null}
           {showFocus ? <label className={`block min-w-0 ${part === 'focus' ? 'md:col-span-2' : ''}`}>
-            {plain || part === 'focus' ? <ChoiceNote label="訓練方向" where={whereFocus} /> : <span className="mb-2 block text-sm font-black text-apple-gray-800 md:text-xs md:text-apple-gray-500">訓練方向</span>}
+            {plain || part === 'focus' ? <ChoiceNote label="訓練方向" /> : <span className="mb-2 block text-sm font-black text-apple-gray-800 md:text-xs md:text-apple-gray-500">訓練方向</span>}
             <textarea
               value={focus}
               onChange={(event) => onFocus(event.target.value)}
@@ -235,7 +223,7 @@ export function CourseSessionDayPicker({
   const groups = useMemo(() => groupDatesByMonth(days), [days])
   const [selected, setSelected] = useState('')
   const [daysOpen, setDaysOpen] = useState(false)
-  const [hint, setHint] = useState(courseClosureStatusNote())
+  const [hint, setHint] = useState('')
   const active = days.includes(selected) ? selected : ''
   const activeOpen = active ? sessionDayMark(active, sessionDates) === 'open' : true
   const monthColumns = groups.length >= 3 ? 'md:grid-cols-3' : groups.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-1'
@@ -264,13 +252,12 @@ export function CourseSessionDayPicker({
         {plain ? (
           <div className="mb-4">
             <h4 className="text-sm font-black text-apple-gray-900">週期內的上課日</h4>
-            <p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-500">點一天，再標成停課或取消。前台不逐日列出；停課寫進課程週期，剩餘堂數出現在課表與費用句子。</p>
           </div>
-        ) : <SectionHeading index="4" title="週期內的上課日" detail="點一天，再標成停課或取消。" />}
+        ) : <SectionHeading index="4" title="週期內的上課日" />}
       <p className="rounded-2xl bg-[#f6f4ef] px-4 py-3 text-sm font-bold leading-6 text-apple-gray-800" data-period-result>
         課程週期：{period || '尚未填寫'}
       </p>
-      <p className="mt-2 text-sm font-bold text-apple-gray-500">收費課次 {sessionDates.length} 堂。點選不會重算價格，也不會立刻儲存。</p>
+      <p className="mt-2 text-sm font-bold text-apple-gray-500">收費課次 {sessionDates.length} 堂</p>
       {groups.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-dashed border-black/15 px-4 py-6 text-sm font-bold leading-6 text-apple-gray-500">課程週期需要有開始和結束，例如 1/7 - 3/25，才列得出上課日。</p>
       ) : (
@@ -317,7 +304,7 @@ export function CourseSessionDayPicker({
         <button type="button" onClick={() => apply('closed', '取消')} className="min-h-14 rounded-2xl border-2 border-amber-800 bg-white px-4 text-base font-black text-amber-950 active:scale-[0.98]">標成取消</button>
         <button type="button" onClick={() => apply('open', '恢復')} className="min-h-14 rounded-2xl border border-emerald-700 bg-emerald-50 px-4 text-base font-black text-emerald-900 active:scale-[0.98]">恢復開課</button>
       </div>
-      <p role="status" className="mt-3 text-sm font-bold leading-6 text-apple-gray-700">{hint}</p>
+      {hint ? <p role="status" className="mt-3 text-sm font-bold leading-6 text-apple-gray-700">{hint}</p> : null}
     </section>
   )
 }
@@ -352,14 +339,11 @@ function DayChoice({
   )
 }
 
-function SectionHeading({ index, title, detail }: { index: string; title: string; detail: string }) {
+function SectionHeading({ index, title }: { index: string; title: string }) {
   return (
     <div className="mb-4 flex items-center gap-3">
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-black text-base font-black text-white md:h-8 md:w-8 md:rounded-xl md:text-sm">{index}</span>
-      <span>
-        <span className="block text-lg font-black leading-6 text-apple-gray-900 md:text-base">{title}</span>
-        <span className="mt-0.5 block text-sm font-semibold leading-5 text-apple-gray-500 md:text-xs">{detail}</span>
-      </span>
+      <span className="block text-lg font-black leading-6 text-apple-gray-900 md:text-base">{title}</span>
     </div>
   )
 }

@@ -898,12 +898,52 @@ html[lang="en"] .home-hero-copy h1 {
   white-space: nowrap;
 }
 
-.course-period-dates input[type='date'] {
+.course-period-dates,
+.course-period-dates label,
+.course-data-editor,
+.course-data-editor section,
+.course-data-editor label {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.course-period-dates input[type='date'],
+.course-data-editor input[type='date'],
+.course-data-editor input[type='time'],
+.admin-shell input[type='date'],
+.admin-shell input[type='time'] {
   display: block;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+
+/* iOS Safari date/time controls keep an intrinsic min width that can spill past the card. */
+@supports (-webkit-touch-callout: none) {
+  .course-period-dates input[type='date'],
+  .course-data-editor input[type='date'],
+  .course-data-editor input[type='time'],
+  .admin-shell input[type='date'],
+  .admin-shell input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .course-period-dates input[type='date']::-webkit-date-and-time-value,
+  .course-data-editor input[type='date']::-webkit-date-and-time-value,
+  .course-data-editor input[type='time']::-webkit-date-and-time-value,
+  .admin-shell input[type='date']::-webkit-date-and-time-value,
+  .admin-shell input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+    min-width: 0;
+  }
 }
 
 @media (min-width: 1024px) {

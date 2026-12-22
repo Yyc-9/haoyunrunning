@@ -827,7 +827,10 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
   const panelHeader = (title: string, description: string, previewPath?: string) => (
     <div className="flex flex-col justify-between gap-4 border-b border-black/10 px-5 py-5 sm:px-6 md:flex-row md:items-center">
-      <div><h2 className="text-xl font-black text-apple-gray-900">{title}</h2><p className="mt-1 text-sm leading-6 text-apple-gray-600">{description}</p></div>
+      <div>
+        <h2 className="text-xl font-black text-apple-gray-900">{title}</h2>
+        {description ? <p className="mt-1 text-sm leading-6 text-apple-gray-600">{description}</p> : null}
+      </div>
       {previewPath ? <a href={previewPath} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm font-bold text-apple-blue">查看前台<ExternalLink className="h-4 w-4" /></a> : null}
     </div>
   )
@@ -835,8 +838,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
   return (
     <section className="grid min-w-0 max-w-full gap-5">
       <div className="admin-content-switcher rounded-lg border border-black/10 bg-white p-4">
-        <p className="text-sm leading-6 text-apple-gray-600">先選要改的頁面。圖片選好之後，還要按該區的「儲存並發布」，前台才會換上。</p>
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3">
           {groupedModes.map((group) => (
             <div key={group.label}>
               <p className="mb-2 text-xs font-black tracking-wide text-apple-gray-500">{group.label}</p>
@@ -862,7 +864,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'hero' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('首頁輪播圖片', '最多 8 張，可調整順序或刪除。建議使用橫式高解析度照片。', '/')}
+            {panelHeader('首頁輪播圖片', '', '/')}
             <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
               {slides.map((slide, index) => <article key={`${slide}-${index}`} className="overflow-hidden rounded-lg border border-black/10"><div className="relative aspect-video bg-apple-gray-100"><Image src={slide} alt={english ? `Homepage slide ${index + 1}` : `首頁輪播 ${index + 1}`} fill sizes="360px" className="object-cover" /></div><div className="flex items-center justify-between p-3"><span className="text-xs font-bold text-apple-gray-500">{english ? `Image ${index + 1}` : `第 ${index + 1} 張`}</span><div className="flex gap-1"><button title="向前移動" type="button" disabled={index === 0} onClick={() => moveSlide(index, -1)} className="p-2 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button><button title="向後移動" type="button" disabled={index === slides.length - 1} onClick={() => moveSlide(index, 1)} className="p-2 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button><button title="刪除圖片" type="button" disabled={slides.length <= 1} onClick={() => setSlides((current) => current.filter((_, i) => i !== index))} className="p-2 text-red-500 disabled:opacity-30"><Trash2 className="h-4 w-4" /></button></div></div></article>)}
               <CroppableImageInput
@@ -883,7 +885,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'home' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('首頁文案', '管理近期報名與課程預覽的標題及說明；首頁順序固定為近期報名、課程預覽。', '/')}
+            {panelHeader('首頁文案', '', '/')}
             <div className="p-5">
               <ImageField label="首頁課程預覽背景圖" value={pageMedia.homeCoursesHero} folder="pages" onChange={(homeCoursesHero) => setPageMedia((current) => ({ ...current, homeCoursesHero }))} onError={setLocalError} />
               <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -896,7 +898,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'schedule' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('訓練日程頁', '管理完整課程頁的首屏與加入課程四步驟；班級資料仍由季度管理維護。', '/courses')}
+            {panelHeader('訓練日程頁', '', '/courses')}
             <div className="p-5">
               <ImageField label="訓練日程首屏背景圖" value={pageMedia.coursesHero} folder="pages" onChange={(coursesHero) => setPageMedia((current) => ({ ...current, coursesHero }))} onError={setLocalError} />
               <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -942,7 +944,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
         ) : null}
 
         {mode === 'activities' ? (
-          <div className="overflow-hidden rounded-lg border border-black/10 bg-white">{panelHeader('首頁活動入口', '新增活動、報名頁或外部連結，首頁會依順序顯示。', '/')}
+          <div className="overflow-hidden rounded-lg border border-black/10 bg-white">{panelHeader('首頁活動入口', '', '/')}
             <div className="divide-y divide-black/10">{activities.map((activity,index)=><div key={index} className="grid gap-3 p-5 md:grid-cols-2"><Field label="活動名稱"><input value={activity.title} onChange={(e)=>setActivities((c)=>c.map((x,i)=>i===index?{...x,title:e.target.value}:x))} className="apple-input" /></Field><Field label="按鈕文字（選填）"><input value={activity.action} onChange={(e)=>setActivities((c)=>c.map((x,i)=>i===index?{...x,action:e.target.value}:x))} className="apple-input" /></Field><Field label="活動說明" wide><textarea rows={3} value={activity.description} onChange={(e)=>setActivities((c)=>c.map((x,i)=>i===index?{...x,description:e.target.value}:x))} className="apple-input resize-y" /></Field><Field label="連結（選填，留空即為公告）"><input value={activity.href} onChange={(e)=>setActivities((c)=>c.map((x,i)=>i===index?{...x,href:e.target.value}:x))} className="apple-input" /></Field><button title="刪除活動" type="button" onClick={()=>setActivities((c)=>c.filter((_,i)=>i!==index))} className="self-end justify-self-start rounded-lg px-3 py-2 text-sm font-bold text-red-600 hover:bg-red-50"><Trash2 className="mr-2 inline h-4 w-4" />刪除</button></div>)}</div>
             <div className="flex flex-col justify-between gap-3 border-t border-black/10 p-5 lg:flex-row">
               <button type="button" disabled={activities.length>=8} onClick={()=>setActivities((c)=>[...c,{title:'',description:'',action:'',href:''}])} className="apple-button-outline gap-2 px-5 py-3"><Plus className="h-4 w-4" />新增活動</button>
@@ -955,7 +957,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
           <div className="space-y-5">
             <a href="#admin-coach-photos" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-apple-blue underline underline-offset-4">編輯課程教練頭像與裁切<ArrowDown aria-hidden="true" className="h-4 w-4" /></a>
             <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-              {panelHeader('團隊陣容頁面介紹', '管理首屏介紹與教練名單上方標題。', '/team')}
+              {panelHeader('團隊陣容頁面介紹', '', '/team')}
               <div className="p-5">
                 <ImageField label="教練團隊首屏背景圖" value={pageMedia.teamHero} folder="pages" onChange={(teamHero) => setPageMedia((current) => ({ ...current, teamHero }))} onError={setLocalError} />
                 <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -970,7 +972,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
             </div>
 
             <div id="admin-coach-photos" className="scroll-mt-28 overflow-hidden rounded-lg border border-black/10 bg-white">
-              {panelHeader('教練照片與公開資料', '課程頭像與團隊照片分開維護。更換後請按「儲存並發布教練資料」，同一位教練的所有課程會同步更新；課程歸屬仍在季度管理設定。', '/team')}
+              {panelHeader('教練照片與公開資料', '', '/team')}
               <div className="border-b border-black/10 p-5">
                 <p className="mb-4 text-sm leading-6 text-apple-gray-600">拖動把手或使用上下箭頭調整順序，然後儲存排序。只影響團隊陣容，不改變課程歸屬。</p>
                 {actionBar(() => setTeam((current) => ({ ...current, coachOrder: content.team.coachOrder ?? [] })), saveButton('save-coach-order', 'team_content', team, '儲存教練排序'))}
@@ -1063,11 +1065,11 @@ export default function AdminContentManager({ content, courses, seasons, scope =
           </div>
         ) : null}
 
-        {mode === 'brand' ? <div className="overflow-hidden rounded-lg border border-black/10 bg-white">{panelHeader('品牌與聯絡','頁尾 Logo、品牌文字與聯絡資料會同步到前台；頂部 Logo 依星期自動更換。','/')}<div className="p-5"><ImageField label="頁尾品牌 Logo" value={brand.logoUrl} folder="brand" aspectRatio={1} aspectLabel="1:1" outputWidth={1000} onChange={(logoUrl)=>setBrand((c)=>({...c,logoUrl}))} onError={setLocalError}/><div className="mt-5 grid gap-4 md:grid-cols-2">{([['brandName','品牌名稱'],['tagline','品牌標語'],['instagramUrl','Instagram 網址'],['instagramHandle','Instagram 帳號'],['contactText','聯絡說明'],['address','服務地區']] as const).map(([key,label])=><Field key={key} label={label}><input value={brand[key]} onChange={(e)=>setBrand((c)=>({...c,[key]:e.target.value}))} className="apple-input" /></Field>)}<Field label="頁尾品牌介紹" wide><textarea rows={4} value={brand.footerDescription} onChange={(e)=>setBrand((c)=>({...c,footerDescription:e.target.value}))} className="apple-input resize-y" /></Field></div></div><div className="border-t border-black/10 p-5">{actionBar(() => setBrand(content.brand), saveButton('save-brand','brand_content',brand))}</div></div> : null}
+        {mode === 'brand' ? <div className="overflow-hidden rounded-lg border border-black/10 bg-white">{panelHeader('品牌與聯絡','','/')}<div className="p-5"><ImageField label="頁尾品牌 Logo" value={brand.logoUrl} folder="brand" aspectRatio={1} aspectLabel="1:1" outputWidth={1000} onChange={(logoUrl)=>setBrand((c)=>({...c,logoUrl}))} onError={setLocalError}/><div className="mt-5 grid gap-4 md:grid-cols-2">{([['brandName','品牌名稱'],['tagline','品牌標語'],['instagramUrl','Instagram 網址'],['instagramHandle','Instagram 帳號'],['contactText','聯絡說明'],['address','服務地區']] as const).map(([key,label])=><Field key={key} label={label}><input value={brand[key]} onChange={(e)=>setBrand((c)=>({...c,[key]:e.target.value}))} className="apple-input" /></Field>)}<Field label="頁尾品牌介紹" wide><textarea rows={4} value={brand.footerDescription} onChange={(e)=>setBrand((c)=>({...c,footerDescription:e.target.value}))} className="apple-input resize-y" /></Field></div></div><div className="border-t border-black/10 p-5">{actionBar(() => setBrand(content.brand), saveButton('save-brand','brand_content',brand))}</div></div> : null}
 
         {mode === 'media' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('商店與週年', '管理商店與週年活動目前實際使用的圖片與商店文案。', '/shop')}
+            {panelHeader('商店與週年', '', '/shop')}
             <div className="p-5">
               <ImageField label="商店主視覺" value={pageMedia.shopHero} folder="pages" onChange={(shopHero) => setPageMedia((current) => ({ ...current, shopHero }))} onError={setLocalError} />
               <ImageField label="週年活動主圖" value={pageMedia.anniversaryHero} folder="pages" onChange={(anniversaryHero) => setPageMedia((current) => ({ ...current, anniversaryHero }))} onError={setLocalError} />
@@ -1085,7 +1087,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'about' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('關於我們', '管理目前前台實際顯示的首屏、三項理念、服務重點與下方品牌故事。', '/about')}
+            {panelHeader('關於我們', '', '/about')}
             <div className="space-y-8 p-5">
               <section>
                 <h3 className="mb-4 text-lg font-black">首屏</h3>
@@ -1136,7 +1138,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'testimonials' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('學員見證', '首屏、影片、成長路徑主視覺與三段路徑內容集中在這裡；沒有影片時前台會自動收合。', '/testimonials')}
+            {panelHeader('學員見證', '', '/testimonials')}
             <div className="p-5">
               <ImageField label="學員見證首屏背景圖" value={pageMedia.testimonialsHero} folder="pages" onChange={(testimonialsHero) => setPageMedia((current) => ({ ...current, testimonialsHero }))} onError={setLocalError} />
               <ImageField label="成長路徑主視覺" value={pageMedia.testimonialPathHero} folder="pages" onChange={(testimonialPathHero) => setPageMedia((current) => ({ ...current, testimonialPathHero }))} onError={setLocalError} />
@@ -1191,7 +1193,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'achievements' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('榮耀徽章', '管理榮耀徽章頁面目前使用的主視覺、系列文案、紀念卡與申請說明。', '/achievements')}
+            {panelHeader('榮耀徽章', '', '/achievements')}
             <div className="space-y-8 p-5">
               <section>
                 <h3 className="mb-4 text-lg font-black">首屏與起源</h3>
@@ -1248,7 +1250,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'anniversary' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('週年活動', '管理週年活動頁目前展示的文案與意向表單提示；活動報名資料仍由既有表單流程處理。', '/anniversary')}
+            {panelHeader('週年活動', '', '/anniversary')}
             <div className="grid gap-4 p-5 md:grid-cols-2">
               {([['label', '活動小標'], ['title', '活動標題'], ['status', '活動狀態'], ['subtitle', '活動說明'], ['noticeTitle', '狀態小標'], ['noticeDescription', '狀態說明'], ['secondaryCta', '返回按鈕'], ['contactCta', 'Instagram 按鈕'], ['formCta', '查看課程按鈕'], ['formLabel', '表單小標'], ['formTitle', '表單標題'], ['formDescription', '表單說明'], ['companionLabel', '同行人數欄位']] as const).map(([key, label]) => (
                 <Field key={key} label={label} wide={['subtitle', 'noticeDescription', 'formDescription'].includes(key)}>
@@ -1264,7 +1266,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'seasons' ? (
           <div className="overflow-hidden rounded-lg border border-black/10 bg-white">
-            {panelHeader('季度設定', '每一季獨立保留課程與報名資料。複製下一季後可先編輯草稿，確認後再切換前台。', '/courses')}
+            {panelHeader('季度設定', '', '/courses')}
             <div className="flex flex-col gap-3 border-b border-black/10 bg-apple-gray-50 p-5 sm:flex-row sm:items-end sm:justify-between">
               <Field label="作為複製來源的季度">
                 <select value={selectedSeasonId} onChange={(event) => setSelectedSeasonId(event.target.value)} className="apple-input min-w-56">
@@ -1304,7 +1306,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
 
         {mode === 'courses' && selectedSeason ? (
           <div className="rounded-lg border border-black/10 bg-white md:overflow-hidden">
-            {panelHeader(english ? `${displayText(selectedSeason.name)} classes` : `${selectedSeason.name}課程資料`, selectedSeason.isCurrent ? '儲存後會同步發布到首頁、訓練課程、日程表、課程詳情與報名頁。' : selectedSeason.status === 'archived' ? '封存季度僅供查閱，不再接受修改。' : '這是非當前季度，儲存只會更新這一季，不影響前台。', '/courses')}
+            {panelHeader(english ? `${displayText(selectedSeason.name)} classes` : `${selectedSeason.name}課程資料`, selectedSeason.status === 'archived' ? '封存季度僅供查閱，不再接受修改。' : '', '/courses')}
             <div className="border-b border-black/10 bg-apple-gray-50 p-5">
               <div className="grid gap-4 lg:grid-cols-[minmax(180px,.7fr)_minmax(280px,1.3fr)_auto] lg:items-end">
                 <Field label="管理季度"><select value={selectedSeasonId} onChange={(e) => { if (!confirmLeaveCourse()) return; setSelectedSeasonId(e.target.value); setCourseMessage('') }} className="apple-input">{seasons.map((season) => <option key={season.id} value={season.id}>{season.name}{season.isCurrent ? '（前台招生）' : ''}</option>)}</select></Field>
@@ -1320,7 +1322,6 @@ export default function AdminContentManager({ content, courses, seasons, scope =
                   <Field label="新課程名稱"><input value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} className="apple-input" maxLength={180} placeholder="例如 2026 好運跑步訓練營 X 週一臺北夜跑班" /></Field>
                   <Field label="介紹版型"><select value={newCourseTemplateSlug} onChange={(event) => setNewCourseTemplateSlug(event.target.value)} className="apple-input">{courses.map((course) => <option key={course.slug} value={course.slug}>{course.name}</option>)}</select></Field>
                   <button type="button" onClick={createSeasonCourse} className="apple-button-primary gap-2 px-5 py-3"><Plus className="h-4 w-4" />建立課程</button>
-                  <p className="text-xs font-semibold leading-5 text-apple-gray-500 md:col-span-3">版型只繼承課程介紹架構；名稱、星期、城市、日期、教練、名額與價格都可獨立修改。新課程完成設定前預設不對外顯示。</p>
                 </div>
               ) : null}
             </div>
@@ -1328,7 +1329,6 @@ export default function AdminContentManager({ content, courses, seasons, scope =
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <h3 className="font-black text-apple-gray-900">課表顯示順序</h3>
-                  <p className="mt-1 text-sm leading-6 text-apple-gray-500">同一個星期內，用上移、下移排好前台課表由上到下的順序。手機版與電腦版課表使用同一個順序。按下儲存課表順序後才會更新前台。</p>
                 </div>
                 <button
                   type="button"

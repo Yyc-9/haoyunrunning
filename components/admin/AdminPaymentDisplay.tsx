@@ -54,7 +54,7 @@ export default function AdminPaymentDisplay() {
   useAdminUnsavedChanges(dirty)
   return <section aria-label="對外匯款資料設定" className="apple-card p-5">
     <h2 className="text-xl font-black">對外匯款資料</h2>
-    <p className="mt-2 text-sm leading-6 text-apple-gray-600">發布後，課程報名與商城結帳將使用這組資料。下方帳戶池只供內部對帳。更換銀行或帳號會清除原二維碼，請貼上新圖片網址或留空。</p>
+    <p className="mt-2 text-sm leading-6 text-apple-gray-600">更換銀行或帳號會清除原二維碼，請貼上新圖片網址或留空。</p>
     {error ? <p role="alert" className="mt-3 text-sm text-red-700">{error}</p> : null}
     {message ? <p role="status" className="mt-3 text-sm text-emerald-700">{message}</p> : null}
     {draft ? <><fieldset disabled={busy} className="mt-4 grid gap-4 md:grid-cols-2">

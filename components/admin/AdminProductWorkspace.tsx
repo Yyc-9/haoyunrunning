@@ -79,7 +79,7 @@ export default function AdminProductWorkspace({ products, runAction, onStateChan
       <div className="product-workspace-editor">
         {creating ? <AdminProductCreator key="new-product" categories={categories} runAction={runAction} onStateChange={reportState} uploadMedia={uploadMedia} onCancel={() => { if (canLeave()) { setCreating(false); reportState({ dirty: false, busy: false }) } }} onSaved={(name) => { setCreatedName(name); setCreating(false); setQuery(''); setFilter('all'); reportState({ dirty: false, busy: false }) }} />
           : selected ? <AdminProductEditor key={selected.id} product={selected} categories={categories} runAction={runAction} onStateChange={reportState} uploadMedia={uploadMedia} />
-            : <div className="product-editor-empty"><Package className="h-9 w-9" /><h3>從第一件商品開始</h3><p>填寫簡介、設定尺碼，再上傳主圖即可建立。</p><button type="button" className="product-button-primary" onClick={startCreate}><Plus className="h-4 w-4" />新增商品</button></div>}
+            : <div className="product-editor-empty"><Package className="h-9 w-9" /><h3>從第一件商品開始</h3><button type="button" className="product-button-primary" onClick={startCreate}><Plus className="h-4 w-4" />新增商品</button></div>}
       </div>
     </div>
   </section>
