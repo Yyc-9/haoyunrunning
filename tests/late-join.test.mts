@@ -140,3 +140,15 @@ test('第四季插班依剩餘堂數計價，混合訓練沿用每堂 500', () =
 test('全部第四季班級上完後，前台不再帶出插班季', () => {
   assert.equal(pickLateJoinSeason([q1, q4, q3], q1, new Date('2027-01-06T04:00:00.000Z')), null)
 })
+
+test('課程列表把第四季併進同一張課表，不再另開插班區塊', async () => {
+  const { readFileSync } = await import('node:fs')
+  const table = readFileSync(new URL('../components/CoursesTable.tsx', import.meta.url), 'utf8')
+  const section = readFileSync(new URL('../components/CoursesSection.tsx', import.meta.url), 'utf8')
+  assert.match(table, /sourceLateJoinCourses/)
+  assert.match(table, /第四季插班/)
+  assert.match(table, /bg-amber-50/)
+  assert.doesNotMatch(section, /2026 第四季尚未上完的班級|尚未上完的班級`/)
+  assert.doesNotMatch(section, /CoursesTable courses=\{sourceLateJoinCourses\}/)
+  assert.equal((section.match(/<CoursesTable \/>/g) || []).length, 1)
+})
