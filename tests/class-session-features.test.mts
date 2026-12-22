@@ -20,4 +20,7 @@ test('預覽關閉課堂課表上傳與學生 GPS 自助簽到', () => {
   assert.match(studentPanel, /STUDENT_GPS_CHECKIN_ENABLED && !row\.makeup/)
   assert.match(studentCheckinApi, /if \(!STUDENT_GPS_CHECKIN_ENABLED\)/)
   assert.match(classPlanApi, /if \(!CLASS_SESSION_PLAN_ENABLED\)/)
+  const dutyPanel = readFileSync(new URL('../app/coach/attendance/CoachDutyPanel.tsx', import.meta.url), 'utf8')
+  assert.match(dutyPanel, /router\.push\(rollCallHref\(item\)\)/)
+  assert.match(dutyPanel, /data-testid="coach-makeup-rate"/)
 })

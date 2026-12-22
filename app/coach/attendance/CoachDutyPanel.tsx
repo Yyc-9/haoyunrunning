@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/app/language-context'
 import {
   BellRing,
@@ -26,6 +27,7 @@ import CoachDutyDetails, {
 import CoachGpsCheckIn from '@/components/coach/CoachGpsCheckIn'
 import ClassSessionPlanNotice from '@/components/coach/ClassSessionPlanNotice'
 import { CLASS_SESSION_PLAN_ENABLED } from '@/lib/class-session-features'
+import { coachMakeupRate, formatCoachMakeupRate } from '@/lib/coach-makeup-rate'
 import {
   groupCoachDutyCalendarItems,
   selectCoachDutyCalendarDate,
@@ -95,6 +97,7 @@ export type CoachDutyPreview = {
 }
 
 export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview } = {}) {
+  const router = useRouter()
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
   const [viewerId, setViewerId] = useState(preview?.viewerId ?? '')
@@ -330,7 +333,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   }
 
   function rollCallHref(item: DutyItem) {
-    const base = preview ? '/preview/coach-workspace/attendance' : '/coach/attendance'
+    const base = preview ? '/preview/coach-checkin-roll-call' : '/coach/attendance'
     if (!item.courseSeasonCourseId || !item.sessionDate) return base
     return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}`
   }
@@ -338,6 +341,11 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   async function act(id: string, body: DutyAction) {
     if (preview) {
       setError('')
+      if (body.intent === 'check_in') {
+        const item = items.find((row) => row.id === id)
+        if (item) router.push(rollCallHref(item))
+        return
+      }
       setMessage('這是介面預覽，不會寫入簽到或代班。')
       return
     }
@@ -363,6 +371,10 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
       setMessage(refreshed
         ? payload.message || '操作已完成，畫面已從伺服器更新。'
         : '操作已送出，但目前無法取得最新狀態，請重新整理確認。')
+      if (body.intent === 'check_in') {
+        const item = items.find((row) => row.id === id)
+        if (item && !item.managedByAdmin) router.push(rollCallHref(item))
+      }
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : '操作失敗，請重新整理後再試。')
     } finally {
@@ -370,6 +382,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
     }
   }
 
+  const makeupRate = coachMakeupRate(assignedItems, viewerId)
   const scheduleHeading = todaySessions.length ? '今日課程' : nextSessions.length ? '下一堂課' : '今天沒有你的課'
   const scheduleSubheading = language === 'en'
     ? (todaySessions.length ? `${todaySessions.length} ${todaySessions.length === 1 ? 'class' : 'classes'} assigned to you | Times follow the server record` : nextItems.length ? `Next session: ${formatDutyDate(nextItems[0].sessionDate, language)} | Times follow the server record` : 'No class is assigned to you today. Other coaches’ classes are listed separately.')
@@ -409,6 +422,13 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
       </div>
 
       {!selectedItem && (error || message) ? <div className="m-4 sm:m-6">{actionFeedback}</div> : null}
+
+      <div className="mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:mx-6" data-testid="coach-makeup-rate">
+        <p className="text-xs font-black tracking-wide text-indigo-800">我的補簽率</p>
+        <p className="mt-1 text-3xl font-black text-indigo-950">{formatCoachMakeupRate(makeupRate.rate)}</p>
+        <p className="mt-1 text-sm font-semibold leading-6 text-indigo-900">補簽 {makeupRate.makeupCount} 次 / 本人簽到 {makeupRate.checkinCount} 次</p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-indigo-800">只計算你自己的上班打卡。分母是已完成的本人簽到，包含當天準時、當天遲到和補簽。未簽到、停課、請假和管理員代登不計入。學生出勤不計入。</p>
+      </div>
 
       <div className="p-4 sm:p-6">
         <div className={(viewMode === 'calendar' ? 'hidden md:grid' : 'grid') + ' gap-5 lg:grid-cols-[minmax(0,1fr)_320px]'}>

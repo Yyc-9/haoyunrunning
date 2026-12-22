@@ -228,6 +228,7 @@ export const coachWorkspaceEnglishCopy: Record<string, string> = {
   '現在可簽到': 'Check in now',
   '現在可補簽': 'Makeup check-in is open',
   '補簽': 'Makeup check-in',
+  '我的補簽率': 'My makeup check-in rate',
   '已完成補簽': 'Makeup check-in complete',
   '本人補簽': 'Complete makeup check-in',
   '準時簽到': 'Checked in on time',
