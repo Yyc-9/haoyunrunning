@@ -302,14 +302,43 @@ select.admin-mobile-control:not([multiple]):not([size]) {
   .admin-mobile-external input:not([type='checkbox']):not([type='radio']):not([type='file']) { min-height: 44px; }
   .admin-mobile-external summary { min-height: 44px; }
   .admin-mobile-external .overflow-x-auto { max-width: 100%; overscroll-behavior-x: contain; }
-  .admin-mobile-external .apple-input { max-width: 100%; min-width: 0; }
-  .admin-mobile-external .course-period-dates { min-width: 0; max-width: 100%; }
-  .admin-mobile-external .course-period-dates input[type='date'] {
+  .admin-mobile-dashboard input:not([type='checkbox']):not([type='radio']),
+  .admin-mobile-dashboard select,
+  .admin-mobile-dashboard textarea,
+  .admin-mobile-external .apple-input {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .admin-mobile-external .course-period-dates,
+  .admin-mobile-external .course-data-editor,
+  .admin-mobile-external .course-data-editor section,
+  .admin-mobile-external fieldset,
+  .admin-mobile-external label {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .admin-mobile-external .course-period-dates input[type='date'],
+  .admin-mobile-dashboard input[type='date'],
+  .admin-mobile-dashboard input[type='time'] {
     display: block;
     width: 100%;
     max-width: 100%;
     min-width: 0;
     min-inline-size: 0;
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+  .admin-mobile-external select.apple-input,
+  .admin-mobile-external .apple-input.min-w-56,
+  .admin-mobile-external .apple-input.min-w-32 {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .admin-mobile-external .grid-cols-3 > button {
+    min-width: 0;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
   .admin-enrollment-desktop-table { display: none; }
   .admin-enrollment-mobile-list { display: grid; gap: 10px; }

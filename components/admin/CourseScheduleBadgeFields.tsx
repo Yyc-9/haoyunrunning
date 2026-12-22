@@ -134,18 +134,6 @@ export function CourseScheduleBadgeFields({
   return (
     <fieldset className="rounded-lg border border-black/10 bg-apple-gray-50 p-4 md:col-span-2">
       <legend className="px-1 text-sm font-black text-apple-gray-900">{t('課表角標', 'Timetable badge')}</legend>
-      <p className="mt-1 text-xs leading-5 text-apple-gray-500">
-        {t(
-          '角標畫在課表卡片角落，不會寫進班名。班名維持一行。右上角有角標時，會藏起那個角落的小箭頭，避免疊在一起。',
-          'The badge sits on a timetable card corner and is not written into the class name. Names stay on one line. A top-right badge hides the corner arrow.',
-        )}
-      </p>
-      <p className="mt-2 text-xs font-semibold leading-5 text-amber-800">
-        {t(
-          '請不要為了看角標而按「儲存並發布」。預覽站與正式站共用資料庫，儲存課程仍會改到其他欄位；角標本身在預覽站不會被寫入。請用「預覽課表」。',
-          'Do not press Save and publish just to see a badge. Preview and production share one database, so saving a class still changes its other fields. Badge settings are not written from a preview deployment. Use Preview timetable.',
-        )}
-      </p>
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_9.25rem]">
         <div className="grid gap-4">
           <div>
@@ -218,9 +206,6 @@ export function CourseScheduleBadgeFields({
                 ))}
               </div>
             </div>
-          ) : null}
-          {type === 'new' ? (
-            <p className="text-xs leading-5 text-apple-gray-500">{t('NEW 使用固定的黃色三角圖樣與白色斜體字，不另選顏色。', 'NEW uses the fixed yellow triangle and white italic lettering. Its color is not configurable.')}</p>
           ) : null}
         </div>
         <div>
