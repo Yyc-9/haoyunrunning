@@ -1,7 +1,7 @@
 export const pointGifts = [
-  { slug: 'sticker', name: '好運貼紙', cost: 20, note: '上課時由班級教練線下交給你。' },
-  { slug: 'gel', name: '能量膠', cost: 40, note: '上課時由班級教練線下交給你。' },
-  { slug: 'towel', name: '跑班毛巾', cost: 80, note: '上課時由班級教練線下交給你。' },
+  { slug: 'sticker', name: '好運貼紙', cost: 90, note: '上課時由班級教練線下交給你。' },
+  { slug: 'gel', name: '能量膠', cost: 500, note: '上課時由班級教練線下交給你。' },
+  { slug: 'towel', name: '跑班毛巾', cost: 1000, note: '上課時由班級教練線下交給你。' },
 ] as const
 
 export type PointGiftSlug = (typeof pointGifts)[number]['slug']

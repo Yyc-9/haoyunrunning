@@ -72,7 +72,9 @@ test('兌換單有教練進班級隊列，否則由超級管理員兜底', () =>
   assert.deepEqual(redemptionAssignee([]), { assignee: 'super_admin', coachProfileIds: [] })
   assert.equal(redemptionQueueLabel({ assignee: 'coach', className: '新竹早鳥班', coachName: '範例教練' }), '新竹早鳥班 · 範例教練 的兌換隊列')
   assert.equal(redemptionQueueLabel({ assignee: 'super_admin', className: '', coachName: '' }), '超級管理員兌換隊列')
-  assert.equal(giftBySlug('towel')?.cost, 80)
+  assert.equal(giftBySlug('towel')?.cost, 1000)
+  assert.equal(giftBySlug('sticker')?.cost, 90)
+  assert.equal(giftBySlug('gel')?.cost, 500)
   assert.equal(giftBySlug('missing'), null)
 })
 

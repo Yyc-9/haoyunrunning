@@ -25,7 +25,7 @@ export default function ClassFeaturesOffPreviewClient() {
     <div className="min-h-screen bg-apple-gray-50 px-4 py-8">
       <div className="mx-auto max-w-5xl space-y-8">
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
-          這是預覽，使用假資料。課堂課表上傳、學生 GPS 打卡、打卡後看今天課表都已取消。教練自己簽到與幫學生點名仍保留。
+          這是預覽，使用假資料。課堂課表上傳與打卡後看今天課表仍取消。學生 GPS 打卡改為每次 1 積分。教練自己簽到與幫學生點名仍保留。
         </p>
         <section>
           <h1 className="mb-3 text-xl font-black">學員主畫面</h1>
