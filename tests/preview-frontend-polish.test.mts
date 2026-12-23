@@ -34,8 +34,9 @@ test('the phone admin house goes home and the public menu stays a menu', () => {
   assert.match(navigation, /<Menu className="h-5 w-5" \/>/)
 })
 
-test('coach agenda cards show that session date without bringing later classes back', () => {
-  assert.match(coachPanel, /formatDutyDate\(session\.items\[0\]\.sessionDate, language\)/)
+test('coach workbench keeps calendar-only layout and still groups upcoming sessions', () => {
+  assert.match(coachPanel, /const calendarOnlyLayout = true/)
+  assert.match(coachPanel, /從日曆完成到課/)
   assert.match(agenda, /return upcomingSessions\.slice\(0, 1\)/)
 })
 

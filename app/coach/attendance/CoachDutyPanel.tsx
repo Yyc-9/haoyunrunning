@@ -130,6 +130,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const requestInFlightRef = useRef(false)
   const restoredDuty = useRef(false)
+  const calendarOnlyLayout = true
 
   useLayoutEffect(() => {
     if (preview) return
@@ -424,8 +425,17 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="hidden text-xs font-black tracking-wide text-[#176b67] sm:block">本人到課工作台</p>
-            <h2 className="mt-0 text-2xl font-black text-[#0d3b3a] sm:mt-1 sm:text-3xl"><span className="md:hidden">{todaySessions.length ? '今日課程' : nextSessions.length ? '近期課程' : '今天沒有你的課'}</span><span className="hidden md:inline">{todaySessions.length ? '今天先把到課記好' : nextSessions.length ? '先看你的下一堂' : '今天沒有指派給你的課'}</span></h2>
-            <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600 sm:mt-2 sm:leading-6"><span className="sm:hidden">{todaySessions.length ? '可直接完成簽到' : nextSessions.length ? '下一堂課時間以伺服器資料為準' : '其他教練的課會另外列出'}</span><span className="hidden sm:inline">{scheduleSubheading}。本人簽到與學員出席核實是兩份獨立紀錄。</span></p>
+            {calendarOnlyLayout ? (
+              <>
+                <h2 className="mt-0 text-2xl font-black text-[#0d3b3a] sm:mt-1 sm:text-3xl">從日曆完成到課</h2>
+                <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600 sm:mt-2 sm:leading-6">點有課的日期即可簽到、補簽或幫學生點名。本人簽到與學員出席核實是兩份獨立紀錄。</p>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-0 text-2xl font-black text-[#0d3b3a] sm:mt-1 sm:text-3xl"><span className="md:hidden">{todaySessions.length ? '今日課程' : nextSessions.length ? '近期課程' : '今天沒有你的課'}</span><span className="hidden md:inline">{todaySessions.length ? '今天先把到課記好' : nextSessions.length ? '先看你的下一堂' : '今天沒有指派給你的課'}</span></h2>
+                <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600 sm:mt-2 sm:leading-6"><span className="sm:hidden">{todaySessions.length ? '可直接完成簽到' : nextSessions.length ? '下一堂課時間以伺服器資料為準' : '其他教練的課會另外列出'}</span><span className="hidden sm:inline">{scheduleSubheading}。本人簽到與學員出席核實是兩份獨立紀錄。</span></p>
+              </>
+            )}
           </div>
           <div className="flex items-center gap-2 text-xs font-bold text-apple-gray-600">
             {serverTime ? <span>上次更新 {shortServerTime(serverTime)}（{APP_TIME_ZONE_LABEL}）</span> : <span>等待伺服器時間</span>}
@@ -434,10 +444,12 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
             </button>
           </div>
         </div>
+        {calendarOnlyLayout ? null : (
         <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-[#0d3b3a]/10 bg-white p-1 sm:mt-5 md:hidden" role="tablist" aria-label="工作台檢視">
           <button type="button" role="tab" aria-selected={viewMode === 'agenda'} onClick={() => setViewMode('agenda')} className={viewMode === 'agenda' ? 'min-h-11 rounded-lg bg-[#0d3b3a] px-3 py-2 text-sm font-black text-white' : 'min-h-11 rounded-lg px-3 py-2 text-sm font-black text-[#0d3b3a]'}>今日／近期</button>
           <button type="button" role="tab" aria-selected={viewMode === 'calendar'} onClick={() => setViewMode('calendar')} className={viewMode === 'calendar' ? 'min-h-11 rounded-lg bg-[#0d3b3a] px-3 py-2 text-sm font-black text-white' : 'min-h-11 rounded-lg px-3 py-2 text-sm font-black text-[#0d3b3a]'}><CalendarDays className="mr-1 inline h-4 w-4" aria-hidden="true" />日曆</button>
         </div>
+        )}
       </div>
 
       {!selectedItem && (error || message) ? <div className="m-4 sm:m-6">{actionFeedback}</div> : null}
@@ -450,7 +462,8 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
       </div>
 
       <div className="p-4 sm:p-6">
-        <div className={(viewMode === 'calendar' ? 'hidden md:grid' : 'grid') + ' gap-5 lg:grid-cols-[minmax(0,1fr)_320px]'}>
+        <div className={calendarOnlyLayout ? 'grid gap-5' : (viewMode === 'calendar' ? 'hidden md:grid' : 'grid') + ' gap-5 lg:grid-cols-[minmax(0,1fr)_320px]'}>
+          {calendarOnlyLayout ? null : (
           <section data-testid="coach-agenda" aria-labelledby="coach-agenda-title" className="min-w-0">
             <div className="hidden items-end justify-between gap-3 sm:flex">
               <div>
@@ -542,6 +555,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
               </div>
             )}
           </section>
+          )}
 
           <section aria-labelledby="coach-substitute-title" className="rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5">
             <div className="flex items-start gap-3">
@@ -576,7 +590,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
         {oversightSessions.length ? (
           <section aria-label="其他教練今天的課" className="mt-5 rounded-2xl border border-black/10 bg-apple-gray-50 p-4 sm:p-5">
             <h3 className="text-lg font-black text-black">其他教練今天的課</h3>
-            <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。</p>
+            <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">{calendarOnlyLayout ? '這些班沒有指派給你，所以日曆不會把它們寫成你的課，也不會計入你負責的班級數。' : '這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。'}</p>
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               {oversightSessions.map((session) => (
                 <article key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4' : 'rounded-2xl border border-black/10 bg-white p-4'}>
@@ -599,12 +613,12 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
 
         <AcceptanceTestCheckin role="coach" className="mt-5" />
 
-        <section data-testid="coach-calendar" aria-labelledby="coach-calendar-title" className={viewMode === 'agenda' ? 'mt-5 hidden rounded-2xl border border-black/10 bg-white md:block' : 'mt-5 block rounded-2xl border border-black/10 bg-white'}>
-          <div className="flex flex-col gap-3 border-b border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <section data-testid="coach-calendar" aria-labelledby="coach-calendar-title" className={calendarOnlyLayout || viewMode !== 'agenda' ? 'mt-5 block rounded-2xl border border-black/10 bg-white' : 'mt-5 hidden rounded-2xl border border-black/10 bg-white md:block'}>
+          <div className={calendarOnlyLayout ? 'flex flex-col gap-2 border-b border-black/10 p-3 md:flex-row md:items-center md:justify-between md:gap-3 md:p-5' : 'flex flex-col gap-3 border-b border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5'}>
             <div>
               <p className="text-xs font-black tracking-wide text-apple-gray-500">CALENDAR</p>
-              <h3 id="coach-calendar-title" className="mt-1 text-xl font-black text-black">日曆</h3>
-              <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">日曆是補充入口；今天與近期課程已先列在上方。</p>
+              <h3 id="coach-calendar-title" className={calendarOnlyLayout ? 'mt-0.5 text-lg font-black text-black md:mt-1 md:text-xl' : 'mt-1 text-xl font-black text-black'}>日曆</h3>
+              <p className={calendarOnlyLayout ? 'mt-1 text-xs font-semibold leading-5 text-apple-gray-600 md:text-sm md:leading-6' : 'mt-1 text-sm font-semibold leading-6 text-apple-gray-600'}>{calendarOnlyLayout ? '點有課的日期，即可完成本人簽到、隔天補簽，以及同一堂的學生點名。淺琥珀標示為尚未上完的 2026 第四季。' : '日曆是補充入口；今天與近期課程已先列在上方。'}</p>
             </div>
             <div className="flex items-center justify-between gap-2 sm:justify-end">
               <button type="button" onClick={goToday} className="min-h-11 rounded-xl border border-black/10 px-3 py-2 text-sm font-black">今天</button>
@@ -614,16 +628,28 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
             </div>
           </div>
           {loading && !items.length ? <div className="p-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin" aria-hidden="true" /><p className="mt-2 text-sm font-semibold text-apple-gray-500">正在讀取日曆</p></div> : (
-            <div className="overflow-x-auto p-3 sm:p-5">
-              <div className="min-w-[620px]">
+            <div className={calendarOnlyLayout ? 'p-2 md:overflow-x-auto md:p-5' : 'overflow-x-auto p-3 sm:p-5'}>
+              <div className={calendarOnlyLayout ? 'md:min-w-[620px]' : 'min-w-[620px]'}>
                 <div className="grid grid-cols-7 border-l border-t border-black/10">
-                  {weekdays.map((weekday) => <div key={weekday} className="border-b border-r border-black/10 bg-apple-gray-50 px-1 py-2 text-center text-xs font-black text-apple-gray-500">{weekday}</div>)}
+                  {weekdays.map((weekday, index) => <div key={weekday} className={calendarOnlyLayout ? 'border-b border-r border-black/10 bg-apple-gray-50 px-0 py-1 text-center text-[11px] font-black text-apple-gray-500 md:px-1 md:py-2 md:text-xs' : 'border-b border-r border-black/10 bg-apple-gray-50 px-1 py-2 text-center text-xs font-black text-apple-gray-500'}>{calendarOnlyLayout ? <><span className="md:hidden">{['一', '二', '三', '四', '五', '六', '日'][index]}</span><span className="hidden md:inline">{weekday}</span></> : weekday}</div>)}
                   {monthDays.map((day) => {
                     const events = eventsByDate.get(day.key) ?? []
                     const sessions = groupCoachDutySessions(events)
                     const selected = selectedDate === day.key && Boolean(selectedItem)
+                    const hasCarryover = sessions.some((session) => isCarryoverSeasonStatus(session.items[0].seasonStatus))
+                    const daySurface = calendarOnlyLayout && hasCarryover
+                      ? 'bg-amber-50'
+                      : day.inMonth ? 'bg-white' : 'bg-apple-gray-50/70'
+                    const dayCellClass = calendarOnlyLayout
+                      ? `relative flex min-h-11 flex-col items-center border-b border-r border-black/10 p-0.5 text-center md:min-h-20 md:p-1.5 ${daySurface}`
+                      : day.inMonth ? 'relative flex min-h-20 flex-col items-center border-b border-r border-black/10 bg-white p-1.5 text-center' : 'relative flex min-h-20 flex-col items-center border-b border-r border-black/10 bg-apple-gray-50/70 p-1.5 text-center'
+                    const dayNumberClass = day.key === todayKey
+                      ? (calendarOnlyLayout ? 'mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-[#176b67] text-[11px] font-bold leading-none text-white tabular-nums md:h-7 md:w-7 md:text-xs' : 'mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-[#176b67] text-xs font-bold leading-none text-white tabular-nums')
+                      : day.inMonth
+                        ? (calendarOnlyLayout ? 'mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold leading-none text-black tabular-nums md:h-7 md:w-7 md:text-xs' : 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-black tabular-nums')
+                        : (calendarOnlyLayout ? 'mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold leading-none text-apple-gray-300 tabular-nums md:h-7 md:w-7 md:text-xs' : 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-apple-gray-300 tabular-nums')
                     return (
-                      <div key={day.key} className={day.inMonth ? 'relative flex min-h-20 flex-col items-center border-b border-r border-black/10 bg-white p-1.5 text-center' : 'relative flex min-h-20 flex-col items-center border-b border-r border-black/10 bg-apple-gray-50/70 p-1.5 text-center'}>
+                      <div key={day.key} className={dayCellClass}>
                         {events.length ? (
                           <button
                             ref={(node) => { if (node) dateRefs.current.set(day.key, node); else dateRefs.current.delete(day.key) }}
@@ -642,19 +668,21 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
                               setSelectedId(next.selectedId)
                               setDetailTask('check_in')
                             }}
-                            className="flex h-full min-h-[68px] w-full flex-col items-center rounded-xl px-1 py-1.5 transition hover:bg-black/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-apple-blue"
+                            className={calendarOnlyLayout ? 'flex h-full min-h-10 w-full flex-col items-center rounded-lg px-0 py-0.5 transition hover:bg-black/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-apple-blue md:min-h-[68px] md:rounded-xl md:px-1 md:py-1.5' : 'flex h-full min-h-[68px] w-full flex-col items-center rounded-xl px-1 py-1.5 transition hover:bg-black/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-apple-blue'}
                           >
-                            <span className={day.key === todayKey ? 'mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-[#176b67] text-xs font-bold leading-none text-white tabular-nums' : day.inMonth ? 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-black tabular-nums' : 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-apple-gray-300 tabular-nums'}>{day.day}</span>
-                            <span className="mt-auto flex min-h-3 max-w-full items-center justify-center gap-1" aria-hidden="true">
-                              {sessions.slice(0, 4).map((session) => <span key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'h-2 w-2 shrink-0 rounded-full bg-amber-500' : 'h-2 w-2 shrink-0 rounded-full bg-[#176b67]'} />)}
+                            <span className={dayNumberClass}>{day.day}</span>
+                            <span className="mt-auto flex min-h-3 max-w-full items-center justify-center gap-0.5 md:gap-1" aria-hidden="true">
+                              {sessions.slice(0, 4).map((session) => <span key={session.key} className={(calendarOnlyLayout ? 'h-1.5 w-1.5 md:h-2 md:w-2' : 'h-2 w-2') + (isCarryoverSeasonStatus(session.items[0].seasonStatus) ? ' shrink-0 rounded-full bg-amber-500' : ' shrink-0 rounded-full bg-[#176b67]')} />)}
                               {sessions.length > 4 ? <span className="text-[9px] font-black text-apple-gray-500">+{sessions.length - 4}</span> : null}
                             </span>
+                            {calendarOnlyLayout && hasCarryover ? <span className="mt-0.5 max-w-full truncate text-[9px] font-black leading-none text-amber-800 md:text-[10px]">第四季</span> : null}
                           </button>
-                        ) : <span className={day.key === todayKey ? 'mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-[#176b67] text-xs font-bold leading-none text-white tabular-nums' : day.inMonth ? 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-black tabular-nums' : 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-apple-gray-300 tabular-nums'}>{day.day}</span>}
+                        ) : <span className={dayNumberClass}>{day.day}</span>}
                       </div>
                     )
                   })}
                 </div>
+                {calendarOnlyLayout ? <p className="px-1 pt-2 text-[11px] font-semibold leading-5 text-apple-gray-600 md:text-sm">綠點是目前季度；淺琥珀是尚未上完的 2026 第四季。</p> : null}
                 {!assignedItems.length ? <p className="py-8 text-center text-sm font-semibold text-apple-gray-500">日曆只標示指派給你的課次。</p> : null}
               </div>
             </div>
@@ -685,6 +713,8 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
                 savingKey={savingKey}
                 onClose={closeSelected}
                 onSelectItem={(id) => { setSelectedId(id); setDetailTask('check_in') }}
+                seasonCaption={calendarOnlyLayout ? (isCarryoverSeasonStatus(selectedItem.seasonStatus) ? carryoverSeasonLabel(selectedItem.seasonName, selectedItem.seasonCode) : selectedItem.seasonName) : undefined}
+                rollCallHref={calendarOnlyLayout ? rollCallHref(selectedItem) : undefined}
               />
               {error || message ? <div className="mt-4">{actionFeedback}</div> : null}
             </div>
@@ -708,6 +738,8 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
                 savingKey={savingKey}
                 onClose={closeSelected}
                 onSelectItem={(id) => { setSelectedId(id); setDetailTask('check_in') }}
+                seasonCaption={calendarOnlyLayout ? (isCarryoverSeasonStatus(selectedItem.seasonStatus) ? carryoverSeasonLabel(selectedItem.seasonName, selectedItem.seasonCode) : selectedItem.seasonName) : undefined}
+                rollCallHref={calendarOnlyLayout ? rollCallHref(selectedItem) : undefined}
               />
               {error || message ? <div className="mt-4">{actionFeedback}</div> : null}
             </div>
