@@ -41,6 +41,15 @@ test('calendar dialog keeps self check-in, makeup, and production roll call', ()
   assert.match(dutyPanel, /其他教練今天的課/)
 })
 
+test('preview can hide other coaches’ classes without changing production /coach', () => {
+  assert.match(dashboard, /<CoachDutyPanel preview=\{preview\?\.duty\} \/>/)
+  assert.doesNotMatch(dashboard, /hideOtherCoachClasses/)
+  assert.match(dutyPanel, /const hideOversight = Boolean\(preview && hideOtherCoachClasses\)/)
+  assert.match(dutyPanel, /\{!hideOversight && oversightSessions\.length \? \(/)
+  assert.match(previewPage, /hideOtherCoachClasses/)
+  assert.match(previewPage, /view=admin/)
+})
+
 test('compensation and cancelled class features stay off', () => {
   assert.equal(SHOW_COACH_COMPENSATION_UI, false)
   assert.equal(CLASS_SESSION_PLAN_ENABLED, false)

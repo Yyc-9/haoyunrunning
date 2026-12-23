@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import CoachCalendarWorkbenchPreviewClient from './CoachCalendarWorkbenchPreviewClient'
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 }
 
 export default function CoachCalendarWorkbenchPreviewPage() {
-  return <CoachCalendarWorkbenchPreviewClient />
+  return (
+    <Suspense fallback={<p className="p-8 text-sm font-semibold text-apple-gray-600">正在載入預覽</p>}>
+      <CoachCalendarWorkbenchPreviewClient />
+    </Suspense>
+  )
 }

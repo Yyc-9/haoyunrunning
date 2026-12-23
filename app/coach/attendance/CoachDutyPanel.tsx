@@ -102,7 +102,7 @@ export type CoachDutyPreview = {
   serverTime: string
 }
 
-export default function CoachDutyPanel({ preview, previewRollCallBase }: { preview?: CoachDutyPreview; previewRollCallBase?: string } = {}) {
+export default function CoachDutyPanel({ preview, previewRollCallBase, hideOtherCoachClasses }: { preview?: CoachDutyPreview; previewRollCallBase?: string; hideOtherCoachClasses?: boolean } = {}) {
   const router = useRouter()
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
@@ -131,6 +131,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
   const requestInFlightRef = useRef(false)
   const restoredDuty = useRef(false)
   const calendarOnlyLayout = true
+  const hideOversight = Boolean(preview && hideOtherCoachClasses)
 
   useLayoutEffect(() => {
     if (preview) return
@@ -587,7 +588,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
           </section>
         </div>
 
-        {oversightSessions.length ? (
+        {!hideOversight && oversightSessions.length ? (
           <section aria-label="其他教練今天的課" className="mt-5 rounded-2xl border border-black/10 bg-apple-gray-50 p-4 sm:p-5">
             <h3 className="text-lg font-black text-black">其他教練今天的課</h3>
             <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">{calendarOnlyLayout ? '這些班沒有指派給你，所以日曆不會把它們寫成你的課，也不會計入你負責的班級數。' : '這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。'}</p>
