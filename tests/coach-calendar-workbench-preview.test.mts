@@ -50,6 +50,17 @@ test('preview can hide other coaches’ classes without changing production /coa
   assert.match(previewPage, /view=admin/)
 })
 
+test('preview moves makeup rate and substitute below the calendar and hides the duty header', () => {
+  assert.doesNotMatch(dashboard, /previewWorkbenchLayout/)
+  assert.match(dutyPanel, /const previewLayout = Boolean\(preview && previewWorkbenchLayout\)/)
+  assert.match(dutyPanel, /\{previewLayout \? null : makeupRateBlock\}/)
+  assert.match(dutyPanel, /\{previewLayout \? makeupRateBlock : null\}/)
+  assert.match(dutyPanel, /\{previewLayout \? substituteBlock : null\}/)
+  assert.match(dutyPanel, /\{previewLayout \? null : \(/)
+  assert.match(previewPage, /previewWorkbenchLayout/)
+  assert.match(dutyPanel, /從日曆完成到課/)
+})
+
 test('compensation and cancelled class features stay off', () => {
   assert.equal(SHOW_COACH_COMPENSATION_UI, false)
   assert.equal(CLASS_SESSION_PLAN_ENABLED, false)

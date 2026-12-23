@@ -19,20 +19,21 @@ export default function CoachCalendarWorkbenchPreviewClient() {
   return (
     <div className="min-h-screen bg-apple-gray-50 pt-20 sm:pt-24">
       <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-950">
-        這是教練工作台預覽：日曆上方不再列出「其他教練今天的課」。畫面依 2026-12-23 示例資料，不需登入，也不會寫入簽到、點名或季度狀態。
-        正式 /coach 仍保留該區塊。可切換
+        這是教練工作台預覽：拿掉「從日曆完成到課」標題區，日曆上方不再列出「其他教練今天的課」，「我的補簽率」與「待回覆代班」改到日曆下方。畫面依 2026-12-23 示例資料，不需登入，也不會寫入簽到、點名或季度狀態。
+        正式 /coach 仍維持現況。可切換
         <a className="mx-1 underline" href="/preview/coach-calendar-workbench">教練本人</a>
         <a className="mx-1 underline" href="/preview/coach-calendar-workbench?view=admin">管理員查看</a>
       </div>
       <section className="px-3 py-4 sm:px-4 sm:py-6">
         <div className="container mx-auto max-w-6xl">
           <p className="mb-3 text-xs font-black tracking-wide text-apple-blue">
-            {adminView ? '管理員查看教練工作台｜日曆預覽' : '教練本人到課工作台｜示例教練劉丞恩｜日曆預覽'}
+            {adminView ? '管理員查看｜日曆預覽' : '示例教練劉丞恩｜日曆預覽'}
           </p>
           <CoachDutyPanel
             preview={{ items, viewerId, serverTime: PREVIEW_SERVER_TIME }}
             previewRollCallBase="/preview/coach-q4-checkin/roll-call"
             hideOtherCoachClasses
+            previewWorkbenchLayout
           />
         </div>
       </section>
