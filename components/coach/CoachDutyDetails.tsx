@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useLanguage } from '@/app/language-context'
 import {
   CalendarClock,
@@ -146,6 +147,8 @@ type CoachDutyDetailsProps = {
   savingKey: string
   onClose: () => void
   onSelectItem?: (id: string) => void
+  seasonCaption?: string
+  rollCallHref?: string
 }
 
 export default function CoachDutyDetails({
@@ -165,6 +168,8 @@ export default function CoachDutyDetails({
   savingKey,
   onClose,
   onSelectItem,
+  seasonCaption,
+  rollCallHref,
 }: CoachDutyDetailsProps) {
   const { language } = useLanguage()
   const meta = stateMeta[item.attendanceState] ?? stateMeta.upcoming
@@ -187,6 +192,7 @@ export default function CoachDutyDetails({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-black uppercase tracking-wide text-apple-blue">授課安排</p>
+          {seasonCaption ? <p className={`mt-2 inline-flex rounded-full px-2 py-0.5 text-[11px] font-black tracking-wide ${seasonCaption.includes('第四季') ? 'bg-amber-200 text-amber-950' : 'bg-[#e6f1ef] text-[#0d3b3a]'}`}>{seasonCaption}</p> : null}
           <h3 className="mt-1 text-xl font-black text-black">{item.courseName}</h3>
           <p className="mt-1 text-sm font-bold text-apple-gray-600">{formatDutyDate(item.sessionDate, language)}</p>
         </div>
@@ -284,6 +290,10 @@ export default function CoachDutyDetails({
           {!item.checkedInAt && item.attendanceState === 'makeup_open' ? <p className="mt-2 text-sm font-semibold leading-5 text-indigo-800">當天簽到已截止。隔天補簽仍算簽到成功，顏色會和當天簽到不同。</p> : null}
           {!item.checkedInAt && item.attendanceState === 'not_checked_in' ? <p className="mt-2 text-sm font-semibold leading-5 text-amber-800">尚未簽到不等於未到課；目前標記為待確認。</p> : null}
         </div>
+      ) : null}
+
+      {rollCallHref ? (
+        <Link href={rollCallHref} data-testid="coach-roll-call" className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[#0d3b3a] bg-white px-4 text-sm font-black text-[#0d3b3a]">進入點名</Link>
       ) : null}
 
       {item.canRespondSubstitute ? (
