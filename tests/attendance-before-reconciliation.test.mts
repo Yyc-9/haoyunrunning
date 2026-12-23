@@ -77,7 +77,7 @@ function harness(role='coach',actorId='coach', historicalStatus: string | null=n
     '@/lib/coach-leave-options':{getCoachLeaveOptions:async()=>[]},
     '@/lib/test-account':{getIsolatedTestAccount:async()=>null},
     '@/lib/season-write-guard':{archivedSeasonResponse:async()=>null},
-    '@/lib/coach-workspace-focus':{pickAttendanceFocus:()=>({courseId:'home-id',sessionDate:'2026-10-01',seasonId:'quarter'})},
+    '@/lib/coach-workspace-focus':{pickAttendanceFocus:()=>({courseId:'home-id',sessionDate:'2026-10-01',seasonId:'quarter'}),coachAttendanceCourseVisible:()=>true},
     '@/lib/coach-season-access':{coachCanAccessSeasonAttendance,seasonLastClassDate},
     '@/lib/coach-duty-policy':{
       COACH_ATTENDANCE_WINDOW_MESSAGE:'目前不在點名開放時間內；點名僅限課前 45 分鐘至當天 24:00。',

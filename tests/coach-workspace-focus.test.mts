@@ -1,7 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  attendanceCourseOptionSuffix,
+  attendanceSeasonCaption,
+  coachAttendanceCourseVisible,
+  courseRemainsOnCoachDuty,
   isAssignedDuty,
+  isWorkbenchSeasonStatus,
+  isWorkbenchSeasonVisible,
   pickAttendanceFocus,
   preferredOperatingSeasonId,
   preferredStudentSeasonId,
@@ -78,6 +84,34 @@ test('student season follows an owned active quarter, otherwise the current recr
     current,
   ], (id) => id === 'older'), 'older')
   assert.equal(preferredStudentSeasonId([draft], () => false), '')
+})
+
+test('completed previous quarter stays on the coach workbench until its last class', () => {
+  assert.equal(isWorkbenchSeasonStatus('completed'), true)
+  assert.equal(isWorkbenchSeasonStatus('archived'), false)
+  assert.equal(isWorkbenchSeasonVisible({ status: 'completed', lastClassDate: '2027-01-05' }, '2026-12-23'), true)
+  assert.equal(isWorkbenchSeasonVisible({ status: 'completed', lastClassDate: '2027-01-05' }, '2027-01-06'), true)
+  assert.equal(isWorkbenchSeasonVisible({ status: 'completed', lastClassDate: '2027-01-05' }, '2027-01-07'), false)
+  assert.equal(isWorkbenchSeasonVisible({ status: 'archived', lastClassDate: '2026-09-30' }, '2026-12-23'), false)
+})
+
+test('finished classes drop off coach duty after the makeup day', () => {
+  assert.equal(courseRemainsOnCoachDuty(['2026-12-12', '2026-12-19'], '2026-12-23'), false)
+  assert.equal(courseRemainsOnCoachDuty(['2026-12-16', '2026-12-23', '2026-12-30'], '2026-12-23'), true)
+  assert.equal(courseRemainsOnCoachDuty(['2026-12-22'], '2026-12-23'), true)
+  assert.equal(coachAttendanceCourseVisible({ sessionDates: ['2026-12-12', '2026-12-19'] }, '2026-12-23'), false)
+  assert.equal(coachAttendanceCourseVisible({ sessionDates: ['2026-12-23', '2026-12-30'] }, '2026-12-23'), true)
+})
+
+test('unfinished completed quarter is labeled by season name, not as ended', () => {
+  assert.equal(attendanceSeasonCaption({
+    isCurrentSeason: false,
+    seasonStatus: 'completed',
+    seasonName: '2026 第四季',
+    lastClassDate: '2027-01-05',
+  }, '2026-12-23'), '2026 第四季')
+  assert.equal(attendanceCourseOptionSuffix({ seasonStatus: 'completed', lastClassDate: '2027-01-05' }, '2026-12-23'), '')
+  assert.equal(attendanceSeasonCaption({ isCurrentSeason: true, seasonStatus: 'enrolling', seasonName: '2027 第一季' }, '2026-12-23'), '目前招生')
 })
 
 test('another coach’s class is not treated as the viewer’s own duty', () => {

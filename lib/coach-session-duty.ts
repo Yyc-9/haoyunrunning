@@ -17,7 +17,7 @@ import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { canAccessCoachAssignment } from '@/lib/coach-attendance-access'
-import { coachSeasonIsReadOnly } from '@/lib/coach-season-access'
+import { coachSeasonIsReadOnly, seasonLastClassDate } from '@/lib/coach-season-access'
 
 export const COACH_DUTY_TIME_ZONE = 'Asia/Taipei' as const
 export {
@@ -29,7 +29,9 @@ export {
 type DutyCourse = {
   seasonId: string
   seasonName: string
+  seasonCode: string
   seasonStatus: string
+  lastClassDate: string
   courseSeasonCourseId: string
   courseSlug: string
   courseName: string
@@ -81,7 +83,9 @@ export type CoachDutyItem = {
   id: string
   seasonId: string
   seasonName: string
+  seasonCode?: string
   seasonStatus?: string
+  lastClassDate?: string
   courseSeasonCourseId: string
   courseSlug: string
   courseName: string
@@ -134,7 +138,9 @@ async function loadDutyCourses(options: { includeHistorical?: boolean } = {}): P
         return [{
           seasonId: season.id,
           seasonName: season.name,
+          seasonCode: season.code,
           seasonStatus: season.status,
+          lastClassDate: seasonLastClassDate(season),
           courseSeasonCourseId: id,
           courseSlug: course.slug,
           courseName: course.name,
@@ -264,7 +270,9 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
         id: row.id,
         seasonId: row.season_id,
         seasonName: course.seasonName,
+        seasonCode: course.seasonCode,
         seasonStatus: course.seasonStatus,
+        lastClassDate: course.lastClassDate,
         courseSeasonCourseId: row.course_season_course_id,
         courseSlug: row.course_slug,
         courseName: course.courseName,

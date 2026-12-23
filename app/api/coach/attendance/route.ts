@@ -3,7 +3,7 @@ import { getAdminProfile } from '@/lib/admin-auth'
 import { getDefaultCourseCoachKeys } from '@/lib/coach-profiles'
 import { attendanceCourseLabel, taipeiDateKey, type CourseAttendanceStatus } from '@/lib/course-attendance'
 import { COACH_ATTENDANCE_WINDOW_MESSAGE, coachAttendanceStartTime, coachAttendanceWindowOpen } from '@/lib/coach-duty-policy'
-import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
+import { coachAttendanceCourseVisible, pickAttendanceFocus } from '@/lib/coach-workspace-focus'
 import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
@@ -155,7 +155,9 @@ async function loadAccess(request: NextRequest) {
     || (left.weekday || '').localeCompare(right.weekday || '', 'zh-Hant')
     || (left.startTime || '').localeCompare(right.startTime || '')
     || (left.courseName || '').localeCompare(right.courseName || '', 'zh-Hant'))
-  return { user, courses, courseNames, includesEveryOperatingClass: isAdmin }
+  const today = taipeiDateKey()
+  const visibleCourses = courses.filter((course) => coachAttendanceCourseVisible(course, today, isAdmin))
+  return { user, courses: visibleCourses, courseNames, includesEveryOperatingClass: isAdmin }
 }
 
 export async function GET(request: NextRequest) {

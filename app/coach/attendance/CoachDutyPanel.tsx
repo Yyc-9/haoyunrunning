@@ -33,7 +33,13 @@ import {
   selectCoachDutyCalendarDate,
 } from '@/lib/coach-duty-calendar'
 import { groupCoachDutySessions, selectCoachAgendaSessions } from '@/lib/coach-duty-sessions'
-import { isAssignedDuty, isWorkbenchSeasonStatus } from '@/lib/coach-workspace-focus'
+import {
+  carryoverSeasonLabel,
+  courseRemainsOnCoachDuty,
+  isAssignedDuty,
+  isCarryoverSeasonStatus,
+  isWorkbenchSeasonVisible,
+} from '@/lib/coach-workspace-focus'
 import { supabase } from '@/lib/supabase'
 import { readSignedInView, readStoredSupabaseSession, signedInView, writeSignedInView } from '@/lib/signed-in-view-cache'
 
@@ -96,7 +102,7 @@ export type CoachDutyPreview = {
   serverTime: string
 }
 
-export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview } = {}) {
+export default function CoachDutyPanel({ preview, previewRollCallBase }: { preview?: CoachDutyPreview; previewRollCallBase?: string } = {}) {
   const router = useRouter()
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
@@ -219,7 +225,19 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
     }
   }, [load, preview])
 
-  const assignedItems = useMemo(() => items.filter((item) => isAssignedDuty(item, viewerId) && isWorkbenchSeasonStatus(item.seasonStatus)), [items, viewerId])
+  const todayKeyForFilter = taipeiDateKey(serverTime || new Date())
+  const visibleDutyItems = useMemo(() => {
+    const datesByCourse = new Map<string, string[]>()
+    for (const item of items) {
+      const courseId = item.courseSeasonCourseId || item.id
+      datesByCourse.set(courseId, [...(datesByCourse.get(courseId) ?? []), item.sessionDate])
+    }
+    return items.filter((item) => {
+      if (!isWorkbenchSeasonVisible({ status: item.seasonStatus, lastClassDate: item.lastClassDate }, todayKeyForFilter)) return false
+      return courseRemainsOnCoachDuty(datesByCourse.get(item.courseSeasonCourseId || item.id) ?? [item.sessionDate], todayKeyForFilter)
+    })
+  }, [items, todayKeyForFilter])
+  const assignedItems = useMemo(() => visibleDutyItems.filter((item) => isAssignedDuty(item, viewerId)), [visibleDutyItems, viewerId])
   const selectedItem = items.find((item) => item.id === selectedId) ?? null
   const eventsByDate = useMemo(() => groupCoachDutyCalendarItems(assignedItems), [assignedItems])
   const selectedDateItems = selectedDate ? eventsByDate.get(selectedDate) ?? [] : []
@@ -230,9 +248,9 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   const nextItems = useMemo(() => assignedItems
     .filter((item) => item.sessionDate > todayKey && !item.isCancelled)
     .sort((left, right) => (left.sessionDate + left.startTime).localeCompare(right.sessionDate + right.startTime)), [assignedItems, todayKey])
-  const oversightToday = useMemo(() => items
-    .filter((item) => !isAssignedDuty(item, viewerId) && isWorkbenchSeasonStatus(item.seasonStatus) && item.sessionDate === todayKey)
-    .sort((left, right) => left.startTime.localeCompare(right.startTime)), [items, todayKey, viewerId])
+  const oversightToday = useMemo(() => visibleDutyItems
+    .filter((item) => !isAssignedDuty(item, viewerId) && item.sessionDate === todayKey)
+    .sort((left, right) => left.startTime.localeCompare(right.startTime)), [visibleDutyItems, todayKey, viewerId])
   const oversightSessions = useMemo(() => groupCoachDutySessions(oversightToday), [oversightToday])
   const todaySessions = useMemo(() => groupCoachDutySessions(todayItems), [todayItems])
   const nextSessions = useMemo(() => groupCoachDutySessions(nextItems), [nextItems])
@@ -333,7 +351,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
   }
 
   function rollCallHref(item: DutyItem) {
-    const base = preview ? '/preview/coach-checkin-roll-call' : '/coach/attendance'
+    const base = preview ? (previewRollCallBase || '/preview/coach-checkin-roll-call') : '/coach/attendance'
     if (!item.courseSeasonCourseId || !item.sessionDate) return base
     const start = preview && item.startTime ? `&startTime=${encodeURIComponent(item.startTime)}` : ''
     return `${base}?courseId=${encodeURIComponent(item.courseSeasonCourseId)}&sessionDate=${encodeURIComponent(item.sessionDate)}${start}`
@@ -462,10 +480,11 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
             ) : agendaSessions.length ? (
               <div className="mt-3 space-y-3 sm:mt-4">
                 {agendaSessions.map((session) => (
-                  <article key={session.key} data-testid="coach-session-card" className="rounded-2xl border border-black/10 p-4 sm:p-5">
+                  <article key={session.key} data-testid="coach-session-card" className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:p-5' : 'rounded-2xl border border-black/10 p-4 sm:p-5'}>
                     <div className="mb-4">
-                      <p className="text-sm font-black tracking-wide text-[#176b67]">{formatDutyDate(session.items[0].sessionDate, language)}</p>
-                      <span className="mt-1 block text-xl font-black tabular-nums text-[#0d3b3a]">{formatDutyTime(session.items[0].startTime) || '未設定'}</span>
+                      {isCarryoverSeasonStatus(session.items[0].seasonStatus) ? <p className="mb-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-black tracking-wide text-amber-950">{carryoverSeasonLabel(session.items[0].seasonName, session.items[0].seasonCode)}</p> : session.items[0].seasonName ? <p className="mb-2 text-[11px] font-black tracking-wide text-[#176b67]">{session.items[0].seasonName}</p> : null}
+                      <p className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'text-sm font-black tracking-wide text-amber-800' : 'text-sm font-black tracking-wide text-[#176b67]'}>{formatDutyDate(session.items[0].sessionDate, language)}</p>
+                      <span className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'mt-1 block text-xl font-black tabular-nums text-amber-950' : 'mt-1 block text-xl font-black tabular-nums text-[#0d3b3a]'}>{formatDutyTime(session.items[0].startTime) || '未設定'}</span>
                       <h4 className="mt-2 text-lg font-black text-black">{session.items[0].courseName}</h4>
                       <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-apple-gray-600"><MapPin className="h-4 w-4 shrink-0 text-[#176b67]" aria-hidden="true" />{session.items[0].location || '地點待確認'}</p>
                     </div>
@@ -560,7 +579,8 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
             <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。</p>
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               {oversightSessions.map((session) => (
-                <article key={session.key} className="rounded-2xl border border-black/10 bg-white p-4">
+                <article key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4' : 'rounded-2xl border border-black/10 bg-white p-4'}>
+                  {isCarryoverSeasonStatus(session.items[0].seasonStatus) ? <p className="mb-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-black tracking-wide text-amber-950">{carryoverSeasonLabel(session.items[0].seasonName, session.items[0].seasonCode)}</p> : session.items[0].seasonName ? <p className="mb-2 text-[11px] font-black tracking-wide text-[#176b67]">{session.items[0].seasonName}</p> : null}
                   <p className="text-xl font-black tabular-nums text-black">{formatDutyTime(session.items[0].startTime) || '未設定'}</p>
                   <h4 className="mt-1 text-base font-black">{session.items[0].courseName}</h4>
                   <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-apple-gray-600"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />{session.items[0].location || '地點待確認'}</p>
@@ -626,7 +646,7 @@ export default function CoachDutyPanel({ preview }: { preview?: CoachDutyPreview
                           >
                             <span className={day.key === todayKey ? 'mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-[#176b67] text-xs font-bold leading-none text-white tabular-nums' : day.inMonth ? 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-black tabular-nums' : 'mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold leading-none text-apple-gray-300 tabular-nums'}>{day.day}</span>
                             <span className="mt-auto flex min-h-3 max-w-full items-center justify-center gap-1" aria-hidden="true">
-                              {sessions.slice(0, 4).map((session) => <span key={session.key} className="h-2 w-2 shrink-0 rounded-full bg-[#176b67]" />)}
+                              {sessions.slice(0, 4).map((session) => <span key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'h-2 w-2 shrink-0 rounded-full bg-amber-500' : 'h-2 w-2 shrink-0 rounded-full bg-[#176b67]'} />)}
                               {sessions.length > 4 ? <span className="text-[9px] font-black text-apple-gray-500">+{sessions.length - 4}</span> : null}
                             </span>
                           </button>

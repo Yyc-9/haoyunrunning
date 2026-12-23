@@ -277,4 +277,8 @@ export const coachWorkspaceEnglishCopy: Record<string, string> = {
   '送出請假申請': 'Submit leave request',
   '查看完整報名資料': 'View complete registration',
   '未填寫': 'Not provided',
+  '2026 第四季': '2026 Q4',
+  '2027 第一季': '2027 Q1',
+  '目前招生': 'Current enrollment',
+  '進行中的季度': 'Season in progress',
 }
