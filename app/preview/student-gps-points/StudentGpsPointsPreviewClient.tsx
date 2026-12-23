@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { MapPin } from 'lucide-react'
+import PointShopPanel from '@/components/PointShopPanel'
+import StudentClassHome from '@/components/StudentClassHome'
 import { studentCheckinOpen } from '@/lib/student-checkin'
 import { readStudentGps, studentGpsFailureMessage } from '@/lib/student-gps-client'
 import {
@@ -119,7 +121,7 @@ export default function StudentGpsPointsPreviewClient() {
     <div className="min-h-screen bg-apple-gray-50 px-4 pb-24 pt-24">
       <div className="mx-auto max-w-3xl space-y-6">
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold leading-6 text-amber-950">
-          這是預覽，使用假資料，不必登入，也不會寫入共用資料庫。正式學員、教練、管理員頁面維持現況：課堂課表上傳與「打卡解鎖課表」仍關閉。
+          這是預覽，使用假資料，不必登入，也不會寫入共用資料庫。下面同時放了正式學員打卡元件與正式積分商店，方便核對上線規則。課堂課表上傳仍關閉。
         </p>
 
         <section className="apple-card p-5 md:p-6" data-testid="preview-assumptions">
@@ -135,6 +137,45 @@ export default function StudentGpsPointsPreviewClient() {
             <li>GPS 打卡後不顯示、也不解鎖當天課表。教練沒有開課前上傳或發送課表。</li>
             <li>{PREVIEW_GPS_CHECKIN_ATTENDANCE_NOTE}</li>
           </ul>
+        </section>
+
+        <section data-testid="live-student-checkin">
+          <h2 className="mb-3 text-xl font-black">正式學員打卡元件</h2>
+          <StudentClassHome preview={{
+            now: `${sessionDate}T19:00:00+08:00`,
+            unlocked: false,
+            plan: { title: '預覽課表', body: '這份課表不應出現。', sessionDate, startTime: SAMPLE.startTime },
+            attendance: {
+              season: { id: 'preview-season', name: '預覽季度', code: 'preview', endsOn: '2026-12-31' },
+              courses: [{
+                seasonId: 'preview-season',
+                seasonName: '預覽季度',
+                courseSeasonCourseId: SAMPLE.courseSeasonCourseId,
+                courseSlug: 'preview-class',
+                courseName: SAMPLE.courseName,
+                weekday: '週三',
+                classTime: SAMPLE.startTime,
+                startTime: SAMPLE.startTime,
+                location: SAMPLE.location,
+                sessionDates: [sessionDate],
+                capacity: 20,
+                approvedCount: 1,
+                scheduledMakeupCounts: {},
+              }],
+              enrollments: [{
+                id: SAMPLE.enrollmentId,
+                seasonId: 'preview-season',
+                courseSeasonCourseId: SAMPLE.courseSeasonCourseId,
+                courseSlug: 'preview-class',
+                courseName: SAMPLE.courseName,
+                name: SAMPLE.studentName,
+                email: '',
+              }],
+              attendance: [],
+              cancellations: [],
+              checkins: [],
+            },
+          }} />
         </section>
 
         <section className="apple-card p-5 md:p-6" data-testid="preview-gps-checkin">
@@ -235,7 +276,7 @@ export default function StudentGpsPointsPreviewClient() {
             <p className="text-sm font-black" data-testid="preview-shop-balance">可用 {balance.available} 分</p>
           </div>
           <p className="mt-3 text-sm leading-6 text-apple-gray-600">
-            預覽兌換門檻：好運貼紙 90 分、能量膠 500 分、毛巾 1000 分。正式站目前仍是貼紙 {livePointGiftCosts.find((gift) => gift.slug === 'sticker')?.cost} 分、能量膠 {livePointGiftCosts.find((gift) => gift.slug === 'gel')?.cost} 分、毛巾 {livePointGiftCosts.find((gift) => gift.slug === 'towel')?.cost} 分。兌換不付款，也不進財務對帳。
+            兌換門檻：好運貼紙 90 分、能量膠 500 分、毛巾 1000 分。正式目錄現在也是貼紙 {livePointGiftCosts.find((gift) => gift.slug === 'sticker')?.cost} 分、能量膠 {livePointGiftCosts.find((gift) => gift.slug === 'gel')?.cost} 分、毛巾 {livePointGiftCosts.find((gift) => gift.slug === 'towel')?.cost} 分。兌換不付款，也不進財務對帳。
           </p>
           <ul className="mt-4 grid gap-3 sm:grid-cols-3">
             {previewPointGifts.map((gift) => (
@@ -258,6 +299,17 @@ export default function StudentGpsPointsPreviewClient() {
               {orders.map((name) => <li key={name} className="rounded-xl bg-apple-gray-100 p-3 text-sm font-black">{name} · 只留在預覽</li>)}
             </ul>
           ) : null}
+        </section>
+
+        <section className="apple-card p-5 md:p-6" data-testid="live-point-shop">
+          <h2 className="mb-3 text-xl font-black">正式積分商店元件</h2>
+          <PointShopPanel sample={{
+            points: balance.available,
+            ranking: [{ rank: 1, name: SAMPLE.studentName, points: balance.available, mine: true }],
+            className: SAMPLE.courseName,
+            coachName: '預覽教練',
+            coachIds: ['preview-coach'],
+          }} />
         </section>
       </div>
     </div>

@@ -93,23 +93,23 @@ test('預覽沿用課前課後十五分鐘與有效 GPS，失敗不加分', () =
   assert.match(badGps.message, /手動/)
 })
 
-test('預覽兌換門檻改為 90、500、1000，正式目錄維持 20、40、80', () => {
+test('預覽與正式兌換門檻都是 90、500、1000', () => {
   assert.equal(JSON.stringify(preview.previewPointGifts.map((gift) => [gift.slug, gift.cost])), JSON.stringify([
     ['sticker', 90],
     ['gel', 500],
     ['towel', 1000],
   ]))
   assert.equal(JSON.stringify(pointGifts.map((gift) => [gift.slug, gift.cost])), JSON.stringify([
-    ['sticker', 20],
-    ['gel', 40],
-    ['towel', 80],
+    ['sticker', 90],
+    ['gel', 500],
+    ['towel', 1000],
   ]))
-  assert.equal(JSON.stringify(preview.livePointGiftCosts.map((gift) => gift.cost)), JSON.stringify([20, 40, 80]))
+  assert.equal(JSON.stringify(preview.livePointGiftCosts.map((gift) => gift.cost)), JSON.stringify([90, 500, 1000]))
 })
 
-test('預覽頁不改正式開關，也不寫入打卡或積分', () => {
+test('預覽頁使用正式打卡與商店元件，且不寫入資料庫', () => {
   assert.equal(CLASS_SESSION_PLAN_ENABLED, false)
-  assert.equal(STUDENT_GPS_CHECKIN_ENABLED, false)
+  assert.equal(STUDENT_GPS_CHECKIN_ENABLED, true)
   assert.equal(SHOW_COACH_COMPENSATION_UI, false)
 
   const page = readFileSync(new URL('../app/preview/student-gps-points/StudentGpsPointsPreviewClient.tsx', import.meta.url), 'utf8')
@@ -117,15 +117,14 @@ test('預覽頁不改正式開關，也不寫入打卡或積分', () => {
   const livePoints = readFileSync(new URL('../app/api/student/points/route.ts', import.meta.url), 'utf8')
   const migration = readFileSync(new URL('../supabase/migrations/20261223120000_student_gps_checkin_points.sql', import.meta.url), 'utf8')
 
-  assert.match(page, /previewPointGifts/)
+  assert.match(page, /StudentClassHome/)
+  assert.match(page, /PointShopPanel/)
   assert.match(page, /90 分、能量膠 500 分、毛巾 1000 分/)
   assert.match(page, /GPS 打卡不會打開當天課表/)
   assert.match(page, /沒有開課前上傳或發送課表/)
   assert.doesNotMatch(page, /supabaseAdmin|from\('student_course_checkins'\)|from\('point_redemptions'\)/)
   assert.match(liveShop, /pointGifts/)
-  assert.doesNotMatch(liveShop, /previewPointGifts/)
-  assert.match(livePoints, /pointsFromMedals/)
-  assert.doesNotMatch(livePoints, /student_gps_checkin_points/)
+  assert.match(livePoints, /gpsPointsByStudent/)
   assert.match(migration, /Do not apply this migration/)
   assert.match(migration, /student_gps_checkin_points/)
 })

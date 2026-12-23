@@ -3,7 +3,7 @@ import { medalPointValue, pointsFromMedals } from './achievement-catalog'
 import { studentCheckinOpen, studentGpsFailureMessage } from './student-checkin'
 import { pointGifts } from './student-medals'
 
-/** Preview-only GPS check-in award. Live pages stay on the current medal rules. */
+/** Preview GPS check-in award. Live pages now use the same 1-point rule. */
 export const PREVIEW_GPS_CHECKIN_POINTS = 1
 
 export const PREVIEW_GPS_CHECKIN_SUCCESS = 'GPS 打卡成功，已獲得 1 積分。當天課表不會因此解鎖。'
@@ -24,7 +24,7 @@ export type PreviewPointGift = {
   note: string
 }
 
-/** Current live catalog, copied for the preview comparison. Do not write these costs. */
+/** Live catalog costs, now 90 / 500 / 1000. Existing redemption rows keep the cost charged then. */
 export const livePointGiftCosts = pointGifts.map((gift) => ({
   slug: gift.slug,
   name: gift.name,
@@ -32,8 +32,7 @@ export const livePointGiftCosts = pointGifts.map((gift) => ({
 }))
 
 /**
- * Preview catalog only. Production `pointGifts` stay at 20 / 40 / 80 until
- * a later live change. Existing redemption rows keep the cost charged then.
+ * Preview catalog. Live `pointGifts` now use the same 90 / 500 / 1000 costs.
  */
 export const previewPointGifts: PreviewPointGift[] = [
   { slug: 'sticker', name: '好運貼紙', cost: 90, note: '上課時由班級教練線下交給你。' },

@@ -1,5 +1,5 @@
--- Preview branch only. Do not apply this migration to the shared database
--- until the owner approves a live rollout.
+-- Do not apply this migration from the agent. Live +1 GPS points cannot be
+-- stored until this table exists on the shared database.
 --
 -- Adds a ledger for 1 point per successful student GPS check-in.
 -- Unique per enrollment + course + session, matching student_course_checkins.
