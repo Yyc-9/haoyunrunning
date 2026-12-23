@@ -9,28 +9,30 @@ const dashboard = readFileSync(new URL('../app/coach/CoachDashboardClient.tsx', 
 const previewPage = readFileSync(new URL('../app/preview/coach-calendar-workbench/CoachCalendarWorkbenchPreviewClient.tsx', import.meta.url), 'utf8')
 const details = readFileSync(new URL('../components/coach/CoachDutyDetails.tsx', import.meta.url), 'utf8')
 
-test('calendar-only workbench stays on the preview path and leaves production coach page unchanged', () => {
-  assert.match(previewPage, /calendarOnly/)
-  assert.match(previewPage, /previewRollCallBase="\/preview\/coach-q4-checkin\/roll-call"/)
-  assert.doesNotMatch(dashboard, /calendarOnly/)
+test('live coach workbench uses the calendar-only layout with real duty data', () => {
   assert.match(dashboard, /<CoachDutyPanel preview=\{preview\?\.duty\} \/>/)
-  assert.match(dutyPanel, /const calendarOnlyLayout = Boolean\(preview && calendarOnly\)/)
+  assert.doesNotMatch(dashboard, /previewDutyItems|coach-q4-checkin-preview/)
+  assert.match(dutyPanel, /const calendarOnlyLayout = true/)
+  assert.doesNotMatch(dutyPanel, /Boolean\(preview && calendarOnly\)/)
+  assert.match(dutyPanel, /fetch\('\/api\/coach\/session-duty'/)
   assert.match(dutyPanel, /calendarOnlyLayout \? null : \(/)
-  assert.match(dutyPanel, /data-testid="coach-agenda"/)
-  assert.match(dutyPanel, /今日／近期/)
+  assert.match(dutyPanel, /從日曆完成到課/)
+  assert.match(dutyPanel, /點有課的日期，即可完成本人簽到、隔天補簽，以及同一堂的學生點名。/)
 })
 
-test('preview calendar copy no longer points at the removed agenda list', () => {
-  assert.match(dutyPanel, /點有課的日期，即可完成本人簽到、隔天補簽，以及同一堂的學生點名。/)
-  assert.match(dutyPanel, /日曆是補充入口；今天與近期課程已先列在上方。/)
+test('calendar-only copy no longer points at the removed agenda list', () => {
   assert.match(dutyPanel, /\['一', '二', '三', '四', '五', '六', '日'\]/)
   assert.match(dutyPanel, /calendarOnlyLayout \? 'p-2 md:overflow-x-auto md:p-5' : 'overflow-x-auto p-3 sm:p-5'/)
   assert.match(dutyPanel, /calendarOnlyLayout \? 'md:min-w-\[620px\]' : 'min-w-\[620px\]'/)
+  assert.match(dutyPanel, /第四季/)
+  assert.match(previewPage, /previewRollCallBase="\/preview\/coach-q4-checkin\/roll-call"/)
 })
 
-test('preview calendar dialog keeps self check-in, makeup, and student roll call', () => {
+test('calendar dialog keeps self check-in, makeup, and production roll call', () => {
   assert.match(dutyPanel, /rollCallHref=\{calendarOnlyLayout \? rollCallHref\(selectedItem\) : undefined\}/)
+  assert.match(dutyPanel, /const base = preview \? \(previewRollCallBase \|\| '\/preview\/coach-checkin-roll-call'\) : '\/coach\/attendance'/)
   assert.match(dutyPanel, /router\.push\(rollCallHref\(item\)\)/)
+  assert.match(dutyPanel, /if \(item && !item\.managedByAdmin\) router\.push\(rollCallHref\(item\)\)/)
   assert.match(details, /rollCallHref \?/)
   assert.match(details, /進入點名/)
   assert.match(details, /CoachGpsCheckIn/)

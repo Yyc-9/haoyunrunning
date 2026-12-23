@@ -102,7 +102,7 @@ export type CoachDutyPreview = {
   serverTime: string
 }
 
-export default function CoachDutyPanel({ preview, previewRollCallBase, calendarOnly }: { preview?: CoachDutyPreview; previewRollCallBase?: string; calendarOnly?: boolean } = {}) {
+export default function CoachDutyPanel({ preview, previewRollCallBase }: { preview?: CoachDutyPreview; previewRollCallBase?: string } = {}) {
   const router = useRouter()
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
@@ -130,7 +130,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, calendarO
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const requestInFlightRef = useRef(false)
   const restoredDuty = useRef(false)
-  const calendarOnlyLayout = Boolean(preview && calendarOnly)
+  const calendarOnlyLayout = true
 
   useLayoutEffect(() => {
     if (preview) return
