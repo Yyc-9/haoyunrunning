@@ -42,7 +42,7 @@ function harness({ makeup = false, originalMakeup = false } = {}) {
       if (name === '@/lib/coach-leave-options') return {}
       if (name === '@/lib/test-account') return { getIsolatedTestAccount: async () => null }
       if (name === '@/lib/season-write-guard') return { archivedSeasonResponse: async () => null }
-      if (name === '@/lib/coach-workspace-focus') return { pickAttendanceFocus: () => ({ courseId: 'home', sessionDate: '2026-10-15', seasonId: 'season' }) }
+      if (name === '@/lib/coach-workspace-focus') return { pickAttendanceFocus: () => ({ courseId: 'home', sessionDate: '2026-10-15', seasonId: 'season' }), coachAttendanceCourseVisible: () => true }
       if (name === '@/lib/coach-season-access') return {
         coachCanAccessSeasonAttendance: (season: { status: string }) => season.status === 'enrolling' || season.status === 'active' || season.status === 'completed',
         seasonLastClassDate: () => '2026-10-22',

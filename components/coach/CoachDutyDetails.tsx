@@ -17,7 +17,10 @@ import CoachGpsCheckIn, { type CoachGpsSelection } from '@/components/coach/Coac
 
 export type DutyItem = {
   courseSeasonCourseId?: string
+  seasonName?: string
+  seasonCode?: string
   seasonStatus?: string
+  lastClassDate?: string
   id: string
   courseName: string
   location: string

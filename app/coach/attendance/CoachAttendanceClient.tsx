@@ -13,7 +13,7 @@ import { attendanceVerification, type StudentCheckin } from '@/lib/student-check
 import { STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 import { noteForCoachMark, studentOfficialRate } from '@/lib/attendance-mark'
 import { isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
-import { pickAttendanceFocus } from '@/lib/coach-workspace-focus'
+import { attendanceCourseOptionSuffix, attendanceSeasonCaption, isCarryoverSeasonStatus, pickAttendanceFocus } from '@/lib/coach-workspace-focus'
 import { coachAttendanceStartTime, coachDutyWindow } from '@/lib/coach-duty-policy'
 import { APP_TIME_ZONE_LABEL } from '@/lib/app-time'
 
@@ -472,7 +472,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
               <section className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm">
                 <div className="flex items-end justify-between gap-3">
                   <div>
-                    <p className="text-xs font-black text-apple-blue">{selectedCourse?.isCurrentSeason ? '目前招生' : '進行中的季度'}</p>
+                    <p className={`text-xs font-black ${isCarryoverSeasonStatus(selectedCourse?.seasonStatus) ? 'text-amber-800' : 'text-apple-blue'}`}>{attendanceSeasonCaption(selectedCourse ?? {}, todayKey)}</p>
                     <h2 className="mt-1 text-xl font-black">{selectedCourse?.seasonName || '課程點名'}</h2>
                   </div>
                   <p className="text-sm font-bold text-apple-gray-500">名單 {roster.length} 人</p>
@@ -481,7 +481,8 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                   {todayCourses.length ? todayCourses.map((course) => {
                     const active = course.courseSeasonCourseId === courseId && sessionDate === todayKey
                     return (
-                      <button key={course.courseSeasonCourseId} type="button" aria-pressed={active} onClick={() => selectCourse(course.courseSeasonCourseId, todayKey)} className={`min-h-16 rounded-2xl border px-4 py-3 text-left ${active ? 'border-black bg-black text-white' : 'border-black/10 bg-apple-gray-50 text-black'}`}>
+                      <button key={course.courseSeasonCourseId} type="button" aria-pressed={active} onClick={() => selectCourse(course.courseSeasonCourseId, todayKey)} className={`min-h-16 rounded-2xl border px-4 py-3 text-left ${active ? 'border-black bg-black text-white' : isCarryoverSeasonStatus(course.seasonStatus) ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-black/10 bg-apple-gray-50 text-black'}`}>
+                        {isCarryoverSeasonStatus(course.seasonStatus) && !active ? <span className="mb-1 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-black tracking-wide text-amber-950">{course.seasonName || '2026 第四季'}</span> : null}
                         <span className="block text-lg font-black tabular-nums">{course.startTime || '時間未設定'}</span>
                         <span className="mt-1 block text-sm font-bold leading-5">{course.courseName}</span>
                       </button>
@@ -489,7 +490,7 @@ export default function CoachAttendanceClient({ previewPayload, initialCourseId 
                   }) : <p className="rounded-2xl border border-dashed border-black/15 p-4 text-sm font-semibold leading-6 text-apple-gray-600 md:col-span-2">今天沒有可點名的課次。請在下方改選其他課次。</p>}
                 </div>
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  <label><span className="mb-2 block text-xs font-bold text-apple-gray-500">班級</span><select disabled={isSaving || isLoading} value={courseId} onChange={(event) => selectCourse(event.target.value)} className="apple-input">{courses.map((course) => <option key={course.courseSeasonCourseId} value={course.courseSeasonCourseId}>{course.seasonName}{course.seasonStatus === 'completed' ? '｜已結束' : ''}｜{course.weekday}｜{course.location}｜{course.courseName}</option>)}</select></label>
+                  <label><span className="mb-2 block text-xs font-bold text-apple-gray-500">班級</span><select disabled={isSaving || isLoading} value={courseId} onChange={(event) => selectCourse(event.target.value)} className="apple-input">{courses.map((course) => <option key={course.courseSeasonCourseId} value={course.courseSeasonCourseId}>{course.seasonName}{attendanceCourseOptionSuffix(course, todayKey)}｜{course.weekday}｜{course.location}｜{course.courseName}</option>)}</select></label>
                   <label><span className="mb-2 block text-xs font-bold text-apple-gray-500">點名課次</span><select disabled={isSaving || isLoading} value={sessionDate} onChange={async (event) => { const date = event.target.value; if (unsavedCount) { setError('請先儲存本堂紀錄再切換課次。'); return }; setSessionDate(date); setView('day'); setActiveFilter('unmarked'); setMessage('') }} className="apple-input">{selectedCourse?.sessionDates.map((date) => <option key={date} value={date}>第 {selectedCourse.sessionDates.indexOf(date) + 1} 堂｜{formatSessionDate(date, language)}{date > todayKey ? '｜未開始' : date === todayKey ? '｜今天' : ''}</option>)}</select></label>
                 </div>
                 <p className="mt-3 text-xs font-semibold text-apple-gray-500">{selectedCourse?.meetingPoint || selectedCourse?.location}</p>

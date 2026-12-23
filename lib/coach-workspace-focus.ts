@@ -35,7 +35,81 @@ export function isAttendanceSeasonOpen(season: { status?: string; lastClassDate?
 }
 
 export function isWorkbenchSeasonStatus(status: string | undefined) {
-  return !status || isOperatingSeasonStatus(status)
+  return !status || isOperatingSeasonStatus(status) || status === 'completed'
+}
+
+export function taipeiDateOffset(today: string, days: number) {
+  const date = new Date(`${today}T12:00:00+08:00`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+export function lastSessionDate(sessionDates: readonly string[]) {
+  return [...sessionDates].filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort().at(-1) ?? ''
+}
+
+/** Keep a class on the coach workbench through its last session and the next-day makeup window. */
+export function courseRemainsOnCoachDuty(sessionDates: readonly string[], today: string) {
+  const last = lastSessionDate(sessionDates)
+  if (!last) return false
+  return last >= today || last === taipeiDateOffset(today, -1)
+}
+
+export function isWorkbenchSeasonVisible(
+  season: { status?: string; lastClassDate?: string },
+  today: string,
+) {
+  if (!season.status || isOperatingSeasonStatus(season.status)) return true
+  if (season.status !== 'completed') return false
+  if (!season.lastClassDate) return true
+  return today <= season.lastClassDate || today === taipeiDateOffset(season.lastClassDate, 1)
+}
+
+export function isCarryoverSeasonStatus(status: string | undefined) {
+  return status === 'completed'
+}
+
+export function carryoverSeasonLabel(seasonName?: string, seasonCode?: string) {
+  if (seasonName?.trim()) return seasonName.trim()
+  const match = /^(\d{4})-Q([1-4])$/.exec(seasonCode || '')
+  if (!match) return '上一季'
+  return `${match[1]} 第${['一', '二', '三', '四'][Number(match[2]) - 1]}季`
+}
+
+export function attendanceSeasonCaption(
+  course: { isCurrentSeason?: boolean; seasonStatus?: string; seasonName?: string; lastClassDate?: string },
+  today: string,
+) {
+  if (course.isCurrentSeason) return '目前招生'
+  if (course.seasonStatus === 'completed' && (!course.lastClassDate || today <= course.lastClassDate)) {
+    return course.seasonName?.trim() || '2026 第四季'
+  }
+  if (course.seasonStatus === 'completed') return '已結束'
+  return '進行中的季度'
+}
+
+export function attendanceCourseOptionSuffix(
+  course: { seasonStatus?: string; lastClassDate?: string },
+  today: string,
+) {
+  if (course.seasonStatus !== 'completed') return ''
+  if (!course.lastClassDate || today <= course.lastClassDate) return ''
+  return '｜已結束'
+}
+
+export function coachAttendanceCourseVisible(
+  course: { sessionDates: readonly string[] },
+  today: string,
+  isAdmin = false,
+) {
+  if (isAdmin) return true
+  const last = lastSessionDate(course.sessionDates)
+  return Boolean(last) && last >= today
 }
 
 /** Recruiting or in-progress seasons. Drafts and archived quarters are never the default. */
