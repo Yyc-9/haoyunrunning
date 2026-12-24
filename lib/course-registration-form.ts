@@ -39,6 +39,9 @@ export type DirectCourseRegistration = {
   emergencyContactName: string
   emergencyContactPhone: string
   referrer: string
+  registrationChannel?: string
+  registrationChannelCoachKey?: string
+  registrationChannelCoachName?: string
   recentChallenge: string
   recentGoal: string
   injuryHistory: string

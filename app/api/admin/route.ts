@@ -6,6 +6,7 @@ import { revalidateTag } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
 import { readAllRowsResult } from '@/lib/supabase-pagination'
 import { getAdminProfile } from '@/lib/admin-auth'
+import { registrationChannelFromStored, registrationChannelLabel } from '@/lib/registration-channel'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { shopProductFromRow, sizeStockError, type ShopProductRow } from '@/lib/shop-products'
 import { shopInvoiceDisplay, shopInvoiceDetails } from '@/lib/shop-invoice'
@@ -542,7 +543,7 @@ async function getAdminOverview(request: NextRequest) {
       countExact(supabaseAdmin!.from('shop_payment_accounts').select('id', { count: 'exact', head: true }).eq('active', true), true),
       countExact(supabaseAdmin!.from('coach_account_allowlist').select('id', { count: 'exact', head: true }).eq('status', 'enabled'), true),
       readAllRowsResult((from, to) => supabaseAdmin!.from('signup_leads')
-        .select('id, name, email, preferred_course, course_slug, season_id, status, registration_status, payment_submitted_at, created_at')
+        .select('id, name, email, preferred_course, course_slug, season_id, status, registration_status, payment_submitted_at, created_at, payload')
         .eq('source', 'course_payment')
         .order('created_at', { ascending: false })
         .order('id')
@@ -551,7 +552,7 @@ async function getAdminOverview(request: NextRequest) {
     ])
     if (leadsResult.error) return json({ error: leadsResult.error.message }, { status: 500 })
 
-    const coursePaymentOrders = ((leadsResult.data ?? []) as Array<Pick<SignupLeadRow, 'id' | 'name' | 'email' | 'preferred_course' | 'course_slug' | 'season_id' | 'status' | 'registration_status' | 'payment_submitted_at' | 'created_at'>>)
+    const coursePaymentOrders = ((leadsResult.data ?? []) as Array<Pick<SignupLeadRow, 'id' | 'name' | 'email' | 'preferred_course' | 'course_slug' | 'season_id' | 'status' | 'registration_status' | 'payment_submitted_at' | 'created_at' | 'payload'>>)
       .sort((left, right) => String(right.payment_submitted_at || right.created_at).localeCompare(String(left.payment_submitted_at || left.created_at)))
     const courseCapacity = courseSeasons.flatMap((season) =>
       applyCourseOverrides(season.courseOverrides, { includeInactive: true, onlyConfigured: true }).map((course) => {
@@ -593,6 +594,7 @@ async function getAdminOverview(request: NextRequest) {
       inventoryReserved: false,
       items: [] as string[],
       registrationDetails: [] as Array<{ label: string; value: string }>,
+      registrationChannel: registrationChannelFromStored(order),
       attendanceAnomalies: [] as AdminOrderAnomaly[],
       openAttendanceAnomalyCount: 0,
     }))
@@ -980,6 +982,8 @@ export async function GET(request: NextRequest) {
       { label: '緊急聯絡人', value: [emergencyContactName, emergencyContactPhone].filter(Boolean).join('｜') },
       { label: '緊急聯絡人姓名', value: emergencyContactName },
       { label: '緊急聯絡人電話', value: emergencyContactPhone },
+      { label: '報名渠道', value: registrationChannelLabel(registrationChannelFromStored(order)) },
+      { label: '推薦教練', value: payloadText(order.payload, 'registrationChannelCoachName') },
       { label: '推薦人', value: payloadText(order.payload, 'referrer') },
       { label: '近期挑戰', value: payloadText(order.payload, 'recentChallenge') },
       { label: '近期目標', value: payloadText(order.payload, 'recentGoal') || order.goal || '' },
@@ -1022,6 +1026,7 @@ export async function GET(request: NextRequest) {
       inventoryReserved: false,
       items: [] as string[],
       registrationDetails,
+      registrationChannel: registrationChannelFromStored(order),
       attendanceAnomalies,
       openAttendanceAnomalyCount: attendanceAnomalies.filter((anomaly) => anomaly.status === 'open').length,
     }

@@ -20,6 +20,9 @@ const {
   referrerEmailFromChannel,
   registrationChannelCoachOptions,
   registrationChannelOptions,
+  parseNewStudentRegistrationChannel,
+  registrationChannelFromStored,
+  isMissingRegistrationChannelColumn,
   validateNewStudentRegistrationChannel,
 } = await import('../lib/registration-channel.ts')
 const { summarizeRegistrationChannels } = await import('../lib/registration-channel-stats.ts')
@@ -90,4 +93,21 @@ test('渠道統計把未填寫舊報名分開計算，轉化率用已確認入�
   assert.equal(unfilled?.approvedCount, 1)
   assert.equal(registrationChannelOptions.find((option) => option.id === 'returning_student_referral')?.label, '舊生推薦（優惠）')
   assert.equal(stats.rows.find((row) => row.channel === 'returning_student_referral')?.label, '舊生推薦（優惠）')
+})
+
+test('伺服器只在舊生推薦渠道接受推薦郵箱，並拒絕無效渠道', () => {
+  const parsed = parseNewStudentRegistrationChannel({
+    registrationChannel: 'returning_student_referral',
+    referrer: ' Old@Example.com ',
+  }, coaches)
+  assert.equal(parsed.referrerEmail, 'old@example.com')
+  const instagram = parseNewStudentRegistrationChannel({
+    registrationChannel: 'instagram',
+    referrer: 'old@example.com',
+  }, coaches)
+  assert.equal(instagram.referrerEmail, '')
+  assert.throws(() => parseNewStudentRegistrationChannel({ registrationChannel: 'poster', referrer: '' }, coaches), /報名渠道/)
+  assert.equal(registrationChannelFromStored({ payload: { registrationChannel: 'trial_class' } }), 'trial_class')
+  assert.equal(registrationChannelFromStored({ payload: {} }), null)
+  assert.equal(isMissingRegistrationChannelColumn({ code: 'PGRST204', message: "Could not find the 'registration_channel' column" }), true)
 })

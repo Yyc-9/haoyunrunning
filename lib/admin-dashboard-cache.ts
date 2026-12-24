@@ -40,6 +40,7 @@ function slimOrder(order: AdminOrder): AdminOrder {
     inventoryReserved: false,
     items: [],
     registrationDetails: [],
+    registrationChannel: order.registrationChannel ?? null,
     attendanceAnomalies: [],
     openAttendanceAnomalyCount: 0,
   }

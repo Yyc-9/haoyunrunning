@@ -86,3 +86,49 @@ export function registrationChannelCoachOptions(
     .map((profile) => ({ coachKey: profile.coachKey, displayName: profile.displayName.trim() }))
     .sort((a, b) => a.displayName.localeCompare(b.displayName, 'zh-Hant'))
 }
+
+export type StoredRegistrationChannel = {
+  channel: RegistrationChannelId
+  coachKey: string
+  coachName: string
+  referrerEmail: string
+}
+
+export function parseNewStudentRegistrationChannel(
+  input: {
+    registrationChannel?: unknown
+    registrationChannelCoachKey?: unknown
+    registrationChannelCoachName?: unknown
+    referrer?: unknown
+  },
+  coaches: RegistrationChannelCoachOption[],
+): StoredRegistrationChannel {
+  const answer: RegistrationChannelAnswer = {
+    channel: isRegistrationChannelId(input.registrationChannel) ? input.registrationChannel : '',
+    coachKey: typeof input.registrationChannelCoachKey === 'string' ? input.registrationChannelCoachKey.trim() : '',
+    coachName: typeof input.registrationChannelCoachName === 'string' ? input.registrationChannelCoachName.trim() : '',
+    referrerEmail: typeof input.referrer === 'string' ? input.referrer : '',
+  }
+  validateNewStudentRegistrationChannel(answer, coaches)
+  const coach = coaches.find((item) => item.coachKey === answer.coachKey)
+  return {
+    channel: answer.channel as RegistrationChannelId,
+    coachKey: answer.channel === 'coach_referral' ? coach?.coachKey ?? '' : '',
+    coachName: answer.channel === 'coach_referral' ? coach?.displayName ?? '' : '',
+    referrerEmail: referrerEmailFromChannel(answer),
+  }
+}
+
+export function registrationChannelFromStored(record: {
+  registration_channel?: unknown
+  payload?: Record<string, unknown> | null
+}) {
+  if (isRegistrationChannelId(record.registration_channel)) return record.registration_channel
+  const payloadChannel = record.payload?.registrationChannel
+  return isRegistrationChannelId(payloadChannel) ? payloadChannel : null
+}
+
+export function isMissingRegistrationChannelColumn(error: { code?: string; message?: string } | null | undefined) {
+  const message = error?.message ?? ''
+  return error?.code === 'PGRST204' || /registration_channel/.test(message)
+}

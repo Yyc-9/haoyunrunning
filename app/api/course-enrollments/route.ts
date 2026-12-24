@@ -12,6 +12,12 @@ import { createCourseQuoteToken, verifyCourseQuoteToken } from '@/lib/course-pri
 import { transitionRemittanceStatus } from '@/lib/payment-workflow'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { getReturningStudent } from '@/lib/returning-student'
+import { coachPublicProfilesFromRows, defaultCoachPublicProfiles, type CoachPublicProfileRow } from '@/lib/coach-profiles'
+import {
+  isMissingRegistrationChannelColumn,
+  parseNewStudentRegistrationChannel,
+  registrationChannelCoachOptions,
+} from '@/lib/registration-channel'
 import {
   COURSE_TERMS_VERSION,
   INVOICE_NOTICE_VERSION,
@@ -53,6 +59,14 @@ function cleanText(value: unknown, maxLength = 1000) {
 
 function containsSensitiveLongNumber(value: string) {
   return /\d{10,}/.test(value.replace(/\s+/g, ''))
+}
+
+async function loadPublishedRegistrationCoaches() {
+  const fallback = registrationChannelCoachOptions(Object.values(defaultCoachPublicProfiles))
+  if (!supabaseAdmin) return fallback
+  const { data, error } = await supabaseAdmin.from('coach_public_profiles').select('coach_key, display_name, published, profile_initialized')
+  if (error || !data) return fallback
+  return registrationChannelCoachOptions(Object.values(coachPublicProfilesFromRows(data as CoachPublicProfileRow[])))
 }
 
 export async function GET(request: NextRequest) {
@@ -160,6 +174,7 @@ export async function POST(request: NextRequest) {
     season?: string
     registration?: Partial<DirectCourseRegistration>
     referrer?: string
+    registrationChannel?: string
     billingStartSessionDate?: string
     priorAttendanceClaimed?: boolean
   }
@@ -180,10 +195,17 @@ export async function POST(request: NextRequest) {
     }
 
     try {
-      const referrer = await getVerifiedReferrer(cleanText(body.referrer, 200), email)
+      const isReturning = Boolean(returningResult.data)
+      const channel = cleanText(body.registrationChannel, 80)
+      const quoteReferrer = isReturning
+        ? ''
+        : channel
+          ? (channel === 'returning_student_referral' ? cleanText(body.referrer, 200) : '')
+          : cleanText(body.referrer, 200)
+      const referrer = await getVerifiedReferrer(quoteReferrer, email)
       const quote = calculateCourseRegistrationQuote({
         config: currentSeason.courseBillingConfigs[courseSlug],
-        isReturning: Boolean(returningResult.data),
+        isReturning,
         referrerProvided: Boolean(referrer.email),
         referrerVerified: referrer.verified,
         billingStartSessionDate: cleanText(body.billingStartSessionDate, 10),
@@ -273,7 +295,26 @@ export async function POST(request: NextRequest) {
     const lineId = cleanText(registration.lineId, 120)
     const emergencyContactName = cleanText(registration.emergencyContactName, 200)
     const emergencyContactPhone = cleanText(registration.emergencyContactPhone, 80)
-    const referrer = cleanText(registration.referrer, 200)
+    let channelRecord = {
+      channel: '' as string,
+      coachKey: '',
+      coachName: '',
+      referrerEmail: '',
+    }
+    if (studentType === 'new') {
+      try {
+        const coaches = await loadPublishedRegistrationCoaches()
+        channelRecord = parseNewStudentRegistrationChannel({
+          registrationChannel: registration.registrationChannel,
+          registrationChannelCoachKey: registration.registrationChannelCoachKey,
+          registrationChannelCoachName: registration.registrationChannelCoachName,
+          referrer: registration.referrer,
+        }, coaches)
+      } catch (cause) {
+        return NextResponse.json({ error: cause instanceof Error ? cause.message : '請選擇報名渠道。' }, { status: 400 })
+      }
+    }
+    const referrer = studentType === 'new' ? channelRecord.referrerEmail : ''
     const recentChallenge = cleanText(registration.recentChallenge, 1500)
     const recentGoal = cleanText(registration.recentGoal, 1500)
     const injuryHistory = cleanText(registration.injuryHistory, 1500)
@@ -336,70 +377,87 @@ export async function POST(request: NextRequest) {
       injuryHistory ? `病史或運動傷害：${injuryHistory}` : '',
     ].filter(Boolean).join('\n')
 
-    const { data, error } = await supabaseAdmin
+    const enrollmentPayload = {
+      provider: 'website_direct_form',
+      registrationQuestionAnswer: questionAnswer,
+      studentType,
+      enrollmentTiming: tokenPayload.quote.enrollmentTiming,
+      legacyStudentMatched: Boolean(returningResult.data),
+      lineId,
+      emergencyContactName,
+      emergencyContactPhone,
+      referrer,
+      registrationChannel: channelRecord.channel || null,
+      registrationChannelCoachKey: channelRecord.coachKey || null,
+      registrationChannelCoachName: channelRecord.coachName || null,
+      referrerVerified: tokenPayload.quote.referrerStatus === 'verified',
+      pricing: tokenPayload.quote,
+      billingStartSessionDate: tokenPayload.quote.billingStartSessionDate,
+      billingStartSessionNumber: tokenPayload.quote.billingStartSessionNumber,
+      priorAttendanceClaimed: tokenPayload.quote.priorAttendanceClaimed,
+      recentChallenge,
+      recentGoal,
+      injuryHistory,
+      runningStatus,
+      invoiceDelivery,
+      invoiceDetail,
+      taxInvoiceInfo,
+      agreements: {
+        coachSubstituteConsent: true,
+        rulesConsent: true,
+        finalConsent: true,
+        agreedAt: formSubmittedAt,
+        courseTermsVersion: COURSE_TERMS_VERSION,
+        refundPolicyVersion: REFUND_POLICY_VERSION,
+        privacyPolicyVersion: PRIVACY_POLICY_VERSION,
+        invoiceNoticeVersion: INVOICE_NOTICE_VERSION,
+      },
+    }
+
+    const enrollmentRow = {
+      source: 'course_payment',
+      name: studentName,
+      phone: phone || cleanText(profile?.phone, 80),
+      email,
+      preferred_course: course.name,
+      course_slug: course.slug,
+      season_id: currentSeason.id,
+      course_season_course_id: currentSeason.courseOfferingIds[course.slug] ?? null,
+      course_capacity: courseCapacity,
+      registration_identity: studentType,
+      enrollment_timing: tokenPayload.quote.enrollmentTiming,
+      calculated_amount: tokenPayload.quote.amount,
+      pricing_snapshot: tokenPayload.quote,
+      price_locked_until: tokenPayload.quote.lockedUntil,
+      billing_start_session_date: tokenPayload.quote.billingStartSessionDate,
+      prior_attendance_claimed: tokenPayload.quote.priorAttendanceClaimed,
+      attendance_verification_status: tokenPayload.quote.attendanceVerificationStatus,
+      running_experience: runningExperience,
+      goal: recentGoal,
+      amount_text: tokenPayload.quote.amountText,
+      notes,
+      transfer_last_five: transferLastFive,
+      status: transitionRemittanceStatus('pending_transfer', 'report_transfer'),
+      form_submitted_at: formSubmittedAt,
+      payment_submitted_at: formSubmittedAt,
+      payload: enrollmentPayload,
+    }
+
+    const insertEnrollment = (includeChannelColumns: boolean) => supabaseAdmin!
       .from('signup_leads')
-      .insert({
-        source: 'course_payment',
-        name: studentName,
-        phone: phone || cleanText(profile?.phone, 80),
-        email,
-        preferred_course: course.name,
-        course_slug: course.slug,
-        season_id: currentSeason.id,
-        course_season_course_id: currentSeason.courseOfferingIds[course.slug] ?? null,
-        course_capacity: courseCapacity,
-        registration_identity: studentType,
-        enrollment_timing: tokenPayload.quote.enrollmentTiming,
-        calculated_amount: tokenPayload.quote.amount,
-        pricing_snapshot: tokenPayload.quote,
-        price_locked_until: tokenPayload.quote.lockedUntil,
-        billing_start_session_date: tokenPayload.quote.billingStartSessionDate,
-        prior_attendance_claimed: tokenPayload.quote.priorAttendanceClaimed,
-        attendance_verification_status: tokenPayload.quote.attendanceVerificationStatus,
-        running_experience: runningExperience,
-        goal: recentGoal,
-        amount_text: tokenPayload.quote.amountText,
-        notes,
-        transfer_last_five: transferLastFive,
-        status: transitionRemittanceStatus('pending_transfer', 'report_transfer'),
-        form_submitted_at: formSubmittedAt,
-        payment_submitted_at: formSubmittedAt,
-        payload: {
-          provider: 'website_direct_form',
-          registrationQuestionAnswer: questionAnswer,
-          studentType,
-          enrollmentTiming: tokenPayload.quote.enrollmentTiming,
-          legacyStudentMatched: Boolean(returningResult.data),
-          lineId,
-          emergencyContactName,
-          emergencyContactPhone,
-          referrer,
-          referrerVerified: tokenPayload.quote.referrerStatus === 'verified',
-          pricing: tokenPayload.quote,
-          billingStartSessionDate: tokenPayload.quote.billingStartSessionDate,
-          billingStartSessionNumber: tokenPayload.quote.billingStartSessionNumber,
-          priorAttendanceClaimed: tokenPayload.quote.priorAttendanceClaimed,
-          recentChallenge,
-          recentGoal,
-          injuryHistory,
-          runningStatus,
-          invoiceDelivery,
-          invoiceDetail,
-          taxInvoiceInfo,
-          agreements: {
-            coachSubstituteConsent: true,
-            rulesConsent: true,
-            finalConsent: true,
-            agreedAt: formSubmittedAt,
-            courseTermsVersion: COURSE_TERMS_VERSION,
-            refundPolicyVersion: REFUND_POLICY_VERSION,
-            privacyPolicyVersion: PRIVACY_POLICY_VERSION,
-            invoiceNoticeVersion: INVOICE_NOTICE_VERSION,
-          },
-        },
-      })
+      .insert((includeChannelColumns ? {
+        ...enrollmentRow,
+        registration_channel: channelRecord.channel || null,
+        registration_channel_coach_key: channelRecord.coachKey || null,
+        registration_channel_coach_name: channelRecord.coachName || null,
+      } : enrollmentRow) as typeof enrollmentRow)
       .select('id, course_slug, preferred_course, status, amount_text, billing_start_session_date, prior_attendance_claimed, attendance_verification_status, transfer_last_five, student_review_message, created_at, payment_submitted_at')
       .single()
+
+    let { data, error } = await insertEnrollment(true)
+    if (error && isMissingRegistrationChannelColumn(error)) {
+      ;({ data, error } = await insertEnrollment(false))
+    }
 
     if (error || !data) {
       return NextResponse.json({ error: error?.message || '建立網站報名記錄失敗。' }, { status: 500 })
