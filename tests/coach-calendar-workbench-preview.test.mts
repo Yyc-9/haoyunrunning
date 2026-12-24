@@ -70,5 +70,5 @@ test('preview moves makeup rate and substitute below the calendar and hides the 
 test('compensation and cancelled class features stay off', () => {
   assert.equal(SHOW_COACH_COMPENSATION_UI, false)
   assert.equal(CLASS_SESSION_PLAN_ENABLED, false)
-  assert.equal(STUDENT_GPS_CHECKIN_ENABLED, false)
+  assert.equal(STUDENT_GPS_CHECKIN_ENABLED, true)
 })

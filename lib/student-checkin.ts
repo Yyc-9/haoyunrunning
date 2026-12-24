@@ -24,9 +24,9 @@ export function openCheckinSession(input: {
 }
 
 export function attendanceVerification(checkedIn: boolean, coachStatus?: string) {
-  if (checkedIn && coachStatus === 'present') return '學員已解鎖課表，教練已點名到課'
-  if (checkedIn && coachStatus && coachStatus !== 'present') return '學員已解鎖課表，教練點名不是到課'
-  if (checkedIn) return '已解鎖當天課表'
+  if (checkedIn && coachStatus === 'present') return '學員已 GPS 打卡，教練已點名到課'
+  if (checkedIn && coachStatus && coachStatus !== 'present') return '學員已 GPS 打卡，教練點名不是到課'
+  if (checkedIn) return '已 GPS 打卡，取得 1 積分'
   if (coachStatus === 'present') return '教練代打，計入到課率'
-  return '尚未打卡，課表仍依上課前 1 小時開放'
+  return '尚未 GPS 打卡。正式到課仍由教練點名'
 }

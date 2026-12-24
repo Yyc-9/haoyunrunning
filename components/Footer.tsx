@@ -35,15 +35,6 @@ export default function Footer() {
         { name: 'Instagram', href: brand.instagramUrl },
       ],
     },
-    {
-      title: '服務與規範',
-      links: [
-        { name: '隱私權政策', href: '/privacy' },
-        { name: '課程服務條款', href: '/terms' },
-        { name: '取消與退費政策', href: '/refund-policy' },
-        { name: '電子發票說明', href: '/invoice' },
-      ],
-    },
   ]
 
   const contactInfo = [

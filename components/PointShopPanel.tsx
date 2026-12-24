@@ -97,7 +97,7 @@ export default function PointShopPanel({ sample }: { sample?: SampleShop } = {})
         </div>
         <p className="text-sm font-black">可用 {shownPoints} 分{shownRank ? ` · 第 ${shownRank} 名` : ''}</p>
       </div>
-      <p className="text-sm leading-6 text-apple-gray-600">積分來自已解鎖的勳章。兌換不付款，也不進財務對帳。禮品由所屬班級的教練線下交付；沒有教練時改由超級管理員安排。</p>
+      <p className="text-sm leading-6 text-apple-gray-600">積分來自已解鎖的勳章，以及每次成功的 GPS 打卡 1 分。兌換不付款，也不進財務對帳。禮品由所屬班級的教練線下交付；沒有教練時改由超級管理員安排。</p>
       {shownRanking.length ? (
         <ol className="space-y-2" aria-label="積分排行">
           {shownRanking.slice(0, 5).map((row) => (

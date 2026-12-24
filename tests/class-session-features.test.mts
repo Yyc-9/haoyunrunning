@@ -4,9 +4,9 @@ import test from 'node:test'
 
 import { CLASS_SESSION_PLAN_ENABLED, STUDENT_GPS_CHECKIN_ENABLED } from '../lib/class-session-features.ts'
 
-test('預覽關閉課堂課表上傳與學生 GPS 自助簽到', () => {
+test('課堂課表維持關閉，學生 GPS 打卡改為拿積分', () => {
   assert.equal(CLASS_SESSION_PLAN_ENABLED, false)
-  assert.equal(STUDENT_GPS_CHECKIN_ENABLED, false)
+  assert.equal(STUDENT_GPS_CHECKIN_ENABLED, true)
 
   const coachDuty = readFileSync(new URL('../app/coach/attendance/CoachDutyPanel.tsx', import.meta.url), 'utf8')
   const studentHome = readFileSync(new URL('../components/StudentClassHome.tsx', import.meta.url), 'utf8')

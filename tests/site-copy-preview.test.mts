@@ -13,15 +13,14 @@ test('團練說明刪除兩段補充，保留三步驟與 Instagram 連結', () 
   assert.doesNotMatch(page, /週末團練是免費活動/)
 })
 
-test('頁腳四個欄目標題改成文件寫法，連結文字不變', () => {
+test('頁腳三個欄目標題改成文件寫法，連結文字不變', () => {
   const footer = source('components/Footer.tsx')
   assert.match(footer, /title: '加入好運'/)
   assert.match(footer, /title: '關於好運'/)
   assert.match(footer, /title: '聯絡我們'/)
-  assert.match(footer, /title: '服務與規範'/)
   assert.match(footer, /name: '訓練課程'/)
   assert.match(footer, /name: '團練說明'/)
-  assert.match(footer, /name: '隱私權政策'/)
+  assert.doesNotMatch(footer, /title: '服務與規範'/)
   assert.doesNotMatch(footer, /title: '參加好運'/)
   assert.doesNotMatch(footer, /title: '法律與政策'/)
 })

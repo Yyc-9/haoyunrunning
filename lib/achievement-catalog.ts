@@ -30,8 +30,8 @@ export const publicAchievementCatalog: PublicAchievement[] = [
   {
     slug: 'daily-checkin',
     name: '日常打卡',
-    description: '用 GPS 完成一次課堂打卡，立刻解鎖當天課表。',
-    unlockHint: '課堂 GPS 打卡成功後取得。自己打卡只解鎖當天課表。',
+    description: '用 GPS 完成一次課堂打卡。',
+    unlockHint: '課堂 GPS 打卡成功後取得。自己打卡只拿積分，不算正式到課。',
     icon: 'map-pin',
     category: '課程',
     rarity: 'common',
@@ -157,8 +157,9 @@ export function pointsFromMedals(slugs: readonly string[]) {
   return [...new Set(slugs)].reduce((sum, slug) => sum + (medalPointValue[slug] ?? 10), 0)
 }
 
-export function pointsBalance(earnedSlugs: readonly string[], spent: number) {
-  const earned = pointsFromMedals(earnedSlugs)
+export function pointsBalance(earnedSlugs: readonly string[], spent: number, extraEarned = 0) {
+  const extra = Number.isFinite(extraEarned) && extraEarned > 0 ? extraEarned : 0
+  const earned = pointsFromMedals(earnedSlugs) + extra
   const safeSpent = Number.isFinite(spent) && spent > 0 ? spent : 0
   return { earned, spent: safeSpent, available: Math.max(0, earned - safeSpent) }
 }

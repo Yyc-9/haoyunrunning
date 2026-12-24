@@ -3,6 +3,7 @@ import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
 import { pointsBalance } from '@/lib/achievement-catalog'
 import { giftBySlug, redemptionQueueLabel } from '@/lib/student-medals'
 import { classCoachQueue, earnedMedalSlugs, missingSchema } from '@/lib/point-redemption-server'
+import { gpsPointsForStudent } from '@/lib/student-gps-points-server'
 import { getIsolatedTestAccount, updateIsolatedTestState } from '@/lib/test-account'
 
 const headers = { 'Cache-Control': 'no-store' }
@@ -42,8 +43,10 @@ export async function POST(request: NextRequest) {
     const existing = sandboxRedemptions(testAccount.sandboxState)
     const spent = existing.reduce((sum, row) => sum + (Number(row.points_cost) || 0), 0)
     const sandboxMedals = Array.isArray(testAccount.sandboxState.sandboxMedals) ? testAccount.sandboxState.sandboxMedals as string[] : []
+    const sandboxGps = Array.isArray(testAccount.sandboxState.sandboxGpsPointKeys) ? testAccount.sandboxState.sandboxGpsPointKeys.length : 0
     const realSlugs = testAccount.previewOnly ? [] : await earnedMedalSlugs(user.id)
-    if (pointsBalance([...realSlugs, ...sandboxMedals], spent).available < gift.cost) {
+    const realGps = testAccount.previewOnly ? 0 : (await gpsPointsForStudent(user.id)).points
+    if (pointsBalance([...realSlugs, ...sandboxMedals], spent, sandboxGps + realGps).available < gift.cost) {
       return NextResponse.json({ error: '積分還不夠兌換這項禮品。' }, { status: 400, headers })
     }
     const redemption = {
@@ -73,14 +76,15 @@ export async function POST(request: NextRequest) {
   const { error: readyError } = await supabaseAdmin.from('point_redemptions').select('id').eq('student_id', user.id).limit(1)
   if (readyError) return missingSchema(readyError) ? notReady : NextResponse.json({ error: readyError.message }, { status: 500, headers })
 
-  const [slugs, spentResult, queue] = await Promise.all([
+  const [slugs, spentResult, queue, gps] = await Promise.all([
     earnedMedalSlugs(user.id),
     supabaseAdmin.from('point_redemptions').select('points_cost').eq('student_id', user.id).in('status', ['queued', 'delivered']),
     classCoachQueue(user.email),
+    gpsPointsForStudent(user.id),
   ])
   if (spentResult.error) return missingSchema(spentResult.error) ? notReady : NextResponse.json({ error: spentResult.error.message }, { status: 500, headers })
   const spent = (spentResult.data ?? []).reduce((sum, row) => sum + (Number(row.points_cost) || 0), 0)
-  const balance = pointsBalance(slugs, spent)
+  const balance = pointsBalance(slugs, spent, gps.points)
   if (balance.available < gift.cost) return NextResponse.json({ error: '積分還不夠兌換這項禮品。' }, { status: 400, headers })
 
   const { data, error } = await supabaseAdmin.from('point_redemptions').insert({
