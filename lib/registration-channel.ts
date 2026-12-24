@@ -18,7 +18,7 @@ export const registrationChannelOptions: RegistrationChannelOption[] = [
   { id: 'website_search', label: '網站搜尋' },
   { id: 'trial_class', label: '體驗課' },
   { id: 'coach_referral', label: '教練推薦' },
-  { id: 'returning_student_referral', label: '舊生推薦' },
+  { id: 'returning_student_referral', label: '舊生推薦（優惠）' },
 ]
 
 export const REGISTRATION_CHANNEL_UNFILLED_LABEL = '未填寫'

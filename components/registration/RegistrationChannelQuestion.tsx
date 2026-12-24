@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  RETURNING_STUDENT_REFERRAL_REMINDER,
   registrationChannelOptions,
   type RegistrationChannelAnswer,
   type RegistrationChannelCoachOption,
@@ -28,10 +27,6 @@ export default function RegistrationChannelQuestion({ answer, coaches, onChange 
     <section className="rounded-lg border border-black/10 bg-white p-4 sm:p-5" aria-labelledby="registration-channel-title">
       <h3 id="registration-channel-title" className="text-lg font-black text-apple-gray-950">報名渠道</h3>
       <p className="mt-1 text-sm leading-6 text-apple-gray-600">請選擇你從哪裡得知好運跑班並前來報名。</p>
-
-      <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold leading-6 text-amber-950" role="note">
-        {RETURNING_STUDENT_REFERRAL_REMINDER}
-      </div>
 
       <fieldset className="mt-4">
         <legend className="sr-only">報名渠道選項</legend>

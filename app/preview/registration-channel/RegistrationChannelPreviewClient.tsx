@@ -145,10 +145,6 @@ export default function RegistrationChannelPreviewClient() {
             <SampleField label="跑步近況" value={SAMPLE_STUDENT.runningStatus} />
           </div>
 
-          <p className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-800">
-            原本獨立的「推薦人信箱」已併入下方「舊生推薦」。新生不必在兩個地方重複填寫。
-          </p>
-
           <RegistrationChannelQuestion answer={answer} coaches={coaches} onChange={setAnswer} />
 
           <section id="registration-quote-preview" className="rounded-lg border border-black/10 bg-apple-gray-50 p-4" aria-live="polite">

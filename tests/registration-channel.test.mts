@@ -19,6 +19,7 @@ const {
   RETURNING_STUDENT_REFERRAL_REMINDER,
   referrerEmailFromChannel,
   registrationChannelCoachOptions,
+  registrationChannelOptions,
   validateNewStudentRegistrationChannel,
 } = await import('../lib/registration-channel.ts')
 const { summarizeRegistrationChannels } = await import('../lib/registration-channel-stats.ts')
@@ -87,4 +88,6 @@ test('渠道統計把未填寫舊報名分開計算，轉化率用已確認入�
   assert.equal(unfilled?.registrationCount, 3)
   assert.equal(unfilled?.label, '未填寫')
   assert.equal(unfilled?.approvedCount, 1)
+  assert.equal(registrationChannelOptions.find((option) => option.id === 'returning_student_referral')?.label, '舊生推薦（優惠）')
+  assert.equal(stats.rows.find((row) => row.channel === 'returning_student_referral')?.label, '舊生推薦（優惠）')
 })
