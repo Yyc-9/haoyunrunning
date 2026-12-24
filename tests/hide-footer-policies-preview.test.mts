@@ -1,34 +1,28 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
-import { hideFooterPoliciesPreview } from '../lib/hide-footer-policies-preview.ts'
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
-test('正式頁腳仍保留服務與規範欄，預覽路徑才隱藏', () => {
+test('公共頁腳不再顯示服務與規範欄，其餘三欄與三欄排版保留', () => {
   const footer = source('components/Footer.tsx')
-  const preview = source('app/preview/hide-footer-policies/page.tsx')
-  const helper = source('lib/hide-footer-policies-preview.ts')
   const styles = source('app/globals.css')
+  const legal = source('components/LegalDocument.tsx')
 
-  assert.match(footer, /title: '服務與規範'/)
-  assert.match(footer, /name: '隱私權政策'/)
-  assert.match(footer, /href: '\/privacy'/)
-  assert.match(footer, /href: '\/terms'/)
-  assert.match(footer, /href: '\/refund-policy'/)
-  assert.match(footer, /href: '\/invoice'/)
-  assert.match(footer, /hideFooterPoliciesPreview\(pathname\)/)
-  assert.match(footer, /hidePolicies \? \[\]/)
-  assert.match(helper, /\/preview\/hide-footer-policies/)
-  assert.match(preview, /robots: \{ index: false, follow: false \}/)
-  assert.match(styles, /\.site-footer-links \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/s)
-  assert.match(styles, /\.site-footer-links\.site-footer-links-three \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/s)
-
-  assert.equal(hideFooterPoliciesPreview('/'), false)
-  assert.equal(hideFooterPoliciesPreview('/privacy'), false)
-  assert.equal(hideFooterPoliciesPreview('/preview/course-data'), false)
-  assert.equal(hideFooterPoliciesPreview('/preview/hide-footer-policies'), true)
-  assert.equal(hideFooterPoliciesPreview('/preview/hide-footer-policies/'), true)
+  assert.match(footer, /title: '加入好運'/)
+  assert.match(footer, /title: '關於好運'/)
+  assert.match(footer, /title: '聯絡我們'/)
+  assert.doesNotMatch(footer, /title: '服務與規範'/)
+  assert.doesNotMatch(footer, /href: '\/privacy'/)
+  assert.doesNotMatch(footer, /href: '\/terms'/)
+  assert.doesNotMatch(footer, /href: '\/refund-policy'/)
+  assert.doesNotMatch(footer, /href: '\/invoice'/)
+  assert.match(styles, /\.site-footer-links \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/s)
+  assert.doesNotMatch(styles, /\.site-footer-links \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/s)
+  assert.match(legal, /href="\/privacy"/)
+  assert.match(legal, /href="\/terms"/)
+  assert.match(legal, /href="\/refund-policy"/)
+  assert.match(legal, /href="\/invoice"/)
 })
 
 test('四個規範頁面仍保留，沒有被刪除', () => {

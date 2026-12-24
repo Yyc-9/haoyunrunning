@@ -18,7 +18,7 @@ export default function HideFooterPoliciesPreviewPage() {
     <div className="bg-white px-4 pb-16 pt-28 sm:px-6 md:pt-32">
       <div className="mx-auto max-w-3xl space-y-6">
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-950">
-          這是預覽。正式站頁腳維持原樣。此頁只隱藏頁腳「服務與規範」欄，四個規範頁面仍可直接開啟。
+          這是預覽頁。公共頁腳已隱藏「服務與規範」欄，四個規範頁面仍可直接開啟。
         </p>
         <div>
           <h1 className="text-2xl font-black text-black">隱藏頁腳服務與規範</h1>
