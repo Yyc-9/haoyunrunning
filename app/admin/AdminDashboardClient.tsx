@@ -194,6 +194,7 @@ export type AdminOrder = {
   inventoryReserved: boolean
   items: string[]
   registrationDetails: Array<{ label: string; value: string }>
+  registrationChannel?: string | null
   attendanceAnomalies: Array<{
     attendanceId: string
     sessionDate: string

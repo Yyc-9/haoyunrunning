@@ -7,6 +7,8 @@ export const adminEnrollmentEnglishCopy: Record<string, string> = {
   '收費課次': 'Billable sessions',
   '緊急聯絡人電話': 'Emergency contact phone',
   '推薦資格': 'Referral eligibility',
+  '報名渠道': 'Registration channel',
+  '推薦教練': 'Referring coach',
   '發票方式': 'Invoice method',
   '載具或信箱': 'Invoice carrier or email',
   '教練代課同意': 'Coach substitution consent',

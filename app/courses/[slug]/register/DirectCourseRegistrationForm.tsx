@@ -29,6 +29,15 @@ import {
 } from '@/lib/course-registration-form'
 import { supabase } from '@/lib/supabase'
 import { useLanguage } from '@/app/language-context'
+import { useSiteContent } from '@/app/site-content-provider'
+import RegistrationChannelQuestion from '@/components/registration/RegistrationChannelQuestion'
+import {
+  isRegistrationChannelId,
+  referrerEmailFromChannel,
+  registrationChannelCoachOptions,
+  validateNewStudentRegistrationChannel,
+  type RegistrationChannelAnswer,
+} from '@/lib/registration-channel'
 import type { Language } from '@/lib/dictionary'
 import {
   COURSE_TERMS_VERSION,
@@ -63,6 +72,9 @@ const initialForm: DirectCourseRegistration = {
   emergencyContactName: '',
   emergencyContactPhone: '',
   referrer: '',
+  registrationChannel: '',
+  registrationChannelCoachKey: '',
+  registrationChannelCoachName: '',
   recentChallenge: '',
   recentGoal: '',
   injuryHistory: '',
@@ -87,6 +99,15 @@ function formatSessionDate(date: string, language: Language) {
     day: 'numeric',
     weekday: 'short',
   }).format(new Date(`${date}T12:00:00+08:00`))
+}
+
+function channelAnswerFromForm(form: DirectCourseRegistration): RegistrationChannelAnswer {
+  return {
+    channel: isRegistrationChannelId(form.registrationChannel) ? form.registrationChannel : '',
+    coachKey: form.registrationChannelCoachKey ?? '',
+    coachName: form.registrationChannelCoachName ?? '',
+    referrerEmail: form.referrer,
+  }
 }
 
 function formatQuoteExpiry(date: string, language: Language) {
@@ -134,6 +155,11 @@ function FieldLabel({ children, optional = false }: { children: React.ReactNode;
 
 export default function DirectCourseRegistrationForm({ course, seasonCode = '', userEmail, legacyStudent, pricingOptions, onSubmitted }: DirectCourseRegistrationFormProps) {
   const { language } = useLanguage()
+  const { coachProfiles } = useSiteContent()
+  const channelCoaches = useMemo(
+    () => registrationChannelCoachOptions(Object.values(coachProfiles)),
+    [coachProfiles],
+  )
   const [step, setStep] = useState(0)
   const courseDisplayName = course.name
   const [form, setForm] = useState<DirectCourseRegistration>(() => ({
@@ -180,6 +206,14 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
         showError('請完成所有新生必填資料。沒有成績或傷病時可填寫「無」。')
         return false
       }
+      if (form.studentType === 'new') {
+        try {
+          validateNewStudentRegistrationChannel(channelAnswerFromForm(form), channelCoaches)
+        } catch (cause) {
+          showError(cause instanceof Error ? cause.message : '請選擇報名渠道。')
+          return false
+        }
+      }
     }
 
     if (currentStep === 3) {
@@ -218,7 +252,8 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
           intent: 'course_pricing_quote',
           courseSlug: course.slug,
           season: seasonCode,
-          referrer: overrides?.referrer ?? form.referrer,
+          referrer: overrides?.referrer ?? referrerEmailFromChannel(channelAnswerFromForm(form)),
+          registrationChannel: form.studentType === 'new' ? form.registrationChannel : '',
           billingStartSessionDate: overrides?.billingStartSessionDate ?? form.billingStartSessionDate,
           priorAttendanceClaimed: overrides?.priorAttendanceClaimed ?? form.priorAttendanceClaimed,
         }),
@@ -478,18 +513,31 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
 
               {form.studentType === 'new' ? (
                 <>
-                  <label className="block"><FieldLabel optional>推薦人信箱</FieldLabel><input type="email" inputMode="email" autoCapitalize="none" value={form.referrer} onChange={(event) => {
-                    quoteRequestRef.current += 1
-                    setForm((current) => ({ ...current, referrer: event.target.value, quoteToken: '' }))
-                    setPricingQuote(null)
-                    setIsQuoting(false)
-                  }} onBlur={() => {
-                    if (form.billingStartSessionDate) void loadPricingQuote({ referrer: form.referrer })
-                  }} className="apple-input min-h-12" placeholder="請填推薦人的好運跑班報名信箱；若無可留白" /><span className="mt-2 block text-xs leading-5 text-apple-gray-500">{language === 'en' ? 'All new students can receive a referral discount. Referrers are checked against returning-student records or confirmed enrollments.' : '所有新生皆可享推薦優惠；推薦資格會以舊生名單或已確認入帳的報名記錄自動核對。'}</span></label>
                   <label className="block"><FieldLabel>近期挑戰</FieldLabel><textarea value={form.recentChallenge} onChange={(event) => update('recentChallenge', event.target.value)} className="apple-input min-h-24 resize-y" placeholder="半年內 5K、10K、半馬或全馬成績；沒有可填「無」" /></label>
                   <label className="block"><FieldLabel>近期目標</FieldLabel><textarea value={form.recentGoal} onChange={(event) => update('recentGoal', event.target.value)} className="apple-input min-h-24 resize-y" placeholder="目標賽事、距離或完賽時間" /></label>
                   <label className="block"><FieldLabel>過去到現在是否有病史或運動傷害？</FieldLabel><textarea value={form.injuryHistory} onChange={(event) => update('injuryHistory', event.target.value)} className="apple-input min-h-24 resize-y" placeholder="沒有請填「無」" /></label>
                   <label className="block"><FieldLabel>跑步近況</FieldLabel><textarea value={form.runningStatus} onChange={(event) => update('runningStatus', event.target.value)} className="apple-input min-h-24 resize-y" placeholder="簡單分享現在的跑步感覺" /></label>
+                  <div onBlur={() => {
+                    if (form.billingStartSessionDate) void loadPricingQuote({ referrer: referrerEmailFromChannel(channelAnswerFromForm(form)) })
+                  }}>
+                    <RegistrationChannelQuestion
+                      answer={channelAnswerFromForm(form)}
+                      coaches={channelCoaches}
+                      onChange={(answer) => {
+                        quoteRequestRef.current += 1
+                        setForm((current) => ({
+                          ...current,
+                          registrationChannel: answer.channel,
+                          registrationChannelCoachKey: answer.coachKey,
+                          registrationChannelCoachName: answer.coachName,
+                          referrer: referrerEmailFromChannel(answer),
+                          quoteToken: '',
+                        }))
+                        setPricingQuote(null)
+                        setIsQuoting(false)
+                      }}
+                    />
+                  </div>
                 </>
               ) : null}
             </div>
