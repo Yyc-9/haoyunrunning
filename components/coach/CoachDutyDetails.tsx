@@ -49,6 +49,7 @@ export type DutyItem = {
   checkInOpensAt: string
   canRequestLeave: boolean
   canRespondSubstitute: boolean
+  canViewRollCall?: boolean
   managedByAdmin: boolean
   isCancelled: boolean
   salaryStatusLabel?: string

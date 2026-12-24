@@ -7,7 +7,7 @@ import { coachAttendanceCourseVisible, pickAttendanceFocus } from '@/lib/coach-w
 import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { getAuthedUser, supabaseAdmin } from '@/lib/supabase-server'
-import { allowedSessionDateSet, filterCourseEnrollmentsByAccess, filterCourseMakeupsBySessionAccess, filterRowsBySessionAccess, isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
+import { allowedSessionDateSet, coachCanViewSessionRollCall, filterCourseEnrollmentsByAccess, filterCourseMakeupsBySessionAccess, filterRowsBySessionAccess, isEnrollmentInAttendanceSession } from '@/lib/coach-attendance-access'
 import { syncCoachSessionAssignments } from '@/lib/coach-session-duty'
 import { coachCanAccessSeasonAttendance, seasonLastClassDate } from '@/lib/coach-season-access'
 import { getCoachLeaveOptions } from '@/lib/coach-leave-options'
@@ -96,8 +96,8 @@ async function loadAccess(request: NextRequest) {
     ? { data: [], error: null }
     : await supabaseAdmin
         .from('coach_session_assignments')
-        .select('course_season_course_id, session_date, scheduled_coach_id, actual_coach_id, leave_status')
-        .or(`scheduled_coach_id.eq.${user.id},actual_coach_id.eq.${user.id}`)
+        .select('course_season_course_id, session_date, scheduled_coach_id, actual_coach_id, substitute_coach_id, substitute_response, leave_status')
+        .or(`scheduled_coach_id.eq.${user.id},actual_coach_id.eq.${user.id},and(substitute_coach_id.eq.${user.id},substitute_response.eq.accepted)`)
   if (assignmentError) {
     return { response: NextResponse.json({ error: assignmentError.message }, { status: 500, headers: noStoreHeaders }) }
   }
@@ -123,7 +123,7 @@ async function loadAccess(request: NextRequest) {
         ? billingConfig.sessionDates
         : (sessionAssignments ?? [])
             .filter((assignment) => assignment.course_season_course_id === courseSeasonCourseId)
-            .filter((assignment) => (assignment.actual_coach_id === user.id && (isRegularCoach || assignment.actual_coach_id !== assignment.scheduled_coach_id)) || (isRegularCoach && assignment.scheduled_coach_id === user.id && assignment.leave_status !== 'approved'))
+            .filter((assignment) => coachCanViewSessionRollCall(assignment, user.id, { isRegularCoach }))
             .map((assignment) => assignment.session_date)
             .filter((date) => billingConfig.sessionDates.includes(date))
       if (!isAdmin && !isRegularCoach && allowedSessionDates.length === 0) return []

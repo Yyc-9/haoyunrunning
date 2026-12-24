@@ -84,6 +84,7 @@ async function accessToken() {
 type DutyPayload = {
   items?: DutyItem[]
   viewerId?: string
+  isAdmin?: boolean
   coaches?: CoachOption[]
   serverTime?: string
   error?: string
@@ -92,6 +93,7 @@ type DutyPayload = {
 type DutyCache = {
   items: DutyItem[]
   viewerId: string
+  isAdmin?: boolean
   coaches: CoachOption[]
   serverTime: string
 }
@@ -102,11 +104,12 @@ export type CoachDutyPreview = {
   serverTime: string
 }
 
-export default function CoachDutyPanel({ preview, previewRollCallBase }: { preview?: CoachDutyPreview; previewRollCallBase?: string } = {}) {
+export default function CoachDutyPanel({ preview, previewRollCallBase, hideOtherCoachClasses, previewWorkbenchLayout, previewViewerIsAdmin }: { preview?: CoachDutyPreview; previewRollCallBase?: string; hideOtherCoachClasses?: boolean; previewWorkbenchLayout?: boolean; previewViewerIsAdmin?: boolean } = {}) {
   const router = useRouter()
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
   const [viewerId, setViewerId] = useState(preview?.viewerId ?? '')
+  const [viewerIsAdmin, setViewerIsAdmin] = useState(Boolean(preview && previewViewerIsAdmin))
   const [coaches, setCoaches] = useState<CoachOption[]>([])
   const [serverTime, setServerTime] = useState(preview?.serverTime ?? '')
   const previewToday = preview?.serverTime ? taipeiDateKey(preview.serverTime) : ''
@@ -131,6 +134,9 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
   const requestInFlightRef = useRef(false)
   const restoredDuty = useRef(false)
   const calendarOnlyLayout = true
+  const hideOversight = Boolean(preview && hideOtherCoachClasses)
+  const previewLayout = true
+  const previewAdmin = Boolean(viewerIsAdmin)
 
   useLayoutEffect(() => {
     if (preview) return
@@ -141,6 +147,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
     restoredDuty.current = true
     setItems(cached.items)
     setViewerId(cached.viewerId)
+    setViewerIsAdmin(Boolean(cached.isAdmin))
     setCoaches(cached.coaches)
     setServerTime(cached.serverTime)
     if (cached.serverTime) {
@@ -175,9 +182,11 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
       const nextItems = payload.items ?? []
       const nextServerTime = payload.serverTime || ''
       const nextViewerId = payload.viewerId || ''
+      const nextIsAdmin = Boolean(payload.isAdmin)
       const nextCoaches = payload.coaches ?? []
       setItems(nextItems)
       setViewerId(nextViewerId)
+      setViewerIsAdmin(nextIsAdmin)
       setCoaches(nextCoaches)
       setServerTime(nextServerTime)
       const userId = readStoredSupabaseSession()?.user.id
@@ -185,6 +194,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
         writeSignedInView(userId, signedInView.coachDuty, {
           items: nextItems,
           viewerId: nextViewerId,
+          isAdmin: nextIsAdmin,
           coaches: nextCoaches,
           serverTime: nextServerTime,
         })
@@ -419,8 +429,77 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
     </div>
   )
 
+  const makeupRateBlock = (
+      <div className={previewLayout ? 'mt-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-4' : 'mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:mx-6'} data-testid="coach-makeup-rate">
+        <p className="text-xs font-black tracking-wide text-indigo-800">我的補簽率</p>
+        <p className="mt-1 text-3xl font-black text-indigo-950">{formatCoachMakeupRate(makeupRate.rate)}</p>
+        <p className="mt-1 text-sm font-semibold leading-6 text-indigo-900">補簽 {makeupRate.makeupCount} 次 / 本人簽到 {makeupRate.checkinCount} 次</p>
+        <p className="mt-1 text-xs font-semibold leading-5 text-indigo-800">只計算你自己的上班打卡。分母是已完成的本人簽到，包含當天簽到和補簽。未簽到、停課、請假和管理員代登不計入。學生出勤不計入。</p>
+      </div>
+  )
+
+  const oversightBlock = !hideOversight && oversightSessions.length ? (
+          <section aria-label="其他教練今天的課" className="mt-5 rounded-2xl border border-black/10 bg-apple-gray-50 p-4 sm:p-5">
+            <h3 className="text-lg font-black text-black">其他教練今天的課</h3>
+            <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">{calendarOnlyLayout ? '這些班沒有指派給你，所以日曆不會把它們寫成你的課，也不會計入你負責的班級數。' : '這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。'}</p>
+            <div className="mt-4 grid gap-3 lg:grid-cols-2">
+              {oversightSessions.map((session) => {
+                const canOpenRollCall = previewAdmin || session.items.some((item) => item.canViewRollCall)
+                const rollCallTarget = session.items[0]
+                return (
+                <article key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4' : 'rounded-2xl border border-black/10 bg-white p-4'}>
+                  {isCarryoverSeasonStatus(session.items[0].seasonStatus) ? <p className="mb-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-black tracking-wide text-amber-950">{carryoverSeasonLabel(session.items[0].seasonName, session.items[0].seasonCode)}</p> : session.items[0].seasonName ? <p className="mb-2 text-[11px] font-black tracking-wide text-[#176b67]">{session.items[0].seasonName}</p> : null}
+                  <p className="text-xl font-black tabular-nums text-black">{formatDutyTime(session.items[0].startTime) || '未設定'}</p>
+                  <h4 className="mt-1 text-base font-black">{session.items[0].courseName}</h4>
+                  <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-apple-gray-600"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />{session.items[0].location || '地點待確認'}</p>
+                  <ul className="mt-3 space-y-1 text-sm font-semibold text-apple-gray-700">
+                    {session.items.map((item) => <li key={item.id} translate="no">{item.actualCoachName || item.scheduledCoachName} · {item.coachRole === 'head_coach' ? '主教練' : item.coachRole === 'assistant' ? '助教' : item.coachRole === 'substitute' ? '代班教練' : '教練'}</li>)}
+                  </ul>
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {canOpenRollCall ? <Link href={preview ? `${rollCallHref(rollCallTarget)}${rollCallHref(rollCallTarget).includes('?') ? '&' : '?'}view=admin` : rollCallHref(rollCallTarget)} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-black px-3 text-sm font-black text-white">查看這班點名</Link> : <p className="inline-flex min-h-12 items-center rounded-xl border border-black/10 bg-white px-3 text-sm font-black text-apple-gray-600">非本班教練不能查看這班點名</p>}
+                    {session.items.some((item) => item.managedByAdmin) ? <button type="button" onClick={(event) => openDetails(session.items.find((item) => item.managedByAdmin) ?? session.items[0], 'check_in', event.currentTarget)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-black/15 bg-white px-3 text-sm font-black">管理員補登</button> : null}
+                  </div>
+                </article>
+                )
+              })}
+            </div>
+          </section>
+  ) : null
+
+  const substituteBlock = (
+          <section aria-labelledby="coach-substitute-title" className={previewLayout ? 'mt-5 rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5' : 'rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5'}>
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-700 text-white"><BellRing className="h-5 w-5" aria-hidden="true" /></span>
+              <div className="min-w-0">
+                <p className="text-xs font-black tracking-wide text-sky-700">NEEDS YOUR REPLY</p>
+                <h3 id="coach-substitute-title" className="mt-1 text-lg font-black text-sky-950">待回覆代班</h3>
+                <p className="mt-1 text-sm font-semibold leading-6 text-sky-900">{pendingNeedsAdminReview ? '部分邀請接受後仍需管理員最終確認，請先確認時間。拒絕則回到原教練。' : '接受後會成為實際授課教練，拒絕則回到原教練。'}</p>
+              </div>
+              <span className="ml-auto rounded-full bg-sky-700 px-2.5 py-1.5 text-xs font-black text-white">{pendingInvitations.length}</span>
+            </div>
+            {pendingInvitations.length ? (
+              <div className="mt-4 space-y-3">
+                {pendingInvitations.map((item) => (
+                  <article key={item.id} className="rounded-xl border border-sky-200 bg-white p-3">
+                    <button type="button" onClick={(event) => openDetails(item, 'substitute', event.currentTarget)} className="block min-h-11 w-full text-left">
+                      <p className="text-base font-black text-black">{item.courseName}</p>
+                      <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600">{formatDutyDate(item.sessionDate, language)} · {formatDutyTime(item.startTime) || '未設定時間'} · {item.location || '地點待確認'}</p>
+                      <p className="mt-1 text-sm font-bold text-sky-900">邀請人：{item.scheduledCoachName}</p>
+                    </button>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <button type="button" disabled={Boolean(savingKey)} onClick={() => void act(item.id, { intent: 'respond_substitute', response: 'accepted' })} className="min-h-11 rounded-xl bg-black px-3 py-2.5 text-sm font-black text-white disabled:opacity-50">接受</button>
+                      <button type="button" disabled={Boolean(savingKey)} onClick={() => void act(item.id, { intent: 'respond_substitute', response: 'rejected' })} className="min-h-11 rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm font-black text-black disabled:opacity-50">拒絕</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="mt-4 rounded-xl border border-dashed border-sky-200 bg-white/70 p-4 text-sm font-semibold leading-6 text-sky-900">目前沒有待回覆的代班邀請。</p>}
+          </section>
+  )
+
   return (
     <section data-testid="coach-workbench" className="overflow-visible rounded-2xl border border-[#0d3b3a]/15 bg-white shadow-sm">
+      {previewLayout ? null : (
       <div className="border-b border-[#0d3b3a]/10 bg-[#f3f8f7] p-3 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -451,17 +530,14 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
         </div>
         )}
       </div>
+      )}
 
       {!selectedItem && (error || message) ? <div className="m-4 sm:m-6">{actionFeedback}</div> : null}
 
-      <div className="mx-4 mt-4 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:mx-6" data-testid="coach-makeup-rate">
-        <p className="text-xs font-black tracking-wide text-indigo-800">我的補簽率</p>
-        <p className="mt-1 text-3xl font-black text-indigo-950">{formatCoachMakeupRate(makeupRate.rate)}</p>
-        <p className="mt-1 text-sm font-semibold leading-6 text-indigo-900">補簽 {makeupRate.makeupCount} 次 / 本人簽到 {makeupRate.checkinCount} 次</p>
-        <p className="mt-1 text-xs font-semibold leading-5 text-indigo-800">只計算你自己的上班打卡。分母是已完成的本人簽到，包含當天簽到和補簽。未簽到、停課、請假和管理員代登不計入。學生出勤不計入。</p>
-      </div>
+      {previewLayout ? null : makeupRateBlock}
 
       <div className="p-4 sm:p-6">
+        {previewLayout ? null : (
         <div className={calendarOnlyLayout ? 'grid gap-5' : (viewMode === 'calendar' ? 'hidden md:grid' : 'grid') + ' gap-5 lg:grid-cols-[minmax(0,1fr)_320px]'}>
           {calendarOnlyLayout ? null : (
           <section data-testid="coach-agenda" aria-labelledby="coach-agenda-title" className="min-w-0">
@@ -557,63 +633,15 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
           </section>
           )}
 
-          <section aria-labelledby="coach-substitute-title" className="rounded-2xl border border-sky-200 bg-sky-50 p-4 sm:p-5">
-            <div className="flex items-start gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-700 text-white"><BellRing className="h-5 w-5" aria-hidden="true" /></span>
-              <div className="min-w-0">
-                <p className="text-xs font-black tracking-wide text-sky-700">NEEDS YOUR REPLY</p>
-                <h3 id="coach-substitute-title" className="mt-1 text-lg font-black text-sky-950">待回覆代班</h3>
-                <p className="mt-1 text-sm font-semibold leading-6 text-sky-900">{pendingNeedsAdminReview ? '部分邀請接受後仍需管理員最終確認，請先確認時間。拒絕則回到原教練。' : '接受後會成為實際授課教練，拒絕則回到原教練。'}</p>
-              </div>
-              <span className="ml-auto rounded-full bg-sky-700 px-2.5 py-1.5 text-xs font-black text-white">{pendingInvitations.length}</span>
-            </div>
-            {pendingInvitations.length ? (
-              <div className="mt-4 space-y-3">
-                {pendingInvitations.map((item) => (
-                  <article key={item.id} className="rounded-xl border border-sky-200 bg-white p-3">
-                    <button type="button" onClick={(event) => openDetails(item, 'substitute', event.currentTarget)} className="block min-h-11 w-full text-left">
-                      <p className="text-base font-black text-black">{item.courseName}</p>
-                      <p className="mt-1 text-sm font-semibold leading-5 text-apple-gray-600">{formatDutyDate(item.sessionDate, language)} · {formatDutyTime(item.startTime) || '未設定時間'} · {item.location || '地點待確認'}</p>
-                      <p className="mt-1 text-sm font-bold text-sky-900">邀請人：{item.scheduledCoachName}</p>
-                    </button>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <button type="button" disabled={Boolean(savingKey)} onClick={() => void act(item.id, { intent: 'respond_substitute', response: 'accepted' })} className="min-h-11 rounded-xl bg-black px-3 py-2.5 text-sm font-black text-white disabled:opacity-50">接受</button>
-                      <button type="button" disabled={Boolean(savingKey)} onClick={() => void act(item.id, { intent: 'respond_substitute', response: 'rejected' })} className="min-h-11 rounded-xl border border-black/15 bg-white px-3 py-2.5 text-sm font-black text-black disabled:opacity-50">拒絕</button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : <p className="mt-4 rounded-xl border border-dashed border-sky-200 bg-white/70 p-4 text-sm font-semibold leading-6 text-sky-900">目前沒有待回覆的代班邀請。</p>}
-          </section>
+          {substituteBlock}
         </div>
+        )}
 
-        {oversightSessions.length ? (
-          <section aria-label="其他教練今天的課" className="mt-5 rounded-2xl border border-black/10 bg-apple-gray-50 p-4 sm:p-5">
-            <h3 className="text-lg font-black text-black">其他教練今天的課</h3>
-            <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">{calendarOnlyLayout ? '這些班沒有指派給你，所以日曆不會把它們寫成你的課，也不會計入你負責的班級數。' : '這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。'}</p>
-            <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              {oversightSessions.map((session) => (
-                <article key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4' : 'rounded-2xl border border-black/10 bg-white p-4'}>
-                  {isCarryoverSeasonStatus(session.items[0].seasonStatus) ? <p className="mb-2 inline-flex rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-black tracking-wide text-amber-950">{carryoverSeasonLabel(session.items[0].seasonName, session.items[0].seasonCode)}</p> : session.items[0].seasonName ? <p className="mb-2 text-[11px] font-black tracking-wide text-[#176b67]">{session.items[0].seasonName}</p> : null}
-                  <p className="text-xl font-black tabular-nums text-black">{formatDutyTime(session.items[0].startTime) || '未設定'}</p>
-                  <h4 className="mt-1 text-base font-black">{session.items[0].courseName}</h4>
-                  <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-apple-gray-600"><MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />{session.items[0].location || '地點待確認'}</p>
-                  <ul className="mt-3 space-y-1 text-sm font-semibold text-apple-gray-700">
-                    {session.items.map((item) => <li key={item.id} translate="no">{item.actualCoachName || item.scheduledCoachName} · {item.coachRole === 'head_coach' ? '主教練' : item.coachRole === 'assistant' ? '助教' : item.coachRole === 'substitute' ? '代班教練' : '教練'}</li>)}
-                  </ul>
-                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <Link href="/coach/attendance" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-black px-3 text-sm font-black text-white">查看這班點名</Link>
-                    {session.items.some((item) => item.managedByAdmin) ? <button type="button" onClick={(event) => openDetails(session.items.find((item) => item.managedByAdmin) ?? session.items[0], 'check_in', event.currentTarget)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-black/15 bg-white px-3 text-sm font-black">管理員補登</button> : null}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
+        {previewLayout ? null : oversightBlock}
 
         <AcceptanceTestCheckin role="coach" className="mt-5" />
 
-        <section data-testid="coach-calendar" aria-labelledby="coach-calendar-title" className={calendarOnlyLayout || viewMode !== 'agenda' ? 'mt-5 block rounded-2xl border border-black/10 bg-white' : 'mt-5 hidden rounded-2xl border border-black/10 bg-white md:block'}>
+        <section data-testid="coach-calendar" aria-labelledby="coach-calendar-title" className={previewLayout ? 'block rounded-2xl border border-black/10 bg-white' : calendarOnlyLayout || viewMode !== 'agenda' ? 'mt-5 block rounded-2xl border border-black/10 bg-white' : 'mt-5 hidden rounded-2xl border border-black/10 bg-white md:block'}>
           <div className={calendarOnlyLayout ? 'flex flex-col gap-2 border-b border-black/10 p-3 md:flex-row md:items-center md:justify-between md:gap-3 md:p-5' : 'flex flex-col gap-3 border-b border-black/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5'}>
             <div>
               <p className="text-xs font-black tracking-wide text-apple-gray-500">CALENDAR</p>
@@ -688,6 +716,9 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
             </div>
           )}
         </section>
+        {previewLayout ? oversightBlock : null}
+        {previewLayout ? makeupRateBlock : null}
+        {previewLayout ? substituteBlock : null}
       </div>
 
       {selectedItem ? (
@@ -714,7 +745,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
                 onClose={closeSelected}
                 onSelectItem={(id) => { setSelectedId(id); setDetailTask('check_in') }}
                 seasonCaption={calendarOnlyLayout ? (isCarryoverSeasonStatus(selectedItem.seasonStatus) ? carryoverSeasonLabel(selectedItem.seasonName, selectedItem.seasonCode) : selectedItem.seasonName) : undefined}
-                rollCallHref={calendarOnlyLayout ? rollCallHref(selectedItem) : undefined}
+                rollCallHref={calendarOnlyLayout && (previewAdmin || selectedItem.canViewRollCall) ? rollCallHref(selectedItem) : undefined}
               />
               {error || message ? <div className="mt-4">{actionFeedback}</div> : null}
             </div>
@@ -739,7 +770,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase }: { previ
                 onClose={closeSelected}
                 onSelectItem={(id) => { setSelectedId(id); setDetailTask('check_in') }}
                 seasonCaption={calendarOnlyLayout ? (isCarryoverSeasonStatus(selectedItem.seasonStatus) ? carryoverSeasonLabel(selectedItem.seasonName, selectedItem.seasonCode) : selectedItem.seasonName) : undefined}
-                rollCallHref={calendarOnlyLayout ? rollCallHref(selectedItem) : undefined}
+                rollCallHref={calendarOnlyLayout && (previewAdmin || selectedItem.canViewRollCall) ? rollCallHref(selectedItem) : undefined}
               />
               {error || message ? <div className="mt-4">{actionFeedback}</div> : null}
             </div>

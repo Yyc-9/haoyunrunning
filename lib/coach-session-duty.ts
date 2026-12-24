@@ -16,7 +16,7 @@ import { getDefaultCourseCoachKeys } from '@/lib/coach-profiles'
 import { getCourseSeasons } from '@/lib/course-seasons-server'
 import { applyCourseOverrides } from '@/lib/managed-courses'
 import { supabaseAdmin } from '@/lib/supabase-server'
-import { canAccessCoachAssignment } from '@/lib/coach-attendance-access'
+import { canAccessCoachAssignment, coachCanViewSessionRollCall } from '@/lib/coach-attendance-access'
 import { coachSeasonIsReadOnly, seasonLastClassDate } from '@/lib/coach-season-access'
 
 export const COACH_DUTY_TIME_ZONE = 'Asia/Taipei' as const
@@ -118,6 +118,7 @@ export type CoachDutyItem = {
   checkInOpensAt: string
   canRequestLeave: boolean
   canRespondSubstitute: boolean
+  canViewRollCall: boolean
   managedByAdmin: boolean
   salaryStatus: 'pending_rate'
   salaryStatusLabel: '待設定課酬'
@@ -258,6 +259,8 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
       const window = coachDutyWindow(row.session_date, course.startTime, now)
       const leaveWindow = coachDutyLeaveWindow(row.session_date, course.startTime, now)
       const actualCoachId = row.actual_coach_id ?? ''
+      const isRegularCoach = (membershipResult.data ?? []).some((membership) => membership.course_season_course_id === row.course_season_course_id && membership.coach_id === options.userId)
+      const canViewRollCall = coachCanViewSessionRollCall(row, options.userId ?? '', { isAdmin: options.isAdmin, isRegularCoach })
       const canViewCheckIn = canCoachViewCheckInControl({
         cancelled,
         actualCoachId,
@@ -316,6 +319,7 @@ export async function loadCoachDutyItems(options: { userId?: string; isAdmin?: b
           windowPhase: leaveWindow.phase,
         }),
         canRespondSubstitute: row.substitute_coach_id === options.userId && row.substitute_response === 'pending',
+        canViewRollCall,
         managedByAdmin: Boolean(options.isAdmin && (!options.userId || options.userId !== actualCoachId)),
         salaryStatus: 'pending_rate',
         salaryStatusLabel: '待設定課酬',

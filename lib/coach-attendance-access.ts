@@ -30,6 +30,25 @@ export function canAccessCoachAssignment(assignment: {
     || assignment.recommended_substitute_id === userId
 }
 
+/** Student roll call is limited to this session's own coaches.
+ * Administrators keep every class. A pending or merely recommended substitute
+ * is not yet a coach of the session.
+ */
+export function coachCanViewSessionRollCall(assignment: {
+  scheduled_coach_id: string
+  actual_coach_id: string | null
+  substitute_coach_id?: string | null
+  substitute_response?: string | null
+  leave_status?: string | null
+}, userId: string, options: { isAdmin?: boolean; isRegularCoach?: boolean } = {}) {
+  if (options.isAdmin) return true
+  if (!userId) return false
+  const acceptedSubstitute = assignment.substitute_coach_id === userId && assignment.substitute_response === 'accepted'
+  if (acceptedSubstitute) return true
+  if (assignment.actual_coach_id === userId && (options.isRegularCoach || assignment.actual_coach_id !== assignment.scheduled_coach_id)) return true
+  return Boolean(options.isRegularCoach && assignment.scheduled_coach_id === userId && assignment.leave_status !== 'approved')
+}
+
 export function allowedSessionDateSet(access: readonly SessionAccess[]) {
   return new Map(access.map((course) => [
     course.courseSeasonCourseId,

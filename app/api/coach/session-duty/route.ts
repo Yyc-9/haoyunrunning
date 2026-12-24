@@ -78,11 +78,12 @@ export async function GET(request: NextRequest) {
           canViewCheckIn: !leave,
           canCheckIn: !checkin && !leave && (window.phase === 'open' || makeupOpen), checkInOpensAt: window.opensAt?.toISOString() ?? '',
           canRequestLeave: !checkin && !leave, canRespondSubstitute: false,
+          canViewRollCall: true,
           managedByAdmin: false,
           salaryStatus: 'pending_rate', salaryStatusLabel: '待設定課酬', isCancelled: false,
         }
       })
-      return NextResponse.json({ items: coachDutyItemsForDisplay(items), viewerId: auth.user.id, coaches: [], serverTime: now.toISOString(), timeZone: APP_TIME_ZONE_LABEL, isolatedTest: true }, { headers })
+      return NextResponse.json({ items: coachDutyItemsForDisplay(items), viewerId: auth.user.id, isAdmin: false, coaches: [], serverTime: now.toISOString(), timeZone: APP_TIME_ZONE_LABEL, isolatedTest: true }, { headers })
     }
     const [items, coachesResult] = await Promise.all([
       loadCoachDutyItems({ userId: auth.user.id, isAdmin: auth.isAdmin }),
@@ -92,6 +93,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       items: coachDutyItemsForDisplay(items),
       viewerId: auth.user.id,
+      isAdmin: auth.isAdmin,
       coaches: (coachesResult.data ?? []).map((coach) => ({ id: coach.id, name: coach.name || coach.email || '未命名教練' })),
       serverTime: new Date().toISOString(),
       timeZone: APP_TIME_ZONE_LABEL,
