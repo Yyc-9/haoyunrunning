@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { registerHooks } from 'node:module'
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith('@/')) {
+      return next(new URL('../' + specifier.slice(2) + '.ts', import.meta.url).href, context)
+    }
+    if ((specifier.startsWith('./') || specifier.startsWith('../')) && !/\.[a-z]+$/i.test(specifier)) {
+      return next(`${specifier}.ts`, context)
+    }
+    return next(specifier, context)
+  },
+})
+
+const { calculateCourseRegistrationQuote } = await import('../lib/course-pricing.ts')
+const {
+  RETURNING_STUDENT_REFERRAL_REMINDER,
+  referrerEmailFromChannel,
+  registrationChannelCoachOptions,
+  validateNewStudentRegistrationChannel,
+} = await import('../lib/registration-channel.ts')
+const { summarizeRegistrationChannels } = await import('../lib/registration-channel-stats.ts')
+
+const coaches = registrationChannelCoachOptions([
+  { coachKey: 'chenShengQi', displayName: '總教練 陳盛琦', published: true },
+  { coachKey: 'hidden', displayName: '隱藏教練', published: false },
+])
+
+test('新生報名渠道只在舊生推薦時帶出既有推薦人信箱', () => {
+  assert.equal(referrerEmailFromChannel({ channel: 'instagram', referrerEmail: 'old@example.com' }), '')
+  assert.equal(referrerEmailFromChannel({ channel: 'returning_student_referral', referrerEmail: ' Old@Example.com ' }), 'old@example.com')
+})
+
+test('教練推薦需選擇公開名單中的教練，舊生推薦需填信箱', () => {
+  assert.throws(() => validateNewStudentRegistrationChannel({ channel: '', coachKey: '', coachName: '', referrerEmail: '' }, coaches), /報名渠道/)
+  assert.throws(() => validateNewStudentRegistrationChannel({ channel: 'coach_referral', coachKey: '', coachName: '', referrerEmail: '' }, coaches), /推薦教練/)
+  assert.throws(() => validateNewStudentRegistrationChannel({ channel: 'returning_student_referral', coachKey: '', coachName: '', referrerEmail: '' }, coaches), /舊生的電子郵件/)
+  validateNewStudentRegistrationChannel({ channel: 'coach_referral', coachKey: 'chenShengQi', coachName: '總教練 陳盛琦', referrerEmail: '' }, coaches)
+  validateNewStudentRegistrationChannel({ channel: 'returning_student_referral', coachKey: '', coachName: '', referrerEmail: 'returning.preview@example.com' }, coaches)
+  assert.deepEqual(coaches.map((coach) => coach.coachKey), ['chenShengQi'])
+})
+
+test('舊生推薦優惠規則維持整季舊生價與新生身分', () => {
+  const config = {
+    scheduleReady: true,
+    sessionDates: ['2026-07-06', '2026-07-13', '2026-07-20', '2026-07-27'],
+    returningFullPrice: 1800,
+    newFullPrice: 2000,
+    returningLateRate: 450,
+    referredLateRate: 450,
+    standardLateRate: 500,
+    regularUntilSessionNumber: 1,
+    priceLockHours: 24,
+  }
+  const quote = calculateCourseRegistrationQuote({
+    config,
+    isReturning: false,
+    referrerProvided: true,
+    referrerVerified: true,
+    now: new Date('2026-07-01T04:00:00.000Z'),
+  })
+  assert.equal(quote.amount, 1800)
+  assert.equal(quote.studentType, 'new')
+  assert.equal(quote.referrerStatus, 'verified')
+  assert.match(RETURNING_STUDENT_REFERRAL_REMINDER, /整季新生適用該班舊生價/)
+  assert.match(RETURNING_STUDENT_REFERRAL_REMINDER, /插班採用推薦費率/)
+  assert.doesNotMatch(RETURNING_STUDENT_REFERRAL_REMINDER, /NT\$/)
+})
+
+test('渠道統計把未填寫舊報名分開計算，轉化率用已確認入帳比例', () => {
+  const stats = summarizeRegistrationChannels([
+    { channel: 'instagram', status: 'approved' },
+    { channel: 'instagram', status: 'pending_review' },
+    { channel: 'returning_student_referral', status: 'approved' },
+    { channel: null, status: 'approved' },
+    { channel: '', status: 'pending_transfer' },
+    { status: 'rejected' },
+  ])
+  const instagram = stats.rows.find((row) => row.channel === 'instagram')
+  const unfilled = stats.rows.find((row) => row.channel === 'unfilled')
+  assert.equal(stats.totalRegistrations, 6)
+  assert.equal(instagram?.registrationCount, 2)
+  assert.equal(instagram?.approvedCount, 1)
+  assert.equal(instagram?.conversionRate, 0.5)
+  assert.equal(unfilled?.registrationCount, 3)
+  assert.equal(unfilled?.label, '未填寫')
+  assert.equal(unfilled?.approvedCount, 1)
+})
