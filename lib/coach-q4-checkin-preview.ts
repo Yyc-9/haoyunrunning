@@ -214,12 +214,20 @@ export function previewDutyItems(now = new Date(PREVIEW_SERVER_TIME)): DutyItem[
   })))
 }
 
-export function previewAttendancePayload(courseId: string, sessionDate: string): AttendancePayload {
-  const course = previewCourses.find((item) => item.courseSeasonCourseId === courseId) ?? previewCourses[0]
+export function previewCoachOwnsCourse(courseId: string, viewerId = PREVIEW_VIEWER_ID) {
+  return previewCourses.some((course) => course.courseSeasonCourseId === courseId && course.coaches.some((coach) => coach.id === viewerId))
+}
+
+export function previewAttendancePayload(courseId: string, sessionDate: string, options: { viewerId?: string; isAdmin?: boolean } = {}): AttendancePayload {
+  const viewerId = options.viewerId ?? PREVIEW_VIEWER_ID
+  const isAdmin = Boolean(options.isAdmin)
+  const allowedCourses = previewCourses.filter((item) => item.seasonStatus !== 'archived' && (item.sessionDates.at(-1) ?? '') >= PREVIEW_TODAY && (isAdmin || item.coaches.some((coach) => coach.id === viewerId)))
+  const requested = allowedCourses.find((item) => item.courseSeasonCourseId === courseId)
+  const course = requested ?? allowedCourses[0] ?? previewCourses[0]
   const date = course.sessionDates.includes(sessionDate) ? sessionDate : course.sessionDates.find((item) => item >= PREVIEW_TODAY) ?? course.sessionDates[0]
-  const visibleCourses = previewCourses.filter((item) => item.seasonStatus !== 'archived' && (item.sessionDates.at(-1) ?? '') >= PREVIEW_TODAY)
+  const visibleCourses = allowedCourses
   return {
-    includesEveryOperatingClass: false,
+    includesEveryOperatingClass: isAdmin,
     courses: visibleCourses.map((item) => ({
       seasonId: item.seasonId,
       seasonName: item.seasonName,

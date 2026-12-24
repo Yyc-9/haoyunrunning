@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import {
   allowedSessionDateSet,
   canAccessCoachAssignment,
+  coachCanViewSessionRollCall,
   filterCourseEnrollmentsByAccess,
   filterCourseMakeupsBySessionAccess,
   filterRowsBySessionAccess,
@@ -44,6 +45,28 @@ test('old regular assignment no longer grants access after a coach replacement',
   assert.equal(canAccessCoachAssignment(assignment, 'old', false), false)
   assert.equal(canAccessCoachAssignment(assignment, 'old', true), true)
   assert.equal(canAccessCoachAssignment(assignment, 'other', true), false)
+})
+
+test('session roll call stays with the scheduled coach, actual coach, assigned assistant, and accepted substitute', () => {
+  const scheduled = { scheduled_coach_id: 'head', actual_coach_id: 'head', substitute_coach_id: null, substitute_response: 'none', leave_status: 'none' }
+  const assistant = { scheduled_coach_id: 'assistant', actual_coach_id: 'assistant', substitute_coach_id: null, substitute_response: 'none', leave_status: 'none' }
+  const accepted = { scheduled_coach_id: 'head', actual_coach_id: 'sub', substitute_coach_id: 'sub', substitute_response: 'accepted', leave_status: 'approved' }
+  const pending = { scheduled_coach_id: 'head', actual_coach_id: 'head', substitute_coach_id: 'sub', substitute_response: 'pending', leave_status: 'requested' }
+
+  assert.equal(coachCanViewSessionRollCall(scheduled, 'head', { isRegularCoach: true }), true)
+  assert.equal(coachCanViewSessionRollCall(assistant, 'assistant', { isRegularCoach: true }), true)
+  assert.equal(coachCanViewSessionRollCall(accepted, 'sub', { isRegularCoach: false }), true)
+  assert.equal(coachCanViewSessionRollCall(accepted, 'head', { isRegularCoach: true }), false)
+  assert.equal(coachCanViewSessionRollCall(pending, 'sub', { isRegularCoach: false }), false)
+  assert.equal(coachCanViewSessionRollCall(scheduled, 'other', { isRegularCoach: false }), false)
+  assert.equal(coachCanViewSessionRollCall(scheduled, 'other', { isAdmin: true }), true)
+})
+
+test('attendance API uses the session roll-call rule and does not trust a course query alone', () => {
+  const source = readFileSync(new URL('../app/api/coach/attendance/route.ts', import.meta.url), 'utf8')
+  assert.match(source, /coachCanViewSessionRollCall/)
+  assert.match(source, /substitute_response\.eq\.accepted/)
+  assert.match(source, /course\.sessionDates\.includes\(sessionDate\)/)
 })
 
 test('substitute assignment remains accessible without granting regular course ownership', () => {

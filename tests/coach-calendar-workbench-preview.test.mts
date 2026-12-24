@@ -41,13 +41,16 @@ test('calendar dialog keeps self check-in, makeup, and production roll call', ()
   assert.match(dutyPanel, /其他教練今天的課/)
 })
 
-test('preview can hide other coaches’ classes without changing production /coach', () => {
+test('preview keeps other coaches’ classes below the calendar without changing production /coach', () => {
   assert.match(dashboard, /<CoachDutyPanel preview=\{preview\?\.duty\} \/>/)
-  assert.doesNotMatch(dashboard, /hideOtherCoachClasses/)
+  assert.doesNotMatch(dashboard, /hideOtherCoachClasses|previewWorkbenchLayout|previewViewerIsAdmin/)
   assert.match(dutyPanel, /const hideOversight = Boolean\(preview && hideOtherCoachClasses\)/)
-  assert.match(dutyPanel, /\{!hideOversight && oversightSessions\.length \? \(/)
-  assert.match(previewPage, /hideOtherCoachClasses/)
+  assert.match(dutyPanel, /\{previewLayout \? null : oversightBlock\}/)
+  assert.match(dutyPanel, /\{previewLayout \? oversightBlock : null\}/)
+  assert.match(previewPage, /其他教練今天的課/)
+  assert.doesNotMatch(previewPage, /hideOtherCoachClasses/)
   assert.match(previewPage, /view=admin/)
+  assert.match(dutyPanel, /非本班教練不能查看這班點名/)
 })
 
 test('preview moves makeup rate and substitute below the calendar and hides the duty header', () => {
@@ -59,6 +62,9 @@ test('preview moves makeup rate and substitute below the calendar and hides the 
   assert.match(dutyPanel, /\{previewLayout \? null : \(/)
   assert.match(previewPage, /previewWorkbenchLayout/)
   assert.match(dutyPanel, /從日曆完成到課/)
+  const previewOrder = dutyPanel.slice(dutyPanel.indexOf('{previewLayout ? oversightBlock : null}'))
+  assert.ok(previewOrder.indexOf('oversightBlock') < previewOrder.indexOf('makeupRateBlock'))
+  assert.ok(previewOrder.indexOf('makeupRateBlock') < previewOrder.indexOf('substituteBlock'))
 })
 
 test('compensation and cancelled class features stay off', () => {
