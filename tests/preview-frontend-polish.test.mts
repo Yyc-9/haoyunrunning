@@ -44,7 +44,7 @@ test('public footer columns align and the phone admin shell still hides that foo
   assert.match(footer, /className="site-footer/)
   assert.match(footer, /site-footer-links/)
   assert.match(footer, /footerDescription/)
-  assert.match(styles, /\.site-footer-links \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/s)
+  assert.match(styles, /\.site-footer-links \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/s)
   assert.doesNotMatch(styles, /grid-template-columns: 5em/)
   const mobileShell = adminStyles.slice(adminStyles.indexOf('@media (max-width: 767px)'), adminStyles.indexOf('@media (min-width: 768px)'))
   assert.match(mobileShell, /body:has\(\.admin-shell\) \.site-footer \{ display: none; \}/)
