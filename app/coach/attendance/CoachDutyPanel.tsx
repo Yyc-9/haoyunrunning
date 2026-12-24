@@ -84,6 +84,7 @@ async function accessToken() {
 type DutyPayload = {
   items?: DutyItem[]
   viewerId?: string
+  isAdmin?: boolean
   coaches?: CoachOption[]
   serverTime?: string
   error?: string
@@ -92,6 +93,7 @@ type DutyPayload = {
 type DutyCache = {
   items: DutyItem[]
   viewerId: string
+  isAdmin?: boolean
   coaches: CoachOption[]
   serverTime: string
 }
@@ -107,6 +109,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
   const { language } = useLanguage()
   const [items, setItems] = useState<DutyItem[]>(preview?.items ?? [])
   const [viewerId, setViewerId] = useState(preview?.viewerId ?? '')
+  const [viewerIsAdmin, setViewerIsAdmin] = useState(Boolean(preview && previewViewerIsAdmin))
   const [coaches, setCoaches] = useState<CoachOption[]>([])
   const [serverTime, setServerTime] = useState(preview?.serverTime ?? '')
   const previewToday = preview?.serverTime ? taipeiDateKey(preview.serverTime) : ''
@@ -132,8 +135,8 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
   const restoredDuty = useRef(false)
   const calendarOnlyLayout = true
   const hideOversight = Boolean(preview && hideOtherCoachClasses)
-  const previewLayout = Boolean(preview && previewWorkbenchLayout)
-  const previewAdmin = Boolean(preview && previewViewerIsAdmin)
+  const previewLayout = true
+  const previewAdmin = Boolean(viewerIsAdmin)
 
   useLayoutEffect(() => {
     if (preview) return
@@ -144,6 +147,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
     restoredDuty.current = true
     setItems(cached.items)
     setViewerId(cached.viewerId)
+    setViewerIsAdmin(Boolean(cached.isAdmin))
     setCoaches(cached.coaches)
     setServerTime(cached.serverTime)
     if (cached.serverTime) {
@@ -178,9 +182,11 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
       const nextItems = payload.items ?? []
       const nextServerTime = payload.serverTime || ''
       const nextViewerId = payload.viewerId || ''
+      const nextIsAdmin = Boolean(payload.isAdmin)
       const nextCoaches = payload.coaches ?? []
       setItems(nextItems)
       setViewerId(nextViewerId)
+      setViewerIsAdmin(nextIsAdmin)
       setCoaches(nextCoaches)
       setServerTime(nextServerTime)
       const userId = readStoredSupabaseSession()?.user.id
@@ -188,6 +194,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
         writeSignedInView(userId, signedInView.coachDuty, {
           items: nextItems,
           viewerId: nextViewerId,
+          isAdmin: nextIsAdmin,
           coaches: nextCoaches,
           serverTime: nextServerTime,
         })
@@ -437,7 +444,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
             <p className="mt-1 text-sm font-semibold leading-6 text-apple-gray-600">{calendarOnlyLayout ? '這些班沒有指派給你，所以日曆不會把它們寫成你的課，也不會計入你負責的班級數。' : '這些班沒有指派給你，所以上方不會把它們寫成你的今日課程，也不會計入你負責的班級數。'}</p>
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
               {oversightSessions.map((session) => {
-                const canOpenRollCall = !preview || previewAdmin
+                const canOpenRollCall = previewAdmin || session.items.some((item) => item.canViewRollCall)
                 const rollCallTarget = session.items[0]
                 return (
                 <article key={session.key} className={isCarryoverSeasonStatus(session.items[0].seasonStatus) ? 'rounded-2xl border border-amber-300 bg-amber-50 p-4' : 'rounded-2xl border border-black/10 bg-white p-4'}>
@@ -449,7 +456,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
                     {session.items.map((item) => <li key={item.id} translate="no">{item.actualCoachName || item.scheduledCoachName} · {item.coachRole === 'head_coach' ? '主教練' : item.coachRole === 'assistant' ? '助教' : item.coachRole === 'substitute' ? '代班教練' : '教練'}</li>)}
                   </ul>
                   <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {canOpenRollCall ? <Link href={preview ? `${rollCallHref(rollCallTarget)}${rollCallHref(rollCallTarget).includes('?') ? '&' : '?'}view=admin` : '/coach/attendance'} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-black px-3 text-sm font-black text-white">查看這班點名</Link> : <p className="inline-flex min-h-12 items-center rounded-xl border border-black/10 bg-white px-3 text-sm font-black text-apple-gray-600">非本班教練不能查看這班點名</p>}
+                    {canOpenRollCall ? <Link href={preview ? `${rollCallHref(rollCallTarget)}${rollCallHref(rollCallTarget).includes('?') ? '&' : '?'}view=admin` : rollCallHref(rollCallTarget)} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-black px-3 text-sm font-black text-white">查看這班點名</Link> : <p className="inline-flex min-h-12 items-center rounded-xl border border-black/10 bg-white px-3 text-sm font-black text-apple-gray-600">非本班教練不能查看這班點名</p>}
                     {session.items.some((item) => item.managedByAdmin) ? <button type="button" onClick={(event) => openDetails(session.items.find((item) => item.managedByAdmin) ?? session.items[0], 'check_in', event.currentTarget)} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-black/15 bg-white px-3 text-sm font-black">管理員補登</button> : null}
                   </div>
                 </article>
@@ -738,7 +745,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
                 onClose={closeSelected}
                 onSelectItem={(id) => { setSelectedId(id); setDetailTask('check_in') }}
                 seasonCaption={calendarOnlyLayout ? (isCarryoverSeasonStatus(selectedItem.seasonStatus) ? carryoverSeasonLabel(selectedItem.seasonName, selectedItem.seasonCode) : selectedItem.seasonName) : undefined}
-                rollCallHref={calendarOnlyLayout ? rollCallHref(selectedItem) : undefined}
+                rollCallHref={calendarOnlyLayout && (previewAdmin || selectedItem.canViewRollCall) ? rollCallHref(selectedItem) : undefined}
               />
               {error || message ? <div className="mt-4">{actionFeedback}</div> : null}
             </div>
@@ -763,7 +770,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
                 onClose={closeSelected}
                 onSelectItem={(id) => { setSelectedId(id); setDetailTask('check_in') }}
                 seasonCaption={calendarOnlyLayout ? (isCarryoverSeasonStatus(selectedItem.seasonStatus) ? carryoverSeasonLabel(selectedItem.seasonName, selectedItem.seasonCode) : selectedItem.seasonName) : undefined}
-                rollCallHref={calendarOnlyLayout ? rollCallHref(selectedItem) : undefined}
+                rollCallHref={calendarOnlyLayout && (previewAdmin || selectedItem.canViewRollCall) ? rollCallHref(selectedItem) : undefined}
               />
               {error || message ? <div className="mt-4">{actionFeedback}</div> : null}
             </div>

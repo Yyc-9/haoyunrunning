@@ -64,9 +64,12 @@ test('session roll call stays with the scheduled coach, actual coach, assigned a
 
 test('attendance API uses the session roll-call rule and does not trust a course query alone', () => {
   const source = readFileSync(new URL('../app/api/coach/attendance/route.ts', import.meta.url), 'utf8')
+  const duty = readFileSync(new URL('../lib/coach-session-duty.ts', import.meta.url), 'utf8')
   assert.match(source, /coachCanViewSessionRollCall/)
   assert.match(source, /substitute_response\.eq\.accepted/)
   assert.match(source, /course\.sessionDates\.includes\(sessionDate\)/)
+  assert.doesNotMatch(source, /searchParams\.get\('courseId'\)/)
+  assert.match(duty, /canViewRollCall = coachCanViewSessionRollCall/)
 })
 
 test('substitute assignment remains accessible without granting regular course ownership', () => {

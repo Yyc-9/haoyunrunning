@@ -208,6 +208,7 @@ export function previewDutyItems(now = new Date(PREVIEW_SERVER_TIME)): DutyItem[
       checkInOpensAt: state.window.opensAt?.toISOString() ?? '',
       canRequestLeave: sessionDate >= PREVIEW_TODAY,
       canRespondSubstitute: false,
+      canViewRollCall: coach.id === PREVIEW_VIEWER_ID,
       managedByAdmin: false,
       isCancelled: false,
     } satisfies DutyItem

@@ -36,7 +36,7 @@ test('the phone admin house goes home and the public menu stays a menu', () => {
 
 test('coach workbench keeps calendar-only layout and still groups upcoming sessions', () => {
   assert.match(coachPanel, /const calendarOnlyLayout = true/)
-  assert.match(coachPanel, /從日曆完成到課/)
+  assert.match(coachPanel, /const previewLayout = true/)
   assert.match(agenda, /return upcomingSessions\.slice\(0, 1\)/)
 })
 
