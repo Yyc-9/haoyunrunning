@@ -1728,6 +1728,10 @@ html[lang="en"] .home-hero-copy h1 {
   gap: 1.75rem 1.5rem;
 }
 
+.site-footer-links.site-footer-links-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .site-footer-link-column {
   min-width: 0;
 }
@@ -1797,6 +1801,10 @@ html[lang="en"] .home-hero-copy h1 {
 @media (max-width: 1023px) {
   .site-footer-links {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .site-footer-links.site-footer-links-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -1875,6 +1883,10 @@ html[lang="en"] .home-hero-copy h1 {
   .site-footer-links {
     grid-template-columns: 1fr;
     gap: 18px;
+  }
+
+  .site-footer-links.site-footer-links-three {
+    grid-template-columns: 1fr;
   }
 
   .site-footer-link-title {

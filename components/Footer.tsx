@@ -2,13 +2,17 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Instagram, Mail, MapPin, ShoppingBag, TicketCheck } from 'lucide-react'
 import { useLanguage } from '@/app/language-context'
 import { useSiteContent } from '@/app/site-content-provider'
+import { hideFooterPoliciesPreview } from '@/lib/hide-footer-policies-preview'
 
 export default function Footer() {
   const { t } = useLanguage()
   const { brand } = useSiteContent()
+  const pathname = usePathname()
+  const hidePolicies = hideFooterPoliciesPreview(pathname)
   const currentYear = new Date().getFullYear()
 
   const footerLinks = [
@@ -35,7 +39,7 @@ export default function Footer() {
         { name: 'Instagram', href: brand.instagramUrl },
       ],
     },
-    {
+    ...(hidePolicies ? [] : [{
       title: '服務與規範',
       links: [
         { name: '隱私權政策', href: '/privacy' },
@@ -43,7 +47,7 @@ export default function Footer() {
         { name: '取消與退費政策', href: '/refund-policy' },
         { name: '電子發票說明', href: '/invoice' },
       ],
-    },
+    }]),
   ]
 
   const contactInfo = [
@@ -57,7 +61,7 @@ export default function Footer() {
   ]
 
   return (
-    <footer className="site-footer mt-auto border-t border-white/10 bg-black text-white">
+    <footer className={`site-footer mt-auto border-t border-white/10 bg-black text-white${hidePolicies ? ' site-footer-hide-policies' : ''}`}>
       <div className="site-footer-inner container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="site-footer-grid">
           <div className="site-footer-brand">
@@ -105,7 +109,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="site-footer-links">
+          <div className={`site-footer-links${hidePolicies ? ' site-footer-links-three' : ''}`}>
             {footerLinks.map((column) => (
               <div key={column.title} className="site-footer-link-column">
                 <h3 className="site-footer-link-title font-semibold text-white">
