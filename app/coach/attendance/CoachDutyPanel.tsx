@@ -228,7 +228,7 @@ export default function CoachDutyPanel({ preview, previewRollCallBase, hideOther
     }
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
-    const timer = window.setInterval(refresh, 45_000)
+    const timer = window.setInterval(refresh, 120_000)
     return () => {
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)

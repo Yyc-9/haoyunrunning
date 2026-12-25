@@ -364,7 +364,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error('Session heartbeat error:', error)
       })
     }
-    const interval = window.setInterval(checkCurrentSession, 60_000)
+    const interval = window.setInterval(checkCurrentSession, 300_000)
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') checkCurrentSession()
     }

@@ -173,7 +173,7 @@ export default function AdminCoachDuty({ previewItems, previewCoaches, initialCo
   useEffect(() => { if (previewItems) return; void load() }, [load, previewItems])
   useEffect(() => {
     if (previewItems) return
-    const timer = window.setInterval(() => { void load(true) }, 45_000)
+    const timer = window.setInterval(() => { void load(true) }, 120_000)
     return () => window.clearInterval(timer)
   }, [load, previewItems])
   useEffect(() => {
