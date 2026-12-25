@@ -52,7 +52,7 @@ export default function EnrollmentNotificationsClient() {
   useEffect(() => {
     invalidate(); setPayload(null); setSuccess(''); void load()
     const refresh = () => void load()
-    const timer = window.setInterval(refresh, 45_000)
+    const timer = window.setInterval(refresh, 180_000)
     window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh)
     return () => { invalidate(); clearInterval(timer); window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh) }
   }, [load, invalidate])

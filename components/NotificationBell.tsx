@@ -40,7 +40,7 @@ export default function NotificationBell({ mobile = false }: { mobile?: boolean 
   useEffect(() => { setMounted(true) }, [])
   useEffect(() => {
     setFeed(null); setOpen(false); void load()
-    const timer = window.setInterval(() => void load(), 45_000)
+    const timer = window.setInterval(() => void load(), 180_000)
     const refresh = () => void load()
     const media = window.matchMedia('(max-width: 1279px)')
     window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', refresh)

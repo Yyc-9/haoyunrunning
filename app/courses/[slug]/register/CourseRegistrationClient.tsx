@@ -95,7 +95,7 @@ export default function CourseRegistrationClient({ slug, seasonCode = '' }: { sl
   useEffect(() => {
     if (!course || isAuthLoading) return
     loadRegistration()
-    const timer = window.setInterval(loadRegistration, 20_000)
+    const timer = window.setInterval(loadRegistration, 60_000)
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') loadRegistration()
     }

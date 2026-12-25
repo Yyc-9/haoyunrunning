@@ -64,7 +64,7 @@ export default function AcceptanceTestCheckin({
 
   useEffect(() => {
     void load()
-    const timer = window.setInterval(() => { void load() }, 15_000)
+    const timer = window.setInterval(() => { void load() }, 30_000)
     return () => window.clearInterval(timer)
   }, [load])
 
