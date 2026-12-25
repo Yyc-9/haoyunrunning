@@ -22,6 +22,7 @@ export default function AdminChannelOverviewPreviewClient() {
       <div className="mt-4 flex flex-wrap gap-2 text-sm font-bold">
         <Link href="/preview/registration-channel" className="rounded-full border border-black/10 px-3 py-1.5">新生報名渠道</Link>
         <Link href="/preview/admin-channel-overview" className="rounded-full border border-black/10 px-3 py-1.5">總覽渠道統計</Link>
+        <Link href="/preview/admin-channel-new-students" className="rounded-full border border-black/10 px-3 py-1.5">只統計新生</Link>
       </div>
 
       <section className="mt-6 space-y-6" aria-label="季度總覽預覽">
