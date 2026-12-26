@@ -73,6 +73,7 @@ function dashboard(adminId: string, extras: Partial<AdminDashboardPayload> = {})
       inventoryReserved: false,
       items: [],
       registrationDetails: [{ label: '病史', value: 'SECRET_DETAIL' }],
+      studentType: 'new',
       attendanceAnomalies: [],
       openAttendanceAnomalyCount: 0,
     }],
@@ -113,6 +114,7 @@ test('the stored admin snapshot keeps the overview and drops lists, secrets, and
   assert.equal(snapshot.overview.pendingOrderCount, 4)
   assert.equal(snapshot.orders[0]?.studentName, '學員甲')
   assert.equal(snapshot.orders[0]?.courseName, '週三班')
+  assert.equal(snapshot.orders[0]?.studentType, 'new')
   assert.deepEqual(snapshot.students, [])
   assert.deepEqual(snapshot.paymentAccounts, [])
   assert.equal(encoded.includes('SECRET_STUDENT'), false)

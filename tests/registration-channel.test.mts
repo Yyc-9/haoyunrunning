@@ -27,6 +27,7 @@ const {
 } = await import('../lib/registration-channel.ts')
 const {
   enrollmentStudentTypeFromStored,
+  studentTypeFromAdminOrder,
   summarizeNewStudentRegistrationChannels,
   summarizeRegistrationChannels,
 } = await import('../lib/registration-channel-stats.ts')
@@ -144,14 +145,28 @@ test('預覽示例同時有新生與舊生，面板總數只等於新生筆數',
   assert.equal(previewNewStudentChannelSeasonRecords.filter((record) => record.studentType === 'returning').every((record) => record.channel == null), true)
 })
 
-test('正式總覽仍把本季全部報名傳給渠道統計，預覽頁才改用新生篩選', async () => {
+test('後台訂單可用 studentType 或學員身分判斷新生', () => {
+  assert.equal(studentTypeFromAdminOrder({ studentType: 'new' }), 'new')
+  assert.equal(studentTypeFromAdminOrder({ registrationDetails: [{ label: '學員身分', value: '舊生' }] }), 'returning')
+  assert.equal(studentTypeFromAdminOrder({ registrationDetails: [] }), null)
+})
+
+test('正式總覽只把新生報名傳給渠道統計，並帶上新生舊生欄位', async () => {
   const { readFileSync } = await import('node:fs')
   const overview = readFileSync(new URL('../components/admin/AdminSeasonOverview.tsx', import.meta.url), 'utf8')
-  const preview = readFileSync(new URL('../app/preview/admin-channel-new-students/AdminChannelNewStudentsPreviewClient.tsx', import.meta.url), 'utf8')
-  assert.match(overview, /summarizeRegistrationChannels\(summary\.records\.map/)
-  assert.doesNotMatch(overview, /summarizeNewStudentRegistrationChannels/)
-  assert.match(preview, /previewNewStudentChannelStats/)
-  assert.match(preview, /示例資料/)
+  const adminRoute = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+  const cache = readFileSync(new URL('../lib/admin-dashboard-cache.ts', import.meta.url), 'utf8')
+  const statsPanel = readFileSync(new URL('../components/admin/AdminRegistrationChannelStats.tsx', import.meta.url), 'utf8')
+  assert.match(overview, /summarizeNewStudentRegistrationChannels/)
+  assert.match(overview, /studentTypeFromAdminOrder/)
+  assert.match(overview, /NEW_STUDENT_REGISTRATION_CHANNEL_CONVERSION_DEFINITION/)
+  assert.match(overview, /本季新生報名/)
+  assert.doesNotMatch(overview, /示例資料/)
+  assert.doesNotMatch(overview, /示例報名清單/)
+  assert.match(adminRoute, /registration_identity, payment_submitted_at/)
+  assert.match(adminRoute, /studentType: storedStudentType\(order\)/)
+  assert.match(cache, /studentType: order\.studentType \?\? null/)
+  assert.match(statsPanel, /sample \? <p className="rounded-full bg-amber-50/)
 })
 
 test('伺服器只在舊生推薦渠道接受推薦郵箱，並拒絕無效渠道', () => {

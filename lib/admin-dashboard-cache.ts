@@ -41,6 +41,7 @@ function slimOrder(order: AdminOrder): AdminOrder {
     items: [],
     registrationDetails: [],
     registrationChannel: order.registrationChannel ?? null,
+    studentType: order.studentType ?? null,
     attendanceAnomalies: [],
     openAttendanceAnomalyCount: 0,
   }

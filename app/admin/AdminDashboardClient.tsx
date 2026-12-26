@@ -195,6 +195,7 @@ export type AdminOrder = {
   items: string[]
   registrationDetails: Array<{ label: string; value: string }>
   registrationChannel?: string | null
+  studentType?: 'new' | 'returning' | null
   attendanceAnomalies: Array<{
     attendanceId: string
     sessionDate: string

@@ -37,6 +37,21 @@ export function isNewStudentChannelStatRecord(record: {
   return enrollmentStudentTypeFromStored(record) === 'new'
 }
 
+/** 後台訂單優先用 studentType；完整名單載入後也可從「學員身分」還原。 */
+export function studentTypeFromAdminOrder(order: {
+  studentType?: unknown
+  registration_identity?: unknown
+  payload?: Record<string, unknown> | null
+  registrationDetails?: Array<{ label: string; value: string }>
+}): EnrollmentStudentType | null {
+  const stored = enrollmentStudentTypeFromStored(order)
+  if (stored) return stored
+  const label = order.registrationDetails?.find((item) => item.label === '學員身分')?.value ?? ''
+  if (label.includes('新生')) return 'new'
+  if (label.includes('舊生')) return 'returning'
+  return null
+}
+
 export type RegistrationChannelStatRow = {
   channel: RegistrationChannelId | 'unfilled'
   label: string
