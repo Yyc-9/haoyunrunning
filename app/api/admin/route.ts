@@ -129,6 +129,11 @@ function payloadText(payload: Record<string, unknown> | null, key: string) {
   return typeof value === 'string' ? value.trim() : ''
 }
 
+function storedStudentType(order: { registration_identity?: string | null; payload?: Record<string, unknown> | null }) {
+  const identity = (typeof order.registration_identity === 'string' ? order.registration_identity.trim() : '') || payloadText(order.payload ?? null, 'studentType')
+  return identity === 'new' || identity === 'returning' ? identity : null
+}
+
 function recordText(value: Record<string, unknown> | null, key: string) {
   const item = value?.[key]
   return typeof item === 'string' ? item.trim() : ''
@@ -543,7 +548,7 @@ async function getAdminOverview(request: NextRequest) {
       countExact(supabaseAdmin!.from('shop_payment_accounts').select('id', { count: 'exact', head: true }).eq('active', true), true),
       countExact(supabaseAdmin!.from('coach_account_allowlist').select('id', { count: 'exact', head: true }).eq('status', 'enabled'), true),
       readAllRowsResult((from, to) => supabaseAdmin!.from('signup_leads')
-        .select('id, name, email, preferred_course, course_slug, season_id, status, registration_status, payment_submitted_at, created_at, payload')
+        .select('id, name, email, preferred_course, course_slug, season_id, status, registration_status, registration_identity, payment_submitted_at, created_at, payload')
         .eq('source', 'course_payment')
         .order('created_at', { ascending: false })
         .order('id')
@@ -552,7 +557,7 @@ async function getAdminOverview(request: NextRequest) {
     ])
     if (leadsResult.error) return json({ error: leadsResult.error.message }, { status: 500 })
 
-    const coursePaymentOrders = ((leadsResult.data ?? []) as Array<Pick<SignupLeadRow, 'id' | 'name' | 'email' | 'preferred_course' | 'course_slug' | 'season_id' | 'status' | 'registration_status' | 'payment_submitted_at' | 'created_at' | 'payload'>>)
+    const coursePaymentOrders = ((leadsResult.data ?? []) as Array<Pick<SignupLeadRow, 'id' | 'name' | 'email' | 'preferred_course' | 'course_slug' | 'season_id' | 'status' | 'registration_status' | 'registration_identity' | 'payment_submitted_at' | 'created_at' | 'payload'>>)
       .sort((left, right) => String(right.payment_submitted_at || right.created_at).localeCompare(String(left.payment_submitted_at || left.created_at)))
     const courseCapacity = courseSeasons.flatMap((season) =>
       applyCourseOverrides(season.courseOverrides, { includeInactive: true, onlyConfigured: true }).map((course) => {
@@ -595,6 +600,7 @@ async function getAdminOverview(request: NextRequest) {
       items: [] as string[],
       registrationDetails: [] as Array<{ label: string; value: string }>,
       registrationChannel: registrationChannelFromStored(order),
+      studentType: storedStudentType(order),
       attendanceAnomalies: [] as AdminOrderAnomaly[],
       openAttendanceAnomalyCount: 0,
     }))
@@ -1027,6 +1033,7 @@ export async function GET(request: NextRequest) {
       items: [] as string[],
       registrationDetails,
       registrationChannel: registrationChannelFromStored(order),
+      studentType: storedStudentType(order),
       attendanceAnomalies,
       openAttendanceAnomalyCount: attendanceAnomalies.filter((anomaly) => anomaly.status === 'open').length,
     }

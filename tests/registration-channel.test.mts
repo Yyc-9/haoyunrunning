@@ -25,7 +25,17 @@ const {
   isMissingRegistrationChannelColumn,
   validateNewStudentRegistrationChannel,
 } = await import('../lib/registration-channel.ts')
-const { summarizeRegistrationChannels } = await import('../lib/registration-channel-stats.ts')
+const {
+  enrollmentStudentTypeFromStored,
+  studentTypeFromAdminOrder,
+  summarizeNewStudentRegistrationChannels,
+  summarizeRegistrationChannels,
+} = await import('../lib/registration-channel-stats.ts')
+const {
+  previewNewStudentChannelSeasonRecords,
+  previewNewStudentChannelSeasonSummary,
+  previewNewStudentChannelStats,
+} = await import('../lib/registration-channel-preview-sample.ts')
 
 const coaches = registrationChannelCoachOptions([
   { coachKey: 'chenShengQi', displayName: '總教練 陳盛琦', published: true },
@@ -93,6 +103,70 @@ test('渠道統計把未填寫舊報名分開計算，轉化率用已確認入�
   assert.equal(unfilled?.approvedCount, 1)
   assert.equal(registrationChannelOptions.find((option) => option.id === 'returning_student_referral')?.label, '舊生推薦（優惠）')
   assert.equal(stats.rows.find((row) => row.channel === 'returning_student_referral')?.label, '舊生推薦（優惠）')
+})
+
+test('報名紀錄以 registration_identity 或 payload.studentType 區分新生與舊生', () => {
+  assert.equal(enrollmentStudentTypeFromStored({ registration_identity: 'new' }), 'new')
+  assert.equal(enrollmentStudentTypeFromStored({ registration_identity: 'returning' }), 'returning')
+  assert.equal(enrollmentStudentTypeFromStored({ payload: { studentType: 'returning' } }), 'returning')
+  assert.equal(enrollmentStudentTypeFromStored({ studentType: 'new', payload: { studentType: 'returning' } }), 'new')
+  assert.equal(enrollmentStudentTypeFromStored({ payload: {} }), null)
+})
+
+test('轉化率只統計新生，舊生不進入總數、佔比、轉化率或未填寫', () => {
+  const stats = summarizeNewStudentRegistrationChannels([
+    { studentType: 'new', channel: 'instagram', status: 'approved' },
+    { studentType: 'new', channel: 'instagram', status: 'pending_review' },
+    { studentType: 'new', channel: 'returning_student_referral', status: 'approved' },
+    { studentType: 'new', channel: null, status: 'approved' },
+    { registration_identity: 'returning', channel: null, status: 'approved' },
+    { payload: { studentType: 'returning' }, channel: null, status: 'pending_transfer' },
+    { studentType: 'returning', channel: 'instagram', status: 'approved' },
+  ])
+  const instagram = stats.rows.find((row) => row.channel === 'instagram')
+  const referral = stats.rows.find((row) => row.channel === 'returning_student_referral')
+  const unfilled = stats.rows.find((row) => row.channel === 'unfilled')
+  assert.equal(stats.totalRegistrations, 4)
+  assert.equal(instagram?.registrationCount, 2)
+  assert.equal(instagram?.approvedCount, 1)
+  assert.equal(instagram?.share, 0.5)
+  assert.equal(instagram?.conversionRate, 0.5)
+  assert.equal(referral?.registrationCount, 1)
+  assert.equal(unfilled?.registrationCount, 1)
+  assert.equal(unfilled?.share, 0.25)
+})
+
+test('預覽示例同時有新生與舊生，面板總數只等於新生筆數', () => {
+  assert.equal(previewNewStudentChannelSeasonSummary.total, 20)
+  assert.equal(previewNewStudentChannelSeasonSummary.newCount, 12)
+  assert.equal(previewNewStudentChannelSeasonSummary.returningCount, 8)
+  assert.equal(previewNewStudentChannelStats.totalRegistrations, 12)
+  assert.equal(previewNewStudentChannelStats.rows.find((row) => row.channel === 'unfilled')?.registrationCount, 0)
+  assert.equal(previewNewStudentChannelSeasonRecords.filter((record) => record.studentType === 'returning').every((record) => record.channel == null), true)
+})
+
+test('後台訂單可用 studentType 或學員身分判斷新生', () => {
+  assert.equal(studentTypeFromAdminOrder({ studentType: 'new' }), 'new')
+  assert.equal(studentTypeFromAdminOrder({ registrationDetails: [{ label: '學員身分', value: '舊生' }] }), 'returning')
+  assert.equal(studentTypeFromAdminOrder({ registrationDetails: [] }), null)
+})
+
+test('正式總覽只把新生報名傳給渠道統計，並帶上新生舊生欄位', async () => {
+  const { readFileSync } = await import('node:fs')
+  const overview = readFileSync(new URL('../components/admin/AdminSeasonOverview.tsx', import.meta.url), 'utf8')
+  const adminRoute = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+  const cache = readFileSync(new URL('../lib/admin-dashboard-cache.ts', import.meta.url), 'utf8')
+  const statsPanel = readFileSync(new URL('../components/admin/AdminRegistrationChannelStats.tsx', import.meta.url), 'utf8')
+  assert.match(overview, /summarizeNewStudentRegistrationChannels/)
+  assert.match(overview, /studentTypeFromAdminOrder/)
+  assert.match(overview, /NEW_STUDENT_REGISTRATION_CHANNEL_CONVERSION_DEFINITION/)
+  assert.match(overview, /本季新生報名/)
+  assert.doesNotMatch(overview, /示例資料/)
+  assert.doesNotMatch(overview, /示例報名清單/)
+  assert.match(adminRoute, /registration_identity, payment_submitted_at/)
+  assert.match(adminRoute, /studentType: storedStudentType\(order\)/)
+  assert.match(cache, /studentType: order\.studentType \?\? null/)
+  assert.match(statsPanel, /sample \? <p className="rounded-full bg-amber-50/)
 })
 
 test('伺服器只在舊生推薦渠道接受推薦郵箱，並拒絕無效渠道', () => {

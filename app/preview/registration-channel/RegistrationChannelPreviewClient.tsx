@@ -102,6 +102,7 @@ export default function RegistrationChannelPreviewClient() {
         <Link href="/preview/registration-channel?scene=coach" className="rounded-full border border-black/10 px-3 py-1.5">教練推薦</Link>
         <Link href="/preview/registration-channel?scene=referral" className="rounded-full border border-black/10 px-3 py-1.5">舊生推薦</Link>
         <Link href="/preview/admin-channel-overview" className="rounded-full border border-black/10 px-3 py-1.5">總覽渠道統計</Link>
+        <Link href="/preview/admin-channel-new-students" className="rounded-full border border-black/10 px-3 py-1.5">只統計新生</Link>
       </div>
 
       <section className="mt-6 overflow-hidden rounded-2xl border border-black/10 bg-white">

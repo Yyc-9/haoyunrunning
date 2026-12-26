@@ -6,9 +6,50 @@ import {
   type RegistrationChannelId,
 } from './registration-channel'
 
+export type EnrollmentStudentType = 'new' | 'returning'
+
 export type RegistrationChannelStatSource = {
   channel?: string | null
   status: string
+  studentType?: string | null
+  registration_identity?: string | null
+  payload?: Record<string, unknown> | null
+}
+
+/** 報名當下寫入 registration_identity，並同步保存在 payload.studentType。 */
+export function enrollmentStudentTypeFromStored(record: {
+  studentType?: unknown
+  registration_identity?: unknown
+  payload?: Record<string, unknown> | null
+}): EnrollmentStudentType | null {
+  const candidates = [record.registration_identity, record.studentType, record.payload?.studentType]
+  for (const value of candidates) {
+    if (value === 'new' || value === 'returning') return value
+  }
+  return null
+}
+
+export function isNewStudentChannelStatRecord(record: {
+  studentType?: unknown
+  registration_identity?: unknown
+  payload?: Record<string, unknown> | null
+}) {
+  return enrollmentStudentTypeFromStored(record) === 'new'
+}
+
+/** 後台訂單優先用 studentType；完整名單載入後也可從「學員身分」還原。 */
+export function studentTypeFromAdminOrder(order: {
+  studentType?: unknown
+  registration_identity?: unknown
+  payload?: Record<string, unknown> | null
+  registrationDetails?: Array<{ label: string; value: string }>
+}): EnrollmentStudentType | null {
+  const stored = enrollmentStudentTypeFromStored(order)
+  if (stored) return stored
+  const label = order.registrationDetails?.find((item) => item.label === '學員身分')?.value ?? ''
+  if (label.includes('新生')) return 'new'
+  if (label.includes('舊生')) return 'returning'
+  return null
 }
 
 export type RegistrationChannelStatRow = {
@@ -36,6 +77,14 @@ export const REGISTRATION_CHANNEL_CONVERSION_DEFINITION =
 function ratio(part: number, total: number) {
   if (total <= 0) return 0
   return part / total
+}
+
+/** 轉化率面板只收新生報名。舊生不填渠道，也不進入總數、佔比、轉化率或未填寫。 */
+export const NEW_STUDENT_REGISTRATION_CHANNEL_CONVERSION_DEFINITION =
+  '只統計新生報名。轉化率＝該渠道已確認入帳的新生報名數 ÷ 該渠道新生報名數。已確認入帳指狀態為 approved。舊生照常報名，不填寫報名渠道，也不進入此面板。沒有渠道資料的新生舊報名顯示為未填寫，不回填。'
+
+export function summarizeNewStudentRegistrationChannels(records: RegistrationChannelStatSource[]): RegistrationChannelStats {
+  return summarizeRegistrationChannels(records.filter(isNewStudentChannelStatRecord))
 }
 
 export function summarizeRegistrationChannels(records: RegistrationChannelStatSource[]): RegistrationChannelStats {

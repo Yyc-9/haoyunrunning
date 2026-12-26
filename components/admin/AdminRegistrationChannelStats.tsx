@@ -9,20 +9,24 @@ import {
 export default function AdminRegistrationChannelStats({
   stats,
   sample = false,
+  definition,
+  countLabel,
 }: {
   stats: RegistrationChannelStats
   sample?: boolean
+  definition?: string
+  countLabel?: string
 }) {
   return (
     <section className="rounded-2xl border border-black/10 bg-white p-5" aria-label="報名渠道統計">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h3 className="text-lg font-black">報名渠道轉化率</h3>
-          <p className="mt-1 text-sm leading-6 text-apple-gray-600">{REGISTRATION_CHANNEL_CONVERSION_DEFINITION}</p>
+          <p className="mt-1 text-sm leading-6 text-apple-gray-600">{definition ?? REGISTRATION_CHANNEL_CONVERSION_DEFINITION}</p>
         </div>
         {sample ? <p className="rounded-full bg-amber-50 px-3 py-1 text-xs font-black text-amber-900">示例資料</p> : null}
       </div>
-      <p className="mt-3 text-sm font-semibold text-apple-gray-700">本季報名 {stats.totalRegistrations} 筆</p>
+      <p className="mt-3 text-sm font-semibold text-apple-gray-700">{countLabel ?? `本季報名 ${stats.totalRegistrations} 筆`}</p>
       <div className="mt-4 space-y-3 md:hidden">
         {stats.rows.map((row) => (
           <article key={row.channel} id={row.channel === 'unfilled' ? 'channel-stat-unfilled' : undefined} className="rounded-xl bg-apple-gray-50 p-4">
