@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { CalendarRange, Save, Undo2 } from 'lucide-react'
 import CourseRegistrationQuestionEditor from '@/components/admin/CourseRegistrationQuestionEditor'
 import { CourseScheduleBadgeFields } from '@/components/admin/CourseScheduleBadgeFields'
+import { ClassTimeWheelPicker } from '@/components/admin/ClassTimeWheelPicker'
 import { CourseDataChoiceFields, CoursePeriodDateFields, CourseSessionDayPicker } from '@/components/admin/CourseDataEntry'
 import { courseTimetableName } from '@/lib/course-name'
 import type { CourseBillingConfig } from '@/lib/course-pricing'
@@ -35,6 +36,7 @@ export function CourseDataEditor({
   onSave,
   saveLabel,
   message,
+  classTimePicker = 'wheel',
 }: {
   english: boolean
   seasonCode: string
@@ -56,6 +58,7 @@ export function CourseDataEditor({
   onSave: () => void
   saveLabel: string
   message?: string
+  classTimePicker?: 'choices' | 'wheel'
 }) {
   const t = (zh: string, en: string) => english ? en : zh
   const name = String(draft.name ?? '')
@@ -129,6 +132,7 @@ export function CourseDataEditor({
         <CourseDataChoiceFields
           part="weekday"
           plain
+          hideClassTime={classTimePicker === 'wheel'}
           weekday={String(draft.weekday ?? '')}
           classTime={String(draft.classTime ?? '')}
           meetingPoint=""
@@ -142,6 +146,12 @@ export function CourseDataEditor({
           onTargetAudience={() => undefined}
           onFocus={() => undefined}
         />
+        {classTimePicker === 'wheel' ? (
+          <ClassTimeWheelPicker
+            classTime={String(draft.classTime ?? '')}
+            onClassTime={(classTime) => setDraft((current) => ({ ...current, classTime }))}
+          />
+        ) : null}
         {clock ? <p className="text-xs font-bold leading-5 text-apple-gray-700 md:col-span-2">{t(`前台時鐘：${clock}`, `Public clock: ${clock}`)}</p> : null}
         <Setting
           label={t('城市 / 地點', 'City / location')}

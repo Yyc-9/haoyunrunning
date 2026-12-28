@@ -182,6 +182,19 @@ export function splitClassTime(value: string) {
   }
 }
 
+/** Keep any stored duration note when the admin only changes the clock. */
+export function replaceClassTimeClock(value: string, hour: number, minute: number) {
+  const safeHour = Math.min(23, Math.max(0, Math.trunc(hour)))
+  const safeMinute = Math.min(59, Math.max(0, Math.trunc(minute)))
+  const clock = `${String(safeHour).padStart(2, '0')}:${String(safeMinute).padStart(2, '0')}`
+  const trimmed = value.trim()
+  if (!trimmed) return clock
+  if (/^(?:[01]?\d|2[0-3]):[0-5]\d/.test(trimmed)) {
+    return trimmed.replace(/^(?:[01]?\d|2[0-3]):[0-5]\d/, clock)
+  }
+  return `${clock}${trimmed.startsWith('（') || trimmed.startsWith('(') ? '' : ' '}${trimmed}`
+}
+
 export function collectStoredCourseText(values: Iterable<string | null | undefined>, mode: 'text' | 'time' = 'text') {
   const unique = new Set<string>()
   for (const value of values) {

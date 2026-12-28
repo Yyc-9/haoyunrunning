@@ -14,6 +14,7 @@ const {
   coursePeriodDayChoices,
   markCourseSessionDay,
   periodWithSelectedDates,
+  replaceClassTimeClock,
   storedMeetingPoints,
 } = await import('../lib/course-data-choices.ts')
 
@@ -75,6 +76,13 @@ test('stored periods fill the two date pickers and keep closure notes', () => {
   assert.equal(rebuilt.at(-1), '2027-03-18')
   assert.equal(rebuilt.includes('2027-02-04'), true)
   assert.equal(rebuilt.includes('2027-03-25'), false)
+})
+
+test('changing the clock keeps a stored duration note', () => {
+  assert.equal(replaceClassTimeClock('05:37（1.5-2 小時）', 6, 15), '06:15（1.5-2 小時）')
+  assert.equal(replaceClassTimeClock('05:37', 19, 8), '19:08')
+  assert.equal(replaceClassTimeClock('', 7, 5), '07:05')
+  assert.equal(replaceClassTimeClock('19:27（1.5-2 小時）', 23, 59), '23:59（1.5-2 小時）')
 })
 
 test('meeting points and class times come from stored values only', () => {
