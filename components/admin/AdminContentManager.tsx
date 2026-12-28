@@ -1380,6 +1380,7 @@ export default function AdminContentManager({ content, courses, seasons, scope =
                 setBilling={setDraftBilling}
                 classTimes={classTimeChoices}
                 meetingPoints={meetingPointChoices}
+                classTimePicker="wheel"
                 coaches={Object.values(content.coachProfiles)}
                 previewSlug={selectedCourse.slug}
                 onToggleCoach={setClassCoachSelected}

@@ -36,7 +36,7 @@ export function CourseDataEditor({
   onSave,
   saveLabel,
   message,
-  classTimePicker = 'choices',
+  classTimePicker = 'wheel',
 }: {
   english: boolean
   seasonCode: string
