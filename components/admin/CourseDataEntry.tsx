@@ -46,6 +46,7 @@ export function CourseDataChoiceFields({
   onFocus,
   part = 'all',
   plain = false,
+  hideClassTime = false,
 }: {
   weekday: string
   classTime: string
@@ -61,6 +62,7 @@ export function CourseDataChoiceFields({
   onFocus: (value: string) => void
   part?: 'all' | 'weekday' | 'meeting' | 'audience' | 'focus'
   plain?: boolean
+  hideClassTime?: boolean
 }) {
   const selectedWeekday = normalizeWeekday(weekday)
   const times = collectStoredCourseText([classTime, ...classTimes], 'time')
@@ -93,26 +95,30 @@ export function CourseDataChoiceFields({
             )
           })}
         </div>
-        {plain ? <div className="mt-4"><ChoiceNote label="上課時間" /></div> : null}
-        <div role="radiogroup" aria-label="上課時間" className="mt-3 flex flex-col gap-2 md:mt-4 md:flex-row md:flex-wrap">
-          {times.map((time) => {
-            const selected = classTime.trim() === time
-            const parts = splitClassTime(time)
-            return (
-              <button
-                key={time}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onClassTime(time)}
-                className={`flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border px-4 text-left transition active:scale-[0.98] md:w-auto md:min-h-12 md:rounded-full md:px-4 ${choiceClass(selected)}`}
-              >
-                <span className="text-xl font-black tracking-tight md:text-base">{parts.time}</span>
-                {parts.note ? <span className={`text-sm font-bold ${selected ? 'text-white/80' : 'text-apple-gray-500'}`}>{parts.note}</span> : null}
-              </button>
-            )
-          })}
-        </div>
+        {hideClassTime ? null : (
+          <>
+            {plain ? <div className="mt-4"><ChoiceNote label="上課時間" /></div> : null}
+            <div role="radiogroup" aria-label="上課時間" className="mt-3 flex flex-col gap-2 md:mt-4 md:flex-row md:flex-wrap">
+              {times.map((time) => {
+                const selected = classTime.trim() === time
+                const parts = splitClassTime(time)
+                return (
+                  <button
+                    key={time}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onClassTime(time)}
+                    className={`flex min-h-[60px] w-full items-center justify-between gap-3 rounded-2xl border px-4 text-left transition active:scale-[0.98] md:w-auto md:min-h-12 md:rounded-full md:px-4 ${choiceClass(selected)}`}
+                  >
+                    <span className="text-xl font-black tracking-tight md:text-base">{parts.time}</span>
+                    {parts.note ? <span className={`text-sm font-bold ${selected ? 'text-white/80' : 'text-apple-gray-500'}`}>{parts.note}</span> : null}
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
       </section> : null}
 
       {showMeeting ? <MeetingPointPicker meetingPoint={meetingPoint} meetingPoints={meetingPoints} onMeetingPoint={onMeetingPoint} plain={plain} /> : null}
