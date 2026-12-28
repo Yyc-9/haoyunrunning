@@ -95,7 +95,7 @@ export default function ClassTimeWheelPreviewClient() {
           這個畫面只改目前正在編輯的這一班上課時鐘。原本的固定時段是已存過的上課時間字串，用來改這一班的時間，不是用來改選另一堂課。選班仍在季度管理的課程列表。
         </p>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-apple-gray-600">
-          這個預覽使用與正式季度管理相同的弧度滾輪。上下滑動分別選幾點與幾分。若原本帶有「1.5-2 小時」這類時長說明，滑動後會保留。這個畫面不會寫入資料庫。
+          這個預覽使用與正式季度管理相同的滾輪，但只改這個畫面。時間顯示成開始到結束，例如 05:37-07:37。現有班級多半存成 05:37（1.5-2 小時）這種開始時間加時長；打開時不改寫原資料，結束時間先按已存時長的上限推算，1.5-2 小時就用 2 小時。管理員滑動後，這個畫面的草稿會改成 00:00-00:00。仍要按儲存才會寫入；這個預覽的儲存不會寫入資料庫。
         </p>
 
         <div className="mt-6 min-w-0 rounded-[28px] border border-black/10 bg-white md:overflow-hidden md:rounded-lg">

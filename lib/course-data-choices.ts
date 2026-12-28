@@ -182,6 +182,70 @@ export function splitClassTime(value: string) {
   }
 }
 
+const clockPattern = /([01]?\d|2[0-3])[:：]([0-5]\d)/
+const rangePattern = /([01]?\d|2[0-3])[:：]([0-5]\d)\s*[-–—－~～至到]\s*([01]?\d|2[0-3])[:：]([0-5]\d)/
+
+function padClock(hour: number, minute: number) {
+  const safeHour = Math.min(23, Math.max(0, Math.trunc(hour)))
+  const safeMinute = Math.min(59, Math.max(0, Math.trunc(minute)))
+  return `${String(safeHour).padStart(2, '0')}:${String(safeMinute).padStart(2, '0')}`
+}
+
+function clockToMinutes(clock: string) {
+  const [hour, minute] = clock.split(':').map(Number)
+  return hour * 60 + minute
+}
+
+function minutesToClock(total: number) {
+  const wrapped = ((total % (24 * 60)) + 24 * 60) % (24 * 60)
+  return padClock(Math.floor(wrapped / 60), wrapped % 60)
+}
+
+/** Published length already used when a class stores 1.5-2 小時: the longer end. */
+export function storedClassDurationMinutes(value: string) {
+  const range = value.match(/(\d+(?:\.\d+)?)\s*[-–—－~～至到]\s*(\d+(?:\.\d+)?)\s*(?:小時|小时)/u)
+  const single = value.match(/(\d+(?:\.\d+)?)\s*(?:小時|小时)/u)
+  const hours = Number(range?.[2] ?? single?.[1])
+  if (Number.isFinite(hours) && hours > 0) return Math.round(hours * 60)
+  return 120
+}
+
+export function parseClassTimeRange(value: string) {
+  const ranged = rangePattern.exec(value)
+  if (ranged) {
+    return {
+      start: padClock(Number(ranged[1]), Number(ranged[2])),
+      end: padClock(Number(ranged[3]), Number(ranged[4])),
+      storedRange: true,
+    }
+  }
+  const startMatch = clockPattern.exec(value)
+  const start = startMatch ? padClock(Number(startMatch[1]), Number(startMatch[2])) : '19:00'
+  return {
+    start,
+    end: minutesToClock(clockToMinutes(start) + storedClassDurationMinutes(value)),
+    storedRange: false,
+  }
+}
+
+export function formatClassTimeRange(start: string, end: string) {
+  return `${start}-${end}`
+}
+
+export function shiftClassTimeRange(value: string, next: { startHour?: number; startMinute?: number; endHour?: number; endMinute?: number }) {
+  const current = parseClassTimeRange(value)
+  const start = padClock(next.startHour ?? Number(current.start.slice(0, 2)), next.startMinute ?? Number(current.start.slice(3, 5)))
+  let end = padClock(next.endHour ?? Number(current.end.slice(0, 2)), next.endMinute ?? Number(current.end.slice(3, 5)))
+  if (next.startHour !== undefined || next.startMinute !== undefined) {
+    const delta = clockToMinutes(start) - clockToMinutes(current.start)
+    end = minutesToClock(clockToMinutes(current.end) + delta)
+  }
+  if (clockToMinutes(end) <= clockToMinutes(start)) {
+    end = minutesToClock(clockToMinutes(start) + 30)
+  }
+  return formatClassTimeRange(start, end)
+}
+
 /** Keep any stored duration note when the admin only changes the clock. */
 export function replaceClassTimeClock(value: string, hour: number, minute: number) {
   const safeHour = Math.min(23, Math.max(0, Math.trunc(hour)))
