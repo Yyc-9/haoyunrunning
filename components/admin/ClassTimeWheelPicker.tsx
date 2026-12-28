@@ -1,8 +1,7 @@
 'use client'
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { replaceClassTimeClock, splitClassTime } from '@/lib/course-data-choices'
-import { displayCourseTime } from '@/lib/course-sort'
+import { parseClassTimeRange, shiftClassTimeRange } from '@/lib/course-data-choices'
 
 const ITEM_HEIGHT = 36
 const VISIBLE_COUNT = 3
@@ -10,22 +9,12 @@ const PAD = ITEM_HEIGHT * Math.floor(VISIBLE_COUNT / 2)
 const hours = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0'))
 const minutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, '0'))
 
-function clockParts(classTime: string) {
-  const clock = displayCourseTime(classTime)
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clock)
-  if (!match) return { hour: '19', minute: '00' }
-  return { hour: match[1], minute: match[2] }
-}
-
 function itemStyle(index: number, scrollTop: number): CSSProperties {
   const relative = index - scrollTop / ITEM_HEIGHT
   const distance = Math.min(Math.abs(relative), 2.2)
-  const rotate = Math.max(-72, Math.min(72, relative * -38))
-  const scale = 1 - distance * 0.12
-  const opacity = Math.max(0.28, 1 - distance * 0.32)
   return {
-    transform: `rotateX(${rotate}deg) scale(${scale})`,
-    opacity,
+    transform: `translateY(${relative * -1.5}px) scale(${1 - distance * 0.12})`,
+    opacity: Math.max(0.34, 1 - distance * 0.28),
   }
 }
 
@@ -36,40 +25,33 @@ export function ClassTimeWheelPicker({
   classTime: string
   onClassTime: (value: string) => void
 }) {
-  const { hour, minute } = clockParts(classTime)
-  const note = splitClassTime(classTime).note
-  const selected = `${hour}:${minute}`
+  const range = parseClassTimeRange(classTime)
+  const selected = `${range.start}-${range.end}`
+
+  function update(next: { startHour?: number; startMinute?: number; endHour?: number; endMinute?: number }) {
+    onClassTime(shiftClassTimeRange(classTime, next))
+  }
 
   return (
-    <div className="class-time-wheel min-w-0 max-w-full md:col-span-2" data-class-time-wheel="" data-wheel-style="ios" data-wheel-rows="3">
+    <div className="class-time-wheel min-w-0 max-w-full md:col-span-2" data-class-time-wheel="" data-wheel-style="range" data-wheel-rows="3">
       <div className="flex min-w-0 items-baseline justify-between gap-3">
         <p className="text-sm font-black leading-5 text-apple-gray-900">上課時間</p>
-        {note ? <p className="truncate text-xs font-bold text-apple-gray-500">{note}</p> : null}
+        <p className="text-sm font-black tabular-nums text-apple-gray-950" data-selected-class-time="">{selected}</p>
       </div>
-      <div className="relative mt-2 h-[108px] w-full max-w-[280px] overflow-hidden rounded-[22px] bg-[#f3f1ec]">
+      <div className="relative mt-2 h-[108px] w-full max-w-[340px] overflow-hidden rounded-[22px] bg-[#f3f1ec]">
         <div className="pointer-events-none absolute inset-x-2 top-1/2 z-10 h-9 -translate-y-1/2 rounded-full bg-black/[0.08]" />
-        <div className="relative z-20 flex h-full items-center justify-center gap-1" style={{ perspective: '220px' }}>
-          <WheelColumn
-            label="幾點"
-            values={hours}
-            value={hour}
-            testId="hour"
-            onChange={(nextHour) => onClassTime(replaceClassTimeClock(classTime, Number(nextHour), Number(minute)))}
-          />
-          <span className="w-6 shrink-0 text-center text-sm font-black text-apple-gray-800">時</span>
-          <WheelColumn
-            label="幾分"
-            values={minutes}
-            value={minute}
-            testId="minute"
-            onChange={(nextMinute) => onClassTime(replaceClassTimeClock(classTime, Number(hour), Number(nextMinute)))}
-          />
-          <span className="w-6 shrink-0 text-center text-sm font-black text-apple-gray-800">分</span>
+        <div className="relative z-20 flex h-full items-center justify-center gap-0.5">
+          <WheelColumn label="開始幾點" values={hours} value={range.start.slice(0, 2)} testId="start-hour" onChange={(hour) => update({ startHour: Number(hour) })} />
+          <span className="shrink-0 text-lg font-black text-apple-gray-800">:</span>
+          <WheelColumn label="開始幾分" values={minutes} value={range.start.slice(3, 5)} testId="start-minute" onChange={(minute) => update({ startMinute: Number(minute) })} />
+          <span className="shrink-0 px-0.5 text-lg font-black text-apple-gray-800">-</span>
+          <WheelColumn label="結束幾點" values={hours} value={range.end.slice(0, 2)} testId="end-hour" onChange={(hour) => update({ endHour: Number(hour) })} />
+          <span className="shrink-0 text-lg font-black text-apple-gray-800">:</span>
+          <WheelColumn label="結束幾分" values={minutes} value={range.end.slice(3, 5)} testId="end-minute" onChange={(minute) => update({ endMinute: Number(minute) })} />
         </div>
         <div className="pointer-events-none absolute inset-x-0 top-0 z-30 h-6 bg-gradient-to-b from-[#f3f1ec] to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-6 bg-gradient-to-t from-[#f3f1ec] to-transparent" />
       </div>
-      <span className="sr-only" data-selected-class-time="">{selected}</span>
     </div>
   )
 }
@@ -84,7 +66,7 @@ function WheelColumn({
   label: string
   values: readonly string[]
   value: string
-  testId: 'hour' | 'minute'
+  testId: 'start-hour' | 'start-minute' | 'end-hour' | 'end-minute'
   onChange: (value: string) => void
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
@@ -103,19 +85,25 @@ function WheelColumn({
   }))
 
   useLayoutEffect(() => {
-    const el = scrollerRef.current
-    if (!el || userScrolling.current) return
-    const top = selectedIndex * ITEM_HEIGHT
-    if (Math.abs(el.scrollTop - top) >= 1) {
+    const alignScroller = () => {
+      const el = scrollerRef.current
+      if (!el || userScrolling.current) return
+      const top = selectedIndex * ITEM_HEIGHT
       ignoreScroll.current = true
       el.scrollTop = top
+      setScrollTop(el.scrollTop)
     }
-    setScrollTop(el.scrollTop)
+    alignScroller()
     setReady(true)
+    const frameId = window.requestAnimationFrame(() => alignScroller())
     const timer = window.setTimeout(() => {
+      alignScroller()
       ignoreScroll.current = false
     }, 80)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.cancelAnimationFrame(frameId)
+      window.clearTimeout(timer)
+    }
   }, [selectedIndex])
 
   useEffect(() => () => {
@@ -206,14 +194,14 @@ function WheelColumn({
   }
 
   return (
-    <div className="relative h-[108px] w-14 shrink-0">
+    <div className="relative h-[108px] w-11 shrink-0">
       <span id={labelId} className="sr-only">{label}</span>
       {ready ? null : (
         <div className="flex h-full flex-col justify-center" aria-hidden="true">
           {previewItems.map(({ item, index }) => (
             <div
               key={`${item}-${index}`}
-              className={`flex h-9 items-center justify-center text-[22px] font-black tabular-nums ${index === selectedIndex ? 'text-apple-gray-950' : 'text-apple-gray-600'}`}
+              className={`flex h-9 items-center justify-center text-[20px] font-black tabular-nums ${index === selectedIndex ? 'text-apple-gray-950' : 'text-apple-gray-600'}`}
               style={item ? itemStyle(index, selectedIndex * ITEM_HEIGHT) : undefined}
             >
               {item}
@@ -243,7 +231,7 @@ function WheelColumn({
           }
         }}
         className={`absolute inset-0 snap-y snap-mandatory overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${ready ? '' : 'pointer-events-none opacity-0'}`}
-        style={{ paddingTop: PAD, paddingBottom: PAD, touchAction: 'pan-y', transformStyle: 'preserve-3d' }}
+        style={{ paddingTop: PAD, paddingBottom: PAD, touchAction: 'pan-y' }}
       >
         {values.map((item, index) => {
           const selected = item === value
@@ -254,7 +242,7 @@ function WheelColumn({
               role="option"
               aria-selected={selected}
               onClick={() => onChange(item)}
-              className={`flex h-9 w-full snap-center items-center justify-center text-[22px] font-black tabular-nums ${selected ? 'text-apple-gray-950' : 'text-apple-gray-600'}`}
+              className={`flex h-9 w-full snap-center items-center justify-center text-[20px] font-black tabular-nums ${selected ? 'text-black' : 'text-apple-gray-600'}`}
               style={itemStyle(index, scrollTop)}
             >
               {item}

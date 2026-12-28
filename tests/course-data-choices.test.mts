@@ -14,7 +14,9 @@ const {
   coursePeriodDayChoices,
   markCourseSessionDay,
   periodWithSelectedDates,
+  parseClassTimeRange,
   replaceClassTimeClock,
+  shiftClassTimeRange,
   storedMeetingPoints,
 } = await import('../lib/course-data-choices.ts')
 
@@ -76,6 +78,14 @@ test('stored periods fill the two date pickers and keep closure notes', () => {
   assert.equal(rebuilt.at(-1), '2027-03-18')
   assert.equal(rebuilt.includes('2027-02-04'), true)
   assert.equal(rebuilt.includes('2027-03-25'), false)
+})
+
+test('class time ranges can be shown without rewriting a stored duration', () => {
+  assert.deepEqual(parseClassTimeRange('05:37（1.5-2 小時）'), { start: '05:37', end: '07:37', storedRange: false })
+  assert.deepEqual(parseClassTimeRange('19:00-20:30'), { start: '19:00', end: '20:30', storedRange: true })
+  assert.deepEqual(parseClassTimeRange('19:00–20:30'), { start: '19:00', end: '20:30', storedRange: true })
+  assert.equal(shiftClassTimeRange('05:37（1.5-2 小時）', { startHour: 6 }), '06:37-08:37')
+  assert.equal(shiftClassTimeRange('05:37-07:37', { endMinute: 10 }), '05:37-07:10')
 })
 
 test('changing the clock keeps a stored duration note', () => {
