@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         '/coach/',
         '/courses/*/register',
         '/payment/',
+        '/preview/',
         '/profile/',
         '/student/',
       ],
