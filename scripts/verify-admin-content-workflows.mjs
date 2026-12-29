@@ -63,7 +63,7 @@ function load(file){
   exports,URL,Date,Map,Set,console,process:{env:{}},require(name){
    if(name==='server-only')return {}
    if(name==='next/server')return {NextResponse:{json:Response.json}}
-   if(name==='next/cache')return {revalidateTag:tag=>invalidated.push(tag)}
+   if(name==='next/cache')return {revalidateTag:tag=>invalidated.push(tag),unstable_cache:fn=>fn}
    if(name==='react')return {cache:fn=>fn}
    if(name==='@/lib/supabase-server')return transport
    if(name.startsWith('@/'))return load(name.slice(2)+'.ts')

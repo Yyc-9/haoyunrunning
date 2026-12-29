@@ -1,4 +1,5 @@
 import 'server-only'
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { coachPublicProfilesFromRows, type CoachPublicProfileRow } from '@/lib/coach-profiles'
 import { applyCourseSeasonToContent } from '@/lib/course-seasons'
@@ -6,12 +7,16 @@ import { getCurrentCourseSeason, getLateJoinCourseSeason } from '@/lib/course-se
 import { filterLateJoinOverrides, remainingLateJoinCourseSlugs } from '@/lib/late-join'
 import { loadPublicSeatCounts } from '@/lib/managed-courses-server'
 import { presentCourseOverrides, presentPublicContent } from '@/lib/public-course-presentation'
+import {
+  HOME_HERO_SLIDES_TAG,
+  PUBLIC_SITE_CONTENT_REVALIDATE_SECONDS,
+  PUBLIC_SITE_CONTENT_TAG,
+} from '@/lib/public-site-cache'
 import { siteContentFromRows } from '@/lib/site-content'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { displayTaipeiSpellingDeep } from '@/lib/taipei-display'
 
-// Request-scoped deduplication only; never cache an error as published content.
-export const getPublicSiteContent = cache(async () => {
+async function loadPublicSiteContent() {
   if (!supabaseAdmin) throw new Error('Public content database is unavailable')
   const [{ data, error }, currentSeason, lateJoinSeason, { data: coachRows, error: coachError }] = await Promise.all([
     supabaseAdmin.from('site_content').select('key, value').in('key', [
@@ -57,4 +62,16 @@ export const getPublicSiteContent = cache(async () => {
     lateJoinCourseOverrides,
     source: 'database' as const,
   }
-})
+}
+
+// Cache published public content across requests. Never store a failed load.
+const getCachedPublicSiteContent = unstable_cache(
+  loadPublicSiteContent,
+  ['public-site-content'],
+  {
+    tags: [PUBLIC_SITE_CONTENT_TAG, HOME_HERO_SLIDES_TAG],
+    revalidate: PUBLIC_SITE_CONTENT_REVALIDATE_SECONDS,
+  },
+)
+
+export const getPublicSiteContent = cache(async () => getCachedPublicSiteContent())

@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     '/api/course-enrollments/payment-info': ['./private/course-registration/payment-info.jpg', './private/course-registration/payment-qr.png'],
   },
   poweredByHeader: false,
+  devIndicators: false,
   async headers() {
     return [
       {
@@ -48,6 +49,8 @@ const nextConfig: NextConfig = {
     ])
   },
   images: {
+    // Local `next dev` image optimization is a common first-load bottleneck.
+    unoptimized: process.env.NODE_ENV === 'development',
     qualities: [75, 90, 95],
     remotePatterns: [
       {

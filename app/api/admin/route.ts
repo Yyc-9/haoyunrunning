@@ -1265,6 +1265,7 @@ export async function PATCH(request: NextRequest) {
       return json({ error: error?.message || '季度課程儲存失敗。' }, { status: 500 })
     }
 
+    revalidateTag('site-content')
     return json({ seasonCourse, message: '已儲存到這一季；若為當前招生季度，前台也已同步。' })
   }
 
@@ -1302,6 +1303,7 @@ export async function PATCH(request: NextRequest) {
       if (error || !data) return json({ error: error?.message || '課表順序儲存失敗。' }, { status: 500 })
       displayOrders.push(data)
     }
+    revalidateTag('site-content')
     return json({ displayOrders, message: '課表顯示順序已儲存，前台課表會依這個順序排列。' })
   }
 
@@ -1367,6 +1369,7 @@ export async function PATCH(request: NextRequest) {
       .select('id, season_id, course_slug, course_data, capacity, billing_config')
       .single()
     if (error || !seasonCourse) return json({ error: error?.message || '新增季度課程失敗。' }, { status: 500 })
+    revalidateTag('site-content')
     return json({ seasonCourse, message: `已新增「${name}」；完成日期、教練與計價後再開啟對外顯示。` })
   }
 
@@ -1421,6 +1424,7 @@ export async function PATCH(request: NextRequest) {
       .select('id, season_id, course_slug, course_data, capacity, billing_config')
       .single()
     if (error || !seasonCourse) return json({ error: error?.message || '複製課程失敗。' }, { status: 500 })
+    revalidateTag('site-content')
     return json({ seasonCourse, message: '課程複本已建立；完成設定前不會顯示於前台。' })
   }
 
@@ -1466,6 +1470,7 @@ export async function PATCH(request: NextRequest) {
     if (auditError) return json({ error: auditError.message || '無法建立刪除稽核記錄。' }, { status: 500 })
     const { error } = await supabaseAdmin!.from('course_season_courses').delete().eq('id', offering.id)
     if (error) return json({ error: error.message || '移除課程失敗。' }, { status: 500 })
+    revalidateTag('site-content')
     return json({ message: '空白課程已移除，其他季度與既有資料不受影響。' })
   }
 
@@ -1482,6 +1487,7 @@ export async function PATCH(request: NextRequest) {
       const status = error.code === 'P0002' ? 404 : ['P0001', '23503'].includes(error.code) ? 409 : 500
       return json({ error: error.code === 'PGRST202' ? '季度刪除功能尚待資料庫更新，請稍後再試；目前未刪除任何資料。' : error.message }, { status })
     }
+    revalidateTag('site-content')
     return json({ ...data, message: '空白季度及其課程設定已刪除，其他季度與歷史資料不受影響。' })
   }
 
@@ -1554,6 +1560,7 @@ export async function PATCH(request: NextRequest) {
       }
     }
 
+    revalidateTag('site-content')
     return json({ season: newSeason, message: `${identity.name} 已建立為草稿，來源季度資料仍完整保留。` })
   }
 
@@ -1587,6 +1594,7 @@ export async function PATCH(request: NextRequest) {
     if (error || !season) {
       return json({ error: error?.message || '切換前台招生季度失敗。' }, { status: 500 })
     }
+    revalidateTag('site-content')
     return json({ season, message: '前台訓練課程、日程表與報名頁已切換到新季度。' })
   }
 
@@ -1618,6 +1626,7 @@ export async function PATCH(request: NextRequest) {
     if (error || !season) {
       return json({ error: error?.message || '更新季度狀態失敗。' }, { status: 500 })
     }
+    revalidateTag('site-content')
     return json({ season, message: '季度狀態已更新，報名資料不會被刪除。' })
   }
 
@@ -2222,6 +2231,7 @@ export async function PATCH(request: NextRequest) {
     if (error || !profile) {
       return json({ error: error?.message || '教練公開資料儲存失敗。' }, { status: 500 })
     }
+    revalidateTag('site-content')
     return json({ profile, message: '團隊陣容資料已更新並發布。' })
   }
 
