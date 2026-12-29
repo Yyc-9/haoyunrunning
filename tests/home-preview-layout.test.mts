@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { readGlobalsCss } from './read-globals-css.mts'
 
 const navigation = readFileSync(new URL('../components/Navigation.tsx', import.meta.url), 'utf8')
 const activities = readFileSync(new URL('../components/UpcomingActivitiesSection.tsx', import.meta.url), 'utf8')
-const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
+const styles = readGlobalsCss()
 const home = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8')
 
 test('top navigation keeps a single register/login entry', () => {

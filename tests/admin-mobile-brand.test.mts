@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { readGlobalsCss } from './read-globals-css.mts'
 
 const dashboard = readFileSync(new URL('../components/admin/AdminMobileDashboard.tsx', import.meta.url), 'utf8')
 const styles = readFileSync(new URL('../components/admin/admin-mobile-dashboard.css', import.meta.url), 'utf8')
-const globalStyles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
+const globalStyles = readGlobalsCss()
 
 test('手機後台沿用首頁 Logo、導航元件樣式與品牌色', () => {
   assert.match(dashboard, /<WeekdayLogo brandName=/)

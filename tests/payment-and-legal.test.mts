@@ -13,6 +13,7 @@ import {
   PRIVACY_POLICY_VERSION,
   REFUND_POLICY_VERSION,
 } from '../lib/legal-content.ts'
+import { readGlobalsCss } from './read-globals-css.mts'
 
 test('匯款狀態使用同一組正式繁體文案', () => {
   assert.deepEqual(paymentOrderStatuses, [
@@ -65,7 +66,7 @@ test('課程報名操作在桌面顯示並只於手機固定', () => {
     new URL('../app/courses/[slug]/register/DirectCourseRegistrationForm.tsx', import.meta.url),
     'utf8',
   )
-  const globalStyles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
+  const globalStyles = readGlobalsCss()
 
   assert.match(registrationForm, /className="mobile-registration-actions mt-8 flex/)
   assert.doesNotMatch(registrationForm, /mobile-registration-actions mobile-fixed-action-bar/)

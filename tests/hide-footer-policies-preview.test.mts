@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
+import { readGlobalsCss } from './read-globals-css.mts'
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
 test('公共頁腳不再顯示服務與規範欄，其餘三欄與三欄排版保留', () => {
   const footer = source('components/Footer.tsx')
-  const styles = source('app/globals.css')
+  const styles = readGlobalsCss()
   const legal = source('components/LegalDocument.tsx')
 
   assert.match(footer, /title: '加入好運'/)

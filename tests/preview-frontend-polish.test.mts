@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
+import { readGlobalsCss } from './read-globals-css.mts'
+import { readAdminApiSource } from './read-admin-api.mts'
 
 const adminClient = readFileSync(new URL('../app/admin/AdminDashboardClient.tsx', import.meta.url), 'utf8')
-const adminRoute = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+const adminRoute = readAdminApiSource()
 const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8')
 const mobile = readFileSync(new URL('../components/admin/AdminMobileDashboard.tsx', import.meta.url), 'utf8')
 const navigation = readFileSync(new URL('../components/Navigation.tsx', import.meta.url), 'utf8')
 const coachPanel = readFileSync(new URL('../app/coach/attendance/CoachDutyPanel.tsx', import.meta.url), 'utf8')
 const agenda = readFileSync(new URL('../lib/coach-duty-sessions.ts', import.meta.url), 'utf8')
 const footer = readFileSync(new URL('../components/Footer.tsx', import.meta.url), 'utf8')
-const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
+const styles = readGlobalsCss()
 const adminStyles = readFileSync(new URL('../components/admin/admin-mobile-dashboard.css', import.meta.url), 'utf8')
 const vercel = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')
 

@@ -2,36 +2,27 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  Activity,
   ArrowRight,
   CalendarDays,
   CalendarCheck2,
-  CheckCircle2,
-  ChevronLeft,
   ChevronRight,
   Gauge,
-  Globe2,
-  HeartPulse,
-  MapPin,
-  MessageSquareText,
-  Plus,
-  Route,
-  Send,
   Settings,
-  Timer,
-  Trash2,
   Trophy,
 } from 'lucide-react'
 import Link from 'next/link'
 import { useAuth } from '@/app/providers'
 import { useLanguage } from '@/app/language-context'
-import { localizeTrainingFeedback } from '@/lib/training-feedback-language'
-import RaceResultUpload from '@/components/RaceResultUpload'
 import StudentClassHome from '@/components/StudentClassHome'
-import { STUDENT_GPS_CHECKIN_ENABLED } from '@/lib/class-session-features'
 import StudentCoachBindingPanel from '@/components/StudentCoachBindingPanel'
-import CoachStudentHandoff from '@/components/coach/CoachStudentHandoff'
-import { paymentOrderStatusLabels } from '@/lib/payment'
+import { StudentAccessLoading, StudentCoachHandoffScreen, StudentEnrollmentWaitScreen, StudentLoginScreen } from '@/components/student/StudentAccessScreens'
+import { StudentFeedbackForm } from '@/components/student/StudentFeedbackForm'
+import { StudentRaceGoalsPanel } from '@/components/student/StudentRaceGoalsPanel'
+import { StudentSettingsDialog } from '@/components/student/StudentSettingsDialog'
+import { StudentTrainingDataPanel } from '@/components/student/StudentTrainingDataPanel'
+import { StudentTrainingPlanPanel } from '@/components/student/StudentTrainingPlanPanel'
+import { StudentWeekPlanPanel } from '@/components/student/StudentWeekPlanPanel'
+import { worldRaceCatalog } from '@/components/student/student-race-catalog'
 import {
   addMyStudentRace,
   getMyStudentRaces,
@@ -52,39 +43,6 @@ import {
   getTodayInfo,
   isToday,
 } from '@/lib/week-dates'
-
-type RaceCatalogItem = {
-  id: string
-  raceName: string
-  location: string
-  country: string
-  raceDate: string
-  distance: string
-}
-
-const worldRaceCatalog: RaceCatalogItem[] = [
-  { id: 'tokyo-marathon', raceName: 'Tokyo Marathon', location: 'Tokyo', country: 'Japan', raceDate: '2026-03-01', distance: 'Marathon' },
-  { id: 'boston-marathon', raceName: 'Boston Marathon', location: 'Boston', country: 'United States', raceDate: '2026-04-20', distance: 'Marathon' },
-  { id: 'london-marathon', raceName: 'London Marathon', location: 'London', country: 'United Kingdom', raceDate: '2026-04-26', distance: 'Marathon' },
-  { id: 'berlin-marathon', raceName: 'Berlin Marathon', location: 'Berlin', country: 'Germany', raceDate: '2026-09-27', distance: 'Marathon' },
-  { id: 'chicago-marathon', raceName: 'Chicago Marathon', location: 'Chicago', country: 'United States', raceDate: '2026-10-11', distance: 'Marathon' },
-  { id: 'new-york-city-marathon', raceName: 'New York City Marathon', location: 'New York', country: 'United States', raceDate: '2026-11-01', distance: 'Marathon' },
-  { id: 'paris-marathon', raceName: 'Paris Marathon', location: 'Paris', country: 'France', raceDate: '2026-04-12', distance: 'Marathon' },
-  { id: 'gold-coast-marathon', raceName: 'Gold Coast Marathon', location: 'Gold Coast', country: 'Australia', raceDate: '2026-07-05', distance: 'Marathon' },
-  { id: 'seoul-marathon', raceName: 'Seoul Marathon', location: 'Seoul', country: 'South Korea', raceDate: '2026-03-15', distance: 'Marathon' },
-  { id: 'taipei-marathon', raceName: 'Taipei Marathon', location: 'Taipei', country: 'Taiwan', raceDate: '2026-12-20', distance: 'Marathon / Half Marathon' },
-]
-
-function formatRaceDate(date: string | null, language: string) {
-  if (!date) return '日期待確認'
-  return new Date(
-    date + 'T00:00:00'
-  ).toLocaleDateString(language, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-}
 
 export default function StudentPage() {
   const { user, isLoggedIn, isLoading, updateUser } = useAuth()
@@ -593,127 +551,19 @@ export default function StudentPage() {
   }
 
   if (isLoading || (isCoach && !accessChecked)) {
-    return <div className="flex min-h-screen items-center justify-center pt-24 text-sm font-bold text-apple-gray-500">正在確認學員資格</div>
+    return <StudentAccessLoading />
   }
 
   if (isCoach && !canAccessTraining) {
-    return <CoachStudentHandoff name={displayName} />
+    return <StudentCoachHandoffScreen name={displayName} />
   }
 
   if (!isLoggedIn || !user) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
-        <section className="px-4 py-12 sm:px-6 lg:px-8">
-          <div className="container mx-auto max-w-4xl">
-            <div className="apple-card overflow-hidden p-0">
-              <div className="grid gap-0 md:grid-cols-[1fr_0.85fr]">
-                <div className="p-8 md:p-10">
-                  <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-apple-blue">
-                    學員看板
-                  </p>
-                  <h1 className="text-3xl font-black leading-tight text-apple-gray-900 md:text-5xl">
-                    已報名學員請登入後查看課表並提交訓練回饋
-                  </h1>
-                  <p className="mt-5 text-base leading-8 text-apple-gray-600">
-                    訓練課表、訓練資料、目標賽事和個人資料都會綁定到你的報名信箱。登入後，教練同步的課表和你提交的訓練回饋才會正確儲存。
-                  </p>
-                  <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                    <Link href="/?auth=login" className="apple-button-primary inline-flex items-center justify-center gap-2 px-6 py-3">
-                      登入學員帳號
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                    <Link href="/courses" className="apple-button-outline inline-flex items-center justify-center gap-2 px-6 py-3">
-                      查看課程
-                    </Link>
-                  </div>
-                </div>
-                <div className="bg-apple-gray-950 p-8 text-white md:p-10">
-                  <h2 className="text-xl font-black">登入後開放</h2>
-                  <div className="mt-6 space-y-4">
-                    {[
-                      ['本週課表', '查看教練同步的訓練安排和當日重點。'],
-                      ['訓練回饋', '提交里程、配速、RPE、疲勞和身體感受。'],
-                      ['目標與資料', '維護比賽目標、聯絡方式和訓練溝通資料。'],
-                    ].map(([title, description]) => (
-                      <div key={title} className="rounded-2xl bg-white/10 p-4">
-                        <h3 className="font-bold">{title}</h3>
-                        <p className="mt-2 text-sm leading-6 text-white/70">{description}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    )
+    return <StudentLoginScreen />
   }
 
   if (!canAccessTraining) {
-    const waitingText = studentAccessState === 'not_enrolled'
-      ? '目前沒有有效的開課中或招生中季度報名，請先選擇課程。'
-      : studentAccessState === 'rejected'
-      ? '你的匯款資料需要補充或重新核對，請聯絡好運跑班協助處理。'
-      : studentAccessState === 'pending_transfer'
-        ? '請完成匯款並回報後五碼；財務確認入帳後將自動開通課表。'
-        : '你的匯款資料已回報，正在等待財務人工核對；確認入帳後將自動開通課表。'
-    const accessStatusLabel = studentAccessState === 'not_enrolled'
-      ? '尚無正式課程資格'
-      : studentAccessState === 'pending_review'
-      ? paymentOrderStatusLabels['zh-TW'].pending_review
-      : studentAccessState === 'pending_transfer'
-        ? paymentOrderStatusLabels['zh-TW'].pending_transfer
-        : paymentOrderStatusLabels['zh-TW'].rejected
-
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
-        <section className="px-4 py-12 sm:px-6 lg:px-8">
-            <div className="container mx-auto max-w-4xl">
-            <StudentClassHome />
-            <div className="apple-card p-8 md:p-10">
-              <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-apple-blue">
-                報名審核
-              </p>
-              <h1 className="text-3xl font-black leading-tight text-apple-gray-900 md:text-5xl">
-                課表等待開通
-              </h1>
-              <p className="mt-5 text-lg leading-8 text-apple-gray-600">
-                {waitingText}
-                {studentAccessState !== 'not_enrolled' && (STUDENT_GPS_CHECKIN_ENABLED ? ' 有效報名即可簽到、請假及由教練點名，不必等待財務核帳。' : ' 有效報名即可請假及由教練點名，不必等待財務核帳。')}
-              </p>
-              <div className="mt-8 grid gap-4 md:grid-cols-3">
-                {[
-                  ['目前狀態', accessStatusLabel],
-                  ['課表訪問', '確認後開通'],
-                  ['訓練回饋', '確認後可提交'],
-                ].map(([label, value]) => (
-                  <div key={label} className="rounded-2xl bg-apple-gray-100 p-4">
-                    <p className="text-xs font-semibold text-apple-gray-500">{label}</p>
-                    <p className="mt-2 font-bold text-apple-gray-900">{value}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                {studentAccessState !== 'not_enrolled' && <Link href="/profile#attendance-overview" className="apple-button-primary px-6 py-3">簽到與出席紀錄</Link>}
-                <Link href="/payment" className="apple-button-primary inline-flex items-center justify-center gap-2 px-6 py-3">
-                  查看匯款狀態
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a
-                  href="https://www.instagram.com/nurture.running.team/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="apple-button-outline inline-flex items-center justify-center gap-2 px-6 py-3"
-                >
-                  聯絡好運跑班
-                </a>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
-    )
+    return <StudentEnrollmentWaitScreen studentAccessState={studentAccessState} />
   }
 
   return (
@@ -804,704 +654,96 @@ export default function StudentPage() {
             </div>
           ) : null}
 
-          <section id="training-data" className="scroll-mt-28">
-            <article className="apple-card mb-6 p-6 md:p-8">
-              <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                <div>
-                  <p className="text-sm font-semibold text-apple-blue">Training data</p>
-                  <h2 className="mt-1 text-2xl font-black text-apple-gray-900">訓練資料</h2>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-apple-gray-600">
-                    用訓練負荷、完成率和體感趨勢，快速判斷這一週該推進、維持還是先恢復。
-                  </p>
-                </div>
-                <a href="#feedback" className="apple-button-secondary gap-2 px-5 py-2.5 text-sm">
-                  去回報
-                  <ArrowRight className="h-4 w-4" />
-                </a>
-              </div>
-
-              <div className="grid gap-4 xl:grid-cols-[1.05fr_1fr]">
-                <div className="rounded-3xl bg-black p-5 text-white">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-sm text-white/60">目前訓練狀態</p>
-                      <h3 className="mt-2 text-3xl font-black">{trainingStatus}</h3>
-                    </div>
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-black">
-                      {loadZone}
-                    </span>
-                  </div>
-
-                  <div className="mt-6 grid grid-cols-3 gap-3">
-                    {[
-                      { label: '負荷', value: trainingLoad || '-' },
-                      { label: '完成率', value: plans.length > 0 ? `${completionRate}%` : '-' },
-                      { label: '平均 RPE', value: averageRpe ? averageRpe.toFixed(1) : '-' },
-                    ].map((item) => (
-                      <div key={item.label} className="rounded-2xl bg-white/10 p-3">
-                        <p className="text-xs text-white/55">{item.label}</p>
-                        <p className="mt-1 text-xl font-black">{item.value}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-5 rounded-2xl bg-white/10 p-4">
-                    <p className="text-xs text-white/55">目前狀態</p>
-                    <p className="mt-1 text-sm font-semibold leading-6">{recoveryHint}</p>
-                  </div>
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {[
-                    { label: '近期里程', value: totalDistance > 0 ? `${totalDistance.toFixed(1)} km` : '先提交訓練回饋', note: language === 'en' ? `Last ${recentFeedback.length} feedback entries` : `最近 ${recentFeedback.length} 次回饋` },
-                    { label: '平均心率', value: averageHeartRate ? `${averageHeartRate}` : '回饋時可填寫', note: '來自已填寫記錄' },
-                    { label: '課表完成', value: plans.length > 0 ? `${completedPlanCount}/${plans.length}` : '待同步', note: '按訓練回饋匹配課表' },
-                    { label: '強度指數', value: intensityScore ? `${intensityScore}` : '提交 RPE 後生成', note: '由 RPE 換算' },
-                  ].map((item) => (
-                    <div key={item.label} className="rounded-2xl border border-black/10 bg-white p-4">
-                      <p className="text-xs font-semibold text-apple-gray-500">{item.label}</p>
-                      <p className="mt-2 text-2xl font-black text-apple-gray-900">{item.value}</p>
-                      <p className="mt-1 text-xs text-apple-gray-500">{item.note}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-                <div className="rounded-3xl border border-black/10 bg-white p-5">
-                  <div className="mb-5 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-apple-gray-900">近 7 次訓練負荷</p>
-                      <p className="mt-1 text-xs text-apple-gray-500">里程 × RPE，用來觀察疲勞趨勢</p>
-                    </div>
-                    <span className="rounded-full bg-apple-gray-100 px-3 py-1 text-xs font-bold text-apple-gray-600">
-                      {recentLoadItems.length || 0} 次
-                    </span>
-                  </div>
-
-                  {recentLoadItems.length > 0 ? (
-                    <div className="flex h-44 items-end gap-2">
-                      {recentLoadItems.map((item) => (
-                        <div key={item.id} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-                          <div className="flex h-32 w-full items-end rounded-full bg-apple-gray-100 px-1.5 py-1.5">
-                            <div
-                              className="w-full rounded-full bg-gradient-to-t from-apple-blue to-apple-orange"
-                              style={{ height: `${Math.max(10, Math.round((item.load / maxRecentLoad) * 100))}%` }}
-                              title={`${item.distance.toFixed(1)} km · RPE ${item.rpe ?? '-'}`}
-                            />
-                          </div>
-                          <p className="truncate text-xs font-semibold text-apple-gray-500">{item.label}</p>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded-2xl border border-dashed border-black/15 bg-apple-gray-100 p-6 text-center">
-                      <p className="font-bold text-apple-gray-900">還沒有負荷趨勢</p>
-                      <p className="mt-2 text-sm text-apple-gray-600">提交訓練回饋後，這裡會自動生成趨勢。</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="space-y-4">
-                  <div className="rounded-3xl border border-black/10 bg-white p-5">
-                    <p className="text-sm font-bold text-apple-gray-900">強度分布</p>
-                    <div className="mt-4 space-y-3">
-                      {[
-                        { label: '輕鬆 / 恢復', value: aerobicShare, color: 'bg-green-500' },
-                        { label: '節奏 / 穩態', value: tempoShare, color: 'bg-apple-blue' },
-                        { label: '高強度', value: hardShare, color: 'bg-apple-orange' },
-                      ].map((item) => (
-                        <div key={item.label}>
-                          <div className="mb-1 flex justify-between text-xs font-semibold text-apple-gray-600">
-                            <span>{item.label}</span>
-                            <span>{item.value}%</span>
-                          </div>
-                          <div className="h-2 rounded-full bg-apple-gray-100">
-                            <div className={`h-full rounded-full ${item.color}`} style={{ width: `${item.value}%` }} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="rounded-3xl bg-apple-gray-100 p-5">
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center xl:flex-col xl:items-start">
-                      <div>
-                        <p className="text-sm font-bold text-apple-gray-900">最近一次回饋</p>
-                        <p className="mt-1 text-sm leading-6 text-apple-gray-600">
-                          {latestFeedback
-                            ? `${new Date(latestFeedback.created_at).toLocaleString(language, {
-                                month: 'numeric',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })} · ${latestFeedback.distance_km ?? '-'} km · RPE ${latestFeedback.rpe ?? '-'}`
-                            : '還沒有訓練回饋，完成一次訓練後從下方提交即可。'}
-                        </p>
-                      </div>
-                      <span className="inline-flex w-fit rounded-full bg-white px-3 py-1 text-xs font-bold text-apple-gray-700">
-                        {latestFeedback?.status === 'reviewed' ? '教練已看' : latestFeedback ? '等待教練查看' : '待開始'}
-                      </span>
-                    </div>
-                    {latestFeedback?.feeling && (
-                      <p data-training-feedback translate={language === 'en' ? 'no' : undefined} className="mt-4 whitespace-pre-line rounded-2xl bg-white p-4 text-sm leading-6 text-apple-gray-700">
-                        {localizeTrainingFeedback(latestFeedback.feeling, language)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </article>
-          </section>
+          <StudentTrainingDataPanel
+            language={language}
+            trainingStatus={trainingStatus}
+            loadZone={loadZone}
+            trainingLoad={trainingLoad}
+            planCount={plans.length}
+            completionRate={completionRate}
+            averageRpe={averageRpe}
+            recoveryHint={recoveryHint}
+            totalDistance={totalDistance}
+            recentFeedbackCount={recentFeedback.length}
+            averageHeartRate={averageHeartRate}
+            completedPlanCount={completedPlanCount}
+            intensityScore={intensityScore}
+            recentLoadItems={recentLoadItems}
+            maxRecentLoad={maxRecentLoad}
+            aerobicShare={aerobicShare}
+            tempoShare={tempoShare}
+            hardShare={hardShare}
+            latestFeedback={latestFeedback}
+          />
 
           <div className="grid min-w-0 gap-6 lg:grid-cols-[0.95fr_1.05fr]">
             <section className="min-w-0 space-y-6">
-              <article id="training-plan" className="apple-card scroll-mt-28 p-6 md:p-8">
-                <div className="mb-6 flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-apple-blue">
-                      {t.schedule.dateRange} · {formatWeekRange(todayInfo.weekStart, language)}
-                    </p>
-                    <h2 className="mt-2 text-2xl font-black text-apple-gray-900">
-                      {t.schedule.thisWeeksPlan}
-                    </h2>
-                    <p className="mt-2 text-sm font-semibold text-apple-gray-600">
-                      {formatTodayLabel(todayInfo.todayIso, language)}
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-black px-4 py-2 text-sm font-semibold text-white">
-                    {latestPlan ? '已同步' : '待同步'}
-                  </span>
-                </div>
-
-                {latestPlan ? (
-                  <div className={`rounded-3xl p-5 ${todayPlan ? 'bg-black text-white' : 'bg-apple-gray-100 text-apple-gray-900'}`}>
-                    {todayPlan && (
-                      <span className="mb-3 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-black">
-                        {t.schedule.todaysWorkout}
-                      </span>
-                    )}
-                    <p className="text-sm font-bold opacity-80">{latestPlan.workout_date}</p>
-                    <p className="mt-2 text-2xl font-black">{latestPlan.target}</p>
-                    <p className={`mt-2 ${todayPlan ? 'text-white/80' : 'text-apple-gray-600'}`}>
-                      {latestPlan.pace || '配速由教練視狀態調整'}
-                    </p>
-                    <p className={`mt-4 rounded-2xl p-4 text-sm leading-6 ${todayPlan ? 'bg-white/10 text-white/85' : 'bg-white text-apple-gray-600'}`}>
-                      {latestPlan.note || '完成後請回報 RPE、實際里程、心率與感受。'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="rounded-3xl bg-apple-gray-100 p-6">
-                    <p className="text-sm font-semibold text-apple-blue">
-                      {isLoadingData ? '同步中' : '尚未同步課表'}
-                    </p>
-                    <h2 className="mt-2 text-2xl font-black text-apple-gray-900">
-                      {t.schedule.unsyncedThisWeekPlan}
-                    </h2>
-                    <p className="mt-3 leading-7 text-apple-gray-600">
-                      {coachBound
-                        ? '教練已綁定，課表尚未同步。請等待教練派發本週課表，你仍然可以提交自主訓練回饋。'
-                        : '如已報名但看不到資料，請用報名信箱登入，並聯絡教練確認帳號綁定。你仍然可以提交自主訓練回饋。'}
-                    </p>
-                    <a href="#feedback" className="mt-5 inline-flex rounded-full bg-black px-5 py-2 text-sm font-bold text-white">
-                      提交自主訓練回饋
-                    </a>
-                  </div>
-                )}
-
-                <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                  {[
-                    { icon: Route, label: '訓練類型', value: todayPlan ? t.schedule.todaysWorkout : latestPlan?.target ? '本週訓練' : '自主回饋' },
-                    { icon: Timer, label: t.schedule.dateRange, value: formatWeekRange(todayInfo.weekStart, language) },
-                    { icon: CalendarDays, label: '教練', value: coachStatusText },
-                  ].map((item) => (
-                    <div key={item.label} className="rounded-2xl border border-black/10 bg-white p-4">
-                      <item.icon className="mb-3 h-5 w-5 text-apple-gray-700" />
-                      <p className="text-xs text-apple-gray-500">{item.label}</p>
-                      <p className="mt-1 font-bold text-apple-gray-900">{item.value}</p>
-                    </div>
-                  ))}
-                </div>
-              </article>
+              <StudentTrainingPlanPanel
+                t={t}
+                todayInfo={todayInfo}
+                language={language}
+                latestPlan={latestPlan}
+                todayPlan={todayPlan}
+                isLoadingData={isLoadingData}
+                coachBound={coachBound}
+                coachStatusText={coachStatusText}
+              />
 
 
-              <article id="goals" className="apple-card scroll-mt-28 p-6 md:p-8">
-                <div className="mb-6 flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-apple-blue">Global race goals</p>
-                    <h2 className="mt-1 text-2xl font-black text-apple-gray-900">我的目標賽事</h2>
-                    <p className="mt-2 text-sm leading-6 text-apple-gray-600">
-                      中籤後把賽事加入面板，教練之後可以圍繞目標比賽調整訓練節奏。
-                    </p>
-                  </div>
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-black text-white">
-                    <Trophy className="h-6 w-6" />
-                  </div>
-                </div>
+              <StudentRaceGoalsPanel
+                language={language}
+                studentRaces={studentRaces}
+                selectedRaceId={selectedRaceId}
+                setSelectedRaceId={setSelectedRaceId}
+                setRaceError={setRaceError}
+                setRaceMessage={setRaceMessage}
+                handleAddRace={handleAddRace}
+                isAddingRace={isAddingRace}
+                isCustomRace={isCustomRace}
+                customRace={customRace}
+                updateCustomRace={updateCustomRace}
+                selectedCatalogRace={selectedCatalogRace}
+                raceMessage={raceMessage}
+                raceError={raceError}
+                handleRemoveRace={handleRemoveRace}
+              />
 
-                {studentRaces.length > 0 ? (
-                  <div className="mb-6 space-y-3">
-                    {studentRaces.map((race) => (
-                      <div key={race.id} className="rounded-2xl border border-black/10 bg-white p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <h3 className="font-bold text-apple-gray-900">{race.race_name}</h3>
-                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-apple-gray-600">
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="h-3.5 w-3.5" />
-                                {race.location}{race.country ? ', ' + race.country : ''}
-                              </span>
-                              <span>{formatRaceDate(race.race_date, language)}</span>
-                              <span>{race.distance || '距離待確認'}</span>
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveRace(race.id)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white text-apple-gray-600 transition hover:bg-red-50 hover:text-red-600"
-                            aria-label="移除賽事"
-                            title="移除賽事"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                        <div className="mt-3 inline-flex rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-700">
-                          已中籤
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="mb-6 rounded-3xl border border-dashed border-black/15 bg-white p-6 text-center">
-                    <Globe2 className="mx-auto mb-3 h-8 w-8 text-apple-gray-400" />
-                    <p className="font-bold text-apple-gray-900">還沒有目標賽事</p>
-                    <p className="mt-2 text-sm leading-6 text-apple-gray-600">選擇一個全球賽事，或手動輸入你已中籤的比賽。</p>
-                  </div>
-                )}
-
-                <div className="rounded-3xl bg-apple-gray-100 p-4">
-                  <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-                    <label className="block">
-                      <span className="mb-2 block text-sm font-semibold text-apple-gray-700">選擇賽事</span>
-                      <select
-                        value={selectedRaceId}
-                        onChange={(event) => {
-                          setSelectedRaceId(event.target.value)
-                          setRaceError('')
-                          setRaceMessage('')
-                        }}
-                        className="apple-input bg-white"
-                      >
-                        {worldRaceCatalog.map((race) => (
-                          <option key={race.id} value={race.id}>
-                            {race.raceName} · {race.location}
-                          </option>
-                        ))}
-                        <option value="custom">自訂其他賽事</option>
-                      </select>
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={handleAddRace}
-                      disabled={isAddingRace}
-                      className="apple-button-primary gap-2 px-5 py-3 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <Plus className="h-4 w-4" />
-                      {isAddingRace ? '添加中...' : '加入面板'}
-                    </button>
-                  </div>
-
-                  {isCustomRace ? (
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <input value={customRace.raceName} onChange={(event) => updateCustomRace('raceName', event.target.value)} placeholder="賽事名稱" className="apple-input bg-white" />
-                      <input value={customRace.distance} onChange={(event) => updateCustomRace('distance', event.target.value)} placeholder="距離" className="apple-input bg-white" />
-                      <input value={customRace.location} onChange={(event) => updateCustomRace('location', event.target.value)} placeholder="城市" className="apple-input bg-white" />
-                      <input value={customRace.country} onChange={(event) => updateCustomRace('country', event.target.value)} placeholder="國家 / 地區" className="apple-input bg-white" />
-                      <input type="date" value={customRace.raceDate} onChange={(event) => updateCustomRace('raceDate', event.target.value)} className="apple-input bg-white sm:col-span-2" />
-                    </div>
-                  ) : (
-                    <div className="mt-4 rounded-2xl bg-white p-4 text-sm leading-6 text-apple-gray-600">
-                      {selectedCatalogRace.location}, {selectedCatalogRace.country} · {formatRaceDate(selectedCatalogRace.raceDate, language)} · {selectedCatalogRace.distance}
-                    </div>
-                  )}
-
-                  {raceMessage && <p className="mt-4 rounded-2xl bg-green-50 p-3 text-sm font-semibold text-green-800">{raceMessage}</p>}
-                  {raceError && <p className="mt-4 rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">{raceError}</p>}
-                </div>
-                <div className="mt-4">
-                  <RaceResultUpload />
-                </div>
-              </article>
-
-              <article className="apple-card min-w-0 overflow-hidden p-6 md:p-8">
-                <div className="mb-5">
-                  <h2 className="text-xl font-bold text-apple-gray-900">{t.schedule.thisWeeksPlan}</h2>
-                  <p className="mt-2 text-sm font-semibold text-apple-gray-600">
-                    {t.schedule.dateRange} · {formatWeekRange(todayInfo.weekStart, language)}
-                  </p>
-                  <p className="mt-1 text-sm text-apple-gray-500">
-                    {formatTodayLabel(todayInfo.todayIso, language)}
-                  </p>
-                </div>
-                {groupedPlans.length > 0 ? (
-                  <div className="space-y-5">
-                    {groupedPlans.map((group) => (
-                      <div key={group.week} className="min-w-0 rounded-3xl border border-black/10 bg-white p-5">
-                        <div className="mb-4 flex items-center justify-end gap-3">
-                          <div className="flex items-center gap-2">
-                            <p className="hidden text-xs font-semibold text-apple-gray-500 sm:block">橫向滑動查看</p>
-                            <button
-                              type="button"
-                              onClick={() => scrollPlanTrack(group.week, 'left')}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white text-apple-gray-700 transition hover:bg-apple-gray-100"
-                              aria-label={language === 'en' ? `Scroll week ${group.week} plan left` : `向左查看第 ${group.week} 週課表`}
-                            >
-                              <ChevronLeft className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => scrollPlanTrack(group.week, 'right')}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/10 bg-white text-apple-gray-700 transition hover:bg-apple-gray-100"
-                              aria-label={language === 'en' ? `Scroll week ${group.week} plan right` : `向右查看第 ${group.week} 週課表`}
-                            >
-                              <ChevronRight className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </div>
-                        <div
-                          id={`week-plan-track-${group.week}`}
-                          className="flex max-w-full min-w-0 snap-x gap-3 overflow-x-auto overscroll-x-contain scroll-smooth pb-2"
-                        >
-                          {group.plans.map((workout) => (
-                            <div
-                              key={workout.id}
-                              className={`w-[220px] shrink-0 snap-start rounded-2xl p-4 sm:w-[240px] ${
-                                isToday(workout.workout_date, todayInfo.todayIso)
-                                  ? 'bg-black text-white'
-                                  : 'bg-apple-gray-100 text-apple-gray-900'
-                              }`}
-                            >
-                              <div className="mb-3 flex items-start justify-between gap-3">
-                                <p className="text-sm font-bold">{workout.workout_date}</p>
-                                {isToday(workout.workout_date, todayInfo.todayIso) && (
-                                  <span className="rounded-full bg-white px-2 py-1 text-[11px] font-bold text-black">
-                                    {t.schedule.todaysWorkout}
-                                  </span>
-                                )}
-                              </div>
-                              <p className={`text-sm leading-6 ${isToday(workout.workout_date, todayInfo.todayIso) ? 'text-white/85' : 'text-apple-gray-700'}`}>
-                                {workout.target}
-                              </p>
-                              {workout.pace && (
-                                <p className={`mt-3 rounded-full px-3 py-1 text-xs font-semibold ${isToday(workout.workout_date, todayInfo.todayIso) ? 'bg-white/15 text-white' : 'bg-white text-apple-gray-600'}`}>
-                                  {workout.pace}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="rounded-3xl border border-dashed border-black/15 bg-white p-6 text-center">
-                    <p className="font-bold text-apple-gray-900">{t.schedule.unsyncedThisWeekPlan}</p>
-                    <p className="mt-2 text-sm leading-6 text-apple-gray-600">
-                      如果你已經報名，請先確認登入的是報名信箱；仍看不到資料時，請聯絡教練綁定帳號。你仍然可以提交自主訓練回饋。
-                    </p>
-                  </div>
-                )}
-              </article>
+              <StudentWeekPlanPanel
+                t={t}
+                todayInfo={todayInfo}
+                language={language}
+                groupedPlans={groupedPlans}
+                scrollPlanTrack={scrollPlanTrack}
+              />
             </section>
 
-            <section id="feedback" className="apple-card scroll-mt-28 p-6 md:p-8">
-              <div className="mb-6 flex items-center gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white">
-                  <MessageSquareText className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-sm text-apple-gray-500">完成後回報</p>
-                  <h2 className="text-2xl font-black text-apple-gray-900">今日訓練感受</h2>
-                </div>
-              </div>
-
-              {!isLoggedIn && (
-                <div className="mb-5 rounded-3xl bg-amber-50 p-4 text-sm leading-6 text-amber-800">
-                  請先登入報名信箱。登入後提交的訓練回饋才會同步給教練。
-                </div>
-              )}
-
-              <form
-                className="space-y-5"
-                onSubmit={handleSubmit}
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {[
-                    { key: 'distance', label: '實際里程', placeholder: '填寫實際里程', icon: Route },
-                    { key: 'duration', label: '完成時間', placeholder: '填寫完成時間', icon: Timer },
-                    { key: 'pace', label: '平均配速', placeholder: '填寫平均配速', icon: Activity },
-                    { key: 'heartRate', label: '平均心率', placeholder: '填寫平均心率', icon: HeartPulse },
-                  ].map((field) => (
-                    <label key={field.key} className="block">
-                      <span className="mb-2 block text-sm font-semibold text-apple-gray-700">
-                        {field.label}
-                      </span>
-                      <div className="relative">
-                        <field.icon className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray-400" />
-                        <input
-                          value={feedback[field.key as keyof typeof feedback] as string}
-                          onChange={(event) =>
-                            updateField(field.key as keyof typeof feedback, event.target.value)
-                          }
-                          placeholder={field.placeholder}
-                          className="apple-input !pl-11"
-                        />
-                      </div>
-                    </label>
-                  ))}
-                </div>
-
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-apple-gray-700">
-                    RPE 體感強度：{feedback.rpe}
-                  </span>
-                  <input
-                    type="range"
-                    min="1"
-                    max="10"
-                    value={feedback.rpe}
-                    onChange={(event) => updateField('rpe', Number(event.target.value))}
-                    className="w-full"
-                  />
-                  <div className="mt-1 flex justify-between text-xs text-apple-gray-500">
-                    <span>很輕鬆</span>
-                    <span>剛剛好</span>
-                    <span>非常吃力</span>
-                  </div>
-                </label>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-apple-gray-700">睡眠質量</span>
-                    <select
-                      value={feedback.sleepQuality}
-                      onChange={(event) => updateField('sleepQuality', event.target.value)}
-                      className="apple-input"
-                    >
-                      <option value="很好">很好</option>
-                      <option value="普通">普通</option>
-                      <option value="偏差">偏差</option>
-                      <option value="很差">很差</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-apple-gray-700">疲勞程度</span>
-                    <select
-                      value={feedback.fatigueLevel}
-                      onChange={(event) => updateField('fatigueLevel', event.target.value)}
-                      className="apple-input"
-                    >
-                      <option value="輕鬆">輕鬆</option>
-                      <option value="普通">普通</option>
-                      <option value="偏疲勞">偏疲勞</option>
-                      <option value="非常疲勞">非常疲勞</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-apple-gray-700">是否完成原計畫</span>
-                    <select
-                      value={feedback.completedOriginalPlan}
-                      onChange={(event) => updateField('completedOriginalPlan', event.target.value)}
-                      className="apple-input"
-                    >
-                      <option value="完成原計畫">完成原計畫</option>
-                      <option value="部分完成">部分完成</option>
-                      <option value="改為輕鬆跑">改為輕鬆跑</option>
-                      <option value="未完成 / 休息">未完成 / 休息</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-apple-gray-700">疼痛 / 不適位置</span>
-                    <input
-                      value={feedback.painLocation}
-                      onChange={(event) => updateField('painLocation', event.target.value)}
-                      placeholder="例如：右小腿、左膝；沒有可留空"
-                      className="apple-input"
-                    />
-                  </label>
-                </div>
-
-                <label className="block">
-                  <div className="mb-2 flex items-center justify-between gap-3">
-                    <span className="text-sm font-semibold text-apple-gray-700">訓練感受</span>
-                  </div>
-                  <textarea
-                    value={feedback.feeling}
-                    onChange={(event) => updateField('feeling', event.target.value)}
-                    rows={5}
-                    placeholder="填寫訓練感受"
-                    className="apple-input resize-none"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-apple-gray-700">備註</span>
-                  <textarea
-                    value={feedback.note}
-                    onChange={(event) => updateField('note', event.target.value)}
-                    rows={3}
-                    placeholder="例如：今天臨時加班、天氣很熱、補給不足等"
-                    className="apple-input resize-none"
-                  />
-                </label>
-
-                <label className="block rounded-3xl border border-dashed border-black/20 bg-white p-5">
-                  <span className="mb-2 block text-sm font-semibold text-apple-gray-700">記錄跑步截圖檔名</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(event) => updateField('screenshotName', event.target.files?.[0]?.name || '')}
-                    aria-label="記錄跑步截圖檔名"
-                    className="peer sr-only"
-                  />
-                  <span className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-black px-4 py-2 text-sm font-semibold text-white peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-apple-blue">{language === 'en' ? 'Choose image' : '選擇圖片'}</span>
-                  <span className="mt-2 block break-words text-sm text-apple-gray-600" translate={feedback.screenshotName ? 'no' : undefined}>{feedback.screenshotName || (language === 'en' ? 'No image selected' : '尚未選擇圖片')}</span>
-                  <span className="mt-2 block text-xs leading-5 text-apple-gray-500">
-                    選擇圖片僅記錄檔名，不會上傳圖片。請在上方填寫里程、配速與心率。
-                  </span>
-                </label>
-
-                {submitted && (
-                  <div className="flex items-start gap-3 rounded-3xl bg-green-50 p-4 text-green-800">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5" />
-                    <p className="text-sm leading-6">
-                      已提交。教練端的「今日待處理」會看到這筆回饋，並依照 RPE 與感受調整下一次課表。
-                    </p>
-                  </div>
-                )}
-
-                {submitError && (
-                  <div className="rounded-3xl bg-red-50 p-4 text-sm leading-6 text-red-700">
-                    {submitError}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting || isLoading}
-                  className="apple-button-primary w-full gap-2 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Send className="h-4 w-4" />
-                  {isSubmitting ? '提交中...' : '提交給教練'}
-                </button>
-              </form>
-            </section>
+            <StudentFeedbackForm
+              isLoggedIn={isLoggedIn}
+              feedback={feedback}
+              language={language}
+              submitted={submitted}
+              submitError={submitError}
+              isSubmitting={isSubmitting}
+              isLoading={isLoading}
+              updateField={updateField}
+              handleSubmit={handleSubmit}
+            />
           </div>
 
         </div>
       </section>
 
-      {isSettingsOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-4 py-6 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="student-settings-title"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setIsSettingsOpen(false)
-            }
-          }}
-        >
-          <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl md:p-8">
-            <div className="mb-6 flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-apple-blue">Account settings</p>
-                <h2 id="student-settings-title" className="mt-1 text-2xl font-black text-apple-gray-900">
-                  設定
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-apple-gray-600">
-                  這裡只放影響訓練溝通的資料，儲存後會同步給教練端查看。
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(false)}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-black/10 bg-white text-xl leading-none text-apple-gray-500 transition hover:bg-apple-gray-100 hover:text-apple-gray-900"
-                aria-label="關閉設定"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="mb-5 rounded-2xl bg-apple-gray-100 px-4 py-3 text-sm text-apple-gray-600">
-              登入信箱：{user?.email || '-'}
-            </div>
-
-            <form onSubmit={handleSaveSettings} className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-apple-gray-700">姓名</span>
-                  <input
-                    value={profileForm.name}
-                    onChange={(event) => updateProfileField('name', event.target.value)}
-                    className="apple-input"
-                    placeholder="你的稱呼"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-apple-gray-700">手機 / 聯絡方式</span>
-                  <input
-                    value={profileForm.phone}
-                    onChange={(event) => updateProfileField('phone', event.target.value)}
-                    className="apple-input"
-                    placeholder="方便教練聯絡"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-apple-gray-700">目前 PB</span>
-                  <input
-                    value={profileForm.pb}
-                    onChange={(event) => updateProfileField('pb', event.target.value)}
-                    className="apple-input"
-                    placeholder="目前 PB"
-                  />
-                </label>
-              </div>
-
-              {settingsMessage && (
-                <p className="rounded-2xl bg-green-50 p-3 text-sm font-semibold text-green-800">
-                  {settingsMessage}
-                </p>
-              )}
-              {settingsError && (
-                <p className="rounded-2xl bg-red-50 p-3 text-sm font-semibold text-red-700">
-                  {settingsError}
-                </p>
-              )}
-
-              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setIsSettingsOpen(false)}
-                  className="apple-button-outline px-6 py-2.5 text-sm"
-                >
-                  取消
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSavingSettings}
-                  className="apple-button-primary gap-2 px-6 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Settings className="h-4 w-4" />
-                  {isSavingSettings ? '儲存中...' : '儲存設定'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <StudentSettingsDialog
+        open={isSettingsOpen}
+        email={user?.email}
+        profileForm={profileForm}
+        settingsMessage={settingsMessage}
+        settingsError={settingsError}
+        isSavingSettings={isSavingSettings}
+        onClose={() => setIsSettingsOpen(false)}
+        onChange={updateProfileField}
+        onSubmit={handleSaveSettings}
+      />
     </div>
   )
 }
