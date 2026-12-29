@@ -41,9 +41,17 @@ function environment(fail = false) {
     '@/lib/course-seasons': seasons, '@/lib/goodluck-data': data,
   }
   const exports = {} as { PATCH(request: Request): Promise<Response> }
-  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, {
-    exports, process, require: (name: string) => name in mocks ? mocks[name] : name.startsWith('@/') ? {} : require(name),
-  })
+  const cache = new Map<string, unknown>()
+  const load = (file: string) => {
+    if (cache.has(file)) return cache.get(file)
+    const moduleExports = {}
+    cache.set(file, moduleExports)
+    vm.runInNewContext(ts.transpileModule(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, {
+      exports: moduleExports, process, require: (name: string) => name in mocks ? mocks[name] : name.startsWith('@/') ? load(`${name.slice(2)}.ts`) : require(name),
+    })
+    return moduleExports
+  }
+  Object.assign(exports, load('app/api/admin/route.ts'))
   return { rows, writes: () => writes, save: (entries: unknown) => exports.PATCH(new Request('https://example.com', { method: 'PATCH', body: JSON.stringify({ action: 'save_site_contents', entries }) })) }
 }
 

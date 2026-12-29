@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { getCourseCoachAvatarPresentation } from '../lib/course-coach-avatar.ts'
 import { getImageCropGeometry } from '../lib/image-crop.ts'
+import { readAdminContentManagerSource } from './read-admin-content-manager.mts'
 
 test('課程依訓練營、地點、教練順序閱讀，移除本季訓練藍圖', () => {
   const source = readFileSync(new URL('../app/courses/[slug]/CourseDetailClient.tsx', import.meta.url), 'utf8')
@@ -69,7 +70,7 @@ test('小圖不人工放大成假高清，無效尺寸會明確拒絕', () => {
 })
 
 test('後台與前台共用頭像預覽，裁切上傳重設焦點並沿用受保護儲存', () => {
-  const admin = readFileSync(new URL('../components/admin/AdminContentManager.tsx', import.meta.url), 'utf8')
+  const admin = readAdminContentManagerSource()
   const crop = readFileSync(new URL('../components/admin/CroppableImageInput.tsx', import.meta.url), 'utf8')
   const api = readFileSync(new URL('../app/api/admin/upload/route.ts', import.meta.url), 'utf8')
   assert.match(admin, /preview=\{<CourseCoachAvatar/)
@@ -82,8 +83,8 @@ test('後台與前台共用頭像預覽，裁切上傳重設焦點並沿用受�
   assert.match(api, /只有超級管理員可以上傳網站媒體/)
 })
 
-test('公開教練資料儲存可建立尚未進入資料庫的新教練', () => {
-  const api = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+test('公開教練資料儲存可建立尚未進入資料庫的新教練', async () => {
+  const api = (await import('./read-admin-api.mts')).readAdminApiSource()
   const actionStart = api.indexOf("body.action === 'save_coach_public_profile'")
   const actionEnd = api.indexOf("body.action === 'save_site_content'", actionStart)
   const saveAction = api.slice(actionStart, actionEnd)

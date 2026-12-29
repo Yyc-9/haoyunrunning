@@ -154,7 +154,7 @@ test('後台訂單可用 studentType 或學員身分判斷新生', () => {
 test('正式總覽只把新生報名傳給渠道統計，並帶上新生舊生欄位', async () => {
   const { readFileSync } = await import('node:fs')
   const overview = readFileSync(new URL('../components/admin/AdminSeasonOverview.tsx', import.meta.url), 'utf8')
-  const adminRoute = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+  const adminRoute = (await import('./read-admin-api.mts')).readAdminApiSource()
   const cache = readFileSync(new URL('../lib/admin-dashboard-cache.ts', import.meta.url), 'utf8')
   const statsPanel = readFileSync(new URL('../components/admin/AdminRegistrationChannelStats.tsx', import.meta.url), 'utf8')
   assert.match(overview, /summarizeNewStudentRegistrationChannels/)

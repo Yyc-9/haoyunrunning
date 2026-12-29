@@ -2,7 +2,9 @@
 
 import { confirmAdminWorkspaceChange } from '@/lib/admin-unsaved-changes'
 
-import AdminPaymentDisplay from '@/components/admin/AdminPaymentDisplay'
+import { AdminCoachAccountsPanel } from '@/components/admin/AdminCoachAccountsPanel'
+import { AdminPaymentAccountsPanel } from '@/components/admin/AdminPaymentAccountsPanel'
+import { AdminStudentsPanel } from '@/components/admin/AdminStudentsPanel'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAdminVisualViewport } from '@/components/admin/use-admin-visual-viewport'
 import { useLanguage } from '@/app/language-context'
@@ -19,212 +21,54 @@ import {
   LayoutDashboard,
   Loader2,
   MessageCircleWarning,
-  ShieldCheck,
   Landmark,
   PanelsTopLeft,
   UserCog,
   UsersRound,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import type { CourseSeason } from '@/lib/course-seasons'
 import type { CourseBillingConfig } from '@/lib/course-pricing'
 import type { CourseOverride, SiteContent } from '@/lib/site-content'
 import AdminContentManager from '@/components/admin/AdminContentManager'
 import AdminEnrollmentAnalytics from '@/components/admin/AdminEnrollmentAnalytics'
 import AdminProductWorkspace from '@/components/admin/AdminProductWorkspace'
-import type { AdminEditableProduct, ProductEditState } from '@/lib/admin-products'
+import type { ProductEditState } from '@/lib/admin-products'
 import AdminBankReconciliation from '@/components/admin/AdminBankReconciliation'
 import AdminCoachDuty from '@/components/admin/AdminCoachDuty'
-import AdminCoachCreator from '@/components/admin/AdminCoachCreator'
 import AdminAccountManager from '@/components/admin/AdminAccountManager'
-import AdminStudentEditor from '@/components/admin/AdminStudentEditor'
 import AdminSeasonOverview from '@/components/admin/AdminSeasonOverview'
 import AdminFeedback, { FeedbackOverview, useFeedbackSummary } from '@/components/admin/AdminFeedback'
 import AdminMobileDashboard from '@/components/admin/AdminMobileDashboard'
-import { paymentOrderStatusLabels, type PaymentOrderStatus } from '@/lib/payment'
 import { announceSiteContentUpdated } from '@/lib/site-content-sync'
 import { readStoredSupabaseSession } from '@/lib/signed-in-view-cache'
 import { clearAdminDashboardCache, hydrateAdminDashboard, readCachedAdminDashboard, writeAdminDashboardCache } from '@/lib/admin-dashboard-cache'
+import type {
+  AdminDashboardPayload,
+  AdminCoachAccount,
+  CourseCapacityRow,
+  CourseSeasonSyncSource,
+  AdminCourseSummary,
+  AdminStudent,
+  AdminCoach,
+  AdminOrder,
+  AdminProduct,
+  PaymentAccount,
+} from '@/lib/admin-dashboard-types'
+
+export type {
+  AdminDashboardPayload,
+  AdminCoachAccount,
+  CourseCapacityRow,
+  CourseSeasonSyncSource,
+  AdminCourseSummary,
+  AdminStudent,
+  AdminCoach,
+  AdminOrder,
+  AdminProduct,
+  PaymentAccount,
+}
 
 type AdminTab = 'overview' | 'students' | 'coachAttendance' | 'coachAccounts' | 'seasons' | 'products' | 'content' | 'reconciliation' | 'paymentAccounts' | 'feedback' | 'accounts'
-
-export type AdminDashboardPayload = {
-  admin: { id: string; email: string; name: string; role: string }
-  overview: {
-    studentCount: number
-    coachCount: number
-    pendingOrderCount: number
-    approvedOrderCount: number
-    unopenedPlanCount: number
-    recentFeedbackCount: number
-    productCount: number
-    lowStockCount: number
-    paymentAccountCount: number
-    openAttendanceAnomalyCount?: number
-  }
-  students: AdminStudent[]
-  coaches: AdminCoach[]
-  orders: AdminOrder[]
-  courseCapacity: CourseCapacityRow[]
-  courseSeasons: CourseSeason[]
-  seasonSyncSources: CourseSeasonSyncSource[]
-  products: AdminProduct[]
-  paymentAccounts: PaymentAccount[]
-  siteContent: SiteContent
-  courses: AdminCourseSummary[]
-  coachOptions: Array<{ id: string; name: string; email: string }>
-  coachAccounts: AdminCoachAccount[]
-  coachPublicProfiles: Array<{ coachKey: string; displayName: string; ownerProfileId: string | null; verificationEmail: string }>
-  details?: 'pending' | 'ready'
-}
-
-export type AdminCoachAccount = {
-  id: string
-  coachKey: string
-  name: string
-  email: string
-  profileId: string | null
-  role: 'student' | 'coach' | 'admin' | null
-  status: 'pending' | 'enabled' | 'disabled'
-  registered: boolean | null
-  emailConfirmed: boolean | null
-  boundStudentCount: number
-  courses: string
-  publicProfileName: string
-  publicCoachKey: string
-  createdAt: string
-  updatedAt: string
-  enabledAt: string | null
-  disabledAt: string | null
-}
-
-type CourseCapacityRow = {
-  slug: string
-  name: string
-  seasonId: string
-  seasonName: string
-  capacity: number
-  registeredCount: number
-  paidCount: number
-  pendingTransferCount: number
-  pendingReviewCount: number
-  remaining: number
-}
-
-export type CourseSeasonSyncSource = {
-  id: string
-  seasonId: string
-  provider: 'google_sheets'
-  spreadsheetId: string
-  sourceUrl: string
-  active: boolean
-  lastSyncedAt: string | null
-  lastResult: Record<string, unknown>
-  lastError: string
-  updatedAt: string
-}
-
-type AdminCourseSummary = {
-  slug: string
-  name: string
-  weekday: string
-  location: string
-  period: string
-  classTime: string
-  meetingPoint: string
-  feeNote: string
-  campaignLabel: string
-  slogan: string
-  targetAudience: string
-  focus: string
-  benefits: string[]
-  trainingItems: string[]
-  suitableFor: string[]
-  enrollmentNote: string
-  signupUrl: string
-  coachKeys: string[]
-}
-
-export type AdminStudent = {
-  id: string
-  name: string
-  email: string
-  program: string
-  paymentStatus: string
-  paymentCourse: string
-  planEnabled: boolean
-  lastFeedbackAt: string | null
-  createdAt: string
-  bindings: Array<{ id: string; coachId: string; coachName: string; coachEmail: string }>
-  boundCoachNames: string
-}
-
-export type AdminCoach = {
-  id: string
-  name: string
-  email: string
-  role: 'coach' | 'admin'
-  coachEnabled: boolean
-  boundStudentCount: number
-  courses: string
-  publicCoachKey: string
-  publicProfileName: string
-  createdAt: string
-}
-
-export type AdminOrder = {
-  id: string
-  orderKind: 'course' | 'shop'
-  orderNumber: string
-  studentName: string
-  email: string
-  courseName: string
-  courseSlug: string
-  seasonId: string
-  seasonName: string
-  amountText: string
-  transferLastFive: string
-  status: PaymentOrderStatus
-  submittedAt: string
-  notes: string
-  reviewNote: string | null
-  paymentReference: string
-  paymentChannelLabel: string
-  assignedAccount: string
-  inventoryReserved: boolean
-  items: string[]
-  registrationDetails: Array<{ label: string; value: string }>
-  registrationChannel?: string | null
-  studentType?: 'new' | 'returning' | null
-  attendanceAnomalies: Array<{
-    attendanceId: string
-    sessionDate: string
-    billingStartSessionDate: string
-    status: 'open' | 'resolved'
-    outcome: '' | 'supplement_paid' | 'waived'
-    resolutionNote: string
-    resolvedAt: string | null
-    markedAt: string
-  }>
-  openAttendanceAnomalyCount: number
-}
-
-export type AdminProduct = AdminEditableProduct
-
-export type PaymentAccount = {
-  id: string
-  label: string
-  account_name: string
-  bank_name: string
-  bank_code: string
-  account_number: string
-  active: boolean
-  weight: number
-  last_assigned_at: string | null
-  created_at: string
-}
-
-const statusLabels = paymentOrderStatusLabels['zh-TW']
 
 const tabs: Array<{ id: AdminTab; group: string; label: string; description: string; icon: typeof LayoutDashboard }> = [
   { id: 'overview', group: '', label: '總覽', description: '掌握待處理事項、報名與營運概況。', icon: LayoutDashboard },
@@ -240,17 +84,6 @@ const tabs: Array<{ id: AdminTab; group: string; label: string; description: str
   { id: 'accounts', group: '系統', label: '帳號與權限', description: '管理超級管理員授權與帳號診斷。', icon: UserCog },
 ]
 
-function formatDate(value: string | null | undefined, language: string) {
-  if (!value) return '暫無資料'
-
-  return new Intl.DateTimeFormat(language, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value))
-}
 
 async function getAccessToken() {
   if (!supabase) return null
@@ -742,138 +575,18 @@ export default function AdminDashboardClient() {
             {activeTab === 'feedback' && data ? <AdminFeedback /> : null}
 
           {activeTab === 'students' && data && data.details !== 'pending' ? (
-            <section className="apple-card overflow-hidden">
-              {editingStudentId ? <div className="space-y-3 border-b p-5"><button type="button" className="apple-button-outline" onClick={() => { if (confirmAdminWorkspaceChange()) setEditingStudentId('') }}>關閉學員編輯</button><AdminStudentEditor key={editingStudentId} studentId={editingStudentId} onSaved={async () => { await loadDashboard(true) }} /></div> : null}
-              <div className="border-b border-black/10 p-5">
-                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                  <div>
-                    <h2 className="text-xl font-black text-apple-gray-900">學員管理</h2>
-                    <p className="mt-1 text-sm text-apple-gray-600">顯示所有學員、綁定教練、匯款狀態、課表狀態與最近訓練回饋。</p>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_160px] lg:w-[520px]">
-                    <input
-                      value={studentQuery}
-                      onChange={(event) => setStudentQuery(event.target.value)}
-                      placeholder="搜尋姓名、信箱、教練或課程"
-                      className="apple-input"
-                    />
-                    <select
-                      value={studentPlanFilter}
-                      onChange={(event) => setStudentPlanFilter(event.target.value as typeof studentPlanFilter)}
-                      className="apple-input"
-                    >
-                      <option value="all">全部課表</option>
-                      <option value="enabled">已開通</option>
-                      <option value="missing">未開通</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-              <p className="border-b border-black/10 px-5 py-3 text-sm leading-6 text-apple-gray-600">
-                如需調整任課教練，請到季度管理修改班級；臨時代班請在「出勤與代班」處理。
-                <Link href="/coach/attendance" className="apple-button-outline ml-3">全班點名管理</Link>
-              </p>
-              <div className="divide-y divide-black/10 md:hidden">
-                {filteredStudents.map((student) => (
-                  <article key={student.id} className="space-y-5 p-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <h3 className="font-black text-apple-gray-900"><button type="button" className="underline" onClick={() => { if (confirmAdminWorkspaceChange()) setEditingStudentId(student.id) }}>{student.name}</button></h3>
-                        <p className="mt-1 break-all text-sm leading-6 text-apple-gray-600">{student.email || '未提供信箱'}</p>
-                      </div>
-                      <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${student.planEnabled ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                        {student.planEnabled ? '課表已開通' : '課表未開通'}
-                      </span>
-                    </div>
-
-                    <dl className="grid gap-4 text-sm sm:grid-cols-2">
-                      <div>
-                        <dt className="text-xs font-bold text-apple-gray-500">綁定教練</dt>
-                        <dd className="mt-1 leading-6 text-apple-gray-800">{student.boundCoachNames || '尚未綁定'}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs font-bold text-apple-gray-500">報名課程</dt>
-                        <dd className="mt-1 leading-6 text-apple-gray-800">{student.program || student.paymentCourse || '尚無課程'}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs font-bold text-apple-gray-500">匯款狀態</dt>
-                        <dd className="mt-2">
-                          <span className="inline-flex whitespace-nowrap rounded-full bg-apple-gray-100 px-3 py-1 text-xs font-bold text-apple-gray-700">
-                            {statusLabels[student.paymentStatus as PaymentOrderStatus] || student.paymentStatus}
-                          </span>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs font-bold text-apple-gray-500">最近回饋</dt>
-                        <dd className="mt-1 tabular-nums text-apple-gray-700">{formatDate(student.lastFeedbackAt, language)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs font-bold text-apple-gray-500">建立時間</dt>
-                        <dd className="mt-1 tabular-nums text-apple-gray-700">{formatDate(student.createdAt, language)}</dd>
-                      </div>
-                    </dl>
-
-                    <div>
-                      <p className="mb-2 text-xs font-bold text-apple-gray-500">綁定操作</p>
-                      {renderStudentBindingControls(student)}
-                    </div>
-                  </article>
-                ))}
-              </div>
-
-              <div className="hidden overflow-x-auto md:block" role="region" aria-label="學員管理表格" tabIndex={0}>
-                <table className="w-full min-w-[1520px] table-fixed text-left text-sm">
-                  <colgroup>
-                    <col className="w-[120px]" />
-                    <col className="w-[210px]" />
-                    <col className="w-[160px]" />
-                    <col className="w-[210px]" />
-                    <col className="w-[170px]" />
-                    <col className="w-[120px]" />
-                    <col className="w-[160px]" />
-                    <col className="w-[180px]" />
-                    <col className="w-[190px]" />
-                  </colgroup>
-                  <thead className="bg-apple-gray-100 text-apple-gray-600">
-                    <tr>
-                      {['姓名', '信箱', '綁定教練', '報名課程', '匯款狀態', '課表', '最近回饋', '建立時間', '綁定操作'].map((header) => (
-                        <th key={header} className="whitespace-nowrap px-4 py-3 font-bold">{header}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/10">
-                    {filteredStudents.map((student) => (
-                      <tr key={student.id} className="align-top">
-                        <td className="break-words px-4 py-4 leading-6 font-bold text-apple-gray-900"><button type="button" className="underline" onClick={() => { if (confirmAdminWorkspaceChange()) setEditingStudentId(student.id) }}>{student.name}</button><button type="button" className="mt-2 block text-xs text-apple-blue" onClick={() => { if (confirmAdminWorkspaceChange()) setEditingStudentId(student.id) }}>編輯資料與備註</button></td>
-                        <td className="truncate px-4 py-4 text-apple-gray-600" title={student.email || undefined}>{student.email || '-'}</td>
-                        <td className="px-4 py-4 leading-6 text-apple-gray-700">{student.boundCoachNames || '尚未綁定'}</td>
-                        <td className="px-4 py-4 leading-6 text-apple-gray-600">{student.program || student.paymentCourse || '-'}</td>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex whitespace-nowrap rounded-full bg-apple-gray-100 px-3 py-1 text-xs font-bold text-apple-gray-700">
-                            {statusLabels[student.paymentStatus as PaymentOrderStatus] || student.paymentStatus}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className={`inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${student.planEnabled ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                            {student.planEnabled ? '已開通' : '未開通'}
-                          </span>
-                        </td>
-                        <td className="whitespace-normal break-words px-4 py-4 leading-6 tabular-nums text-apple-gray-600">{formatDate(student.lastFeedbackAt, language)}</td>
-                        <td className="whitespace-normal break-words px-4 py-4 leading-6 tabular-nums text-apple-gray-600">{formatDate(student.createdAt, language)}</td>
-                        <td className="px-4 py-4">
-                          {renderStudentBindingControls(student)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {filteredStudents.length === 0 ? (
-                <div className="p-8 text-center text-sm font-semibold text-apple-gray-500">
-                  沒有符合條件的學員。
-                </div>
-              ) : null}
-            </section>
+            <AdminStudentsPanel
+              language={language}
+              filteredStudents={filteredStudents}
+              studentQuery={studentQuery}
+              setStudentQuery={setStudentQuery}
+              studentPlanFilter={studentPlanFilter}
+              setStudentPlanFilter={setStudentPlanFilter}
+              editingStudentId={editingStudentId}
+              setEditingStudentId={setEditingStudentId}
+              loadDashboard={loadDashboard}
+              renderStudentBindingControls={renderStudentBindingControls}
+            />
           ) : null}
 
           {activeTab === 'accounts' && data ? <AdminAccountManager onOpenCoaches={() => setActiveTab('coachAccounts')} onOpenSeasons={() => setActiveTab('seasons')} /> : null}
@@ -888,145 +601,25 @@ export default function AdminDashboardClient() {
             </section>
           ) : null}
           {activeTab === 'coachAccounts' && data ? (
-            <section className="apple-card overflow-hidden">
-              <div className="p-5"><AdminCoachCreator runAction={runAction} /></div>
-              {data.details === 'pending' ? <ListsPending /> : <>
-              <div className="border-b border-black/10 bg-apple-gray-100 p-5">
-                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                  <div>
-                    <p className="text-xs font-black tracking-wide text-apple-gray-500">教練</p>
-                    <h2 className="mt-1 text-xl font-black text-apple-gray-900">教練帳號</h2>
-                    <p className="mt-1 max-w-3xl text-sm leading-6 text-apple-gray-600">管理員只需登記既有公開教練資料的登入信箱；已註冊帳號會在信箱已驗證後原子連結，未註冊者會等首次登入，不會替他建立帳號或寄送郵件。</p>
-                    <div className="mt-3 flex flex-wrap gap-2 text-xs font-black">
-                      <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-800">已啟用 {enabledCoachAccountCount}</span>
-                      <span className="rounded-full bg-amber-100 px-3 py-1.5 text-amber-800">待啟用 {pendingCoachAccountCount}</span>
-                      <span className="rounded-full bg-black/5 px-3 py-1.5 text-apple-gray-700">共 {data.coachAccounts.length} 筆登記</span>
-                    </div>
-                  </div>
-                  <div className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)_auto] lg:min-w-[560px]">
-                    <select
-                      value={selectedCoachAccountKey}
-                      onChange={(event) => {
-                        const coachKey = event.target.value
-                        const profile = availableCoachAccountProfiles.find((item) => item.coachKey === coachKey)
-                        setSelectedCoachAccountKey(coachKey)
-                        setSelectedCoachAccountEmail(profile?.verificationEmail ?? '')
-                      }}
-                      className="apple-input min-w-0 bg-white py-2.5 text-sm"
-                      aria-label="選擇要登記的公開教練身份"
-                    >
-                      <option value="">{availableCoachAccountProfiles.length ? '選擇要登記的教練' : '目前沒有待登記的公開教練'}</option>
-                      {availableCoachAccountProfiles.map((profile) => (
-                        <option key={profile.coachKey} value={profile.coachKey}>{profile.displayName}</option>
-                      ))}
-                    </select>
-                    <input
-                      type="email"
-                      value={selectedCoachAccountEmail}
-                      onChange={(event) => setSelectedCoachAccountEmail(event.target.value)}
-                      placeholder="教練登入信箱"
-                      className="apple-input min-w-0 bg-white py-2.5 text-sm"
-                      aria-label="教練登入信箱"
-                    />
-                    <button
-                      type="button"
-                      onClick={registerCoachAccount}
-                      disabled={!selectedCoachAccountKey || !selectedCoachAccountEmail.trim() || updatingId === 'register-coach-account'}
-                      className="apple-button-primary gap-2 whitespace-nowrap px-5 py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {updatingId === 'register-coach-account' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                      登記教練帳號
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-b border-black/10 p-5">
-                <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-                  <div>
-                    <h2 className="text-xl font-black text-apple-gray-900">已登記帳號</h2>
-                    <p className="mt-1 text-sm text-apple-gray-600">名冊會顯示全部已登記信箱，包括尚未註冊、尚未驗證及明確停用的帳號。停用不會因日後登入自動恢復。</p>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-[minmax(220px,1fr)_150px] lg:w-[520px]">
-                    <input
-                      value={coachQuery}
-                      onChange={(event) => setCoachQuery(event.target.value)}
-                      placeholder="搜尋姓名、信箱或課程"
-                      className="apple-input"
-                    />
-                    <select
-                      value={coachStatusFilter}
-                      onChange={(event) => setCoachStatusFilter(event.target.value as typeof coachStatusFilter)}
-                      className="apple-input"
-                      aria-label="篩選教練帳號狀態"
-                    >
-                      <option value="all">全部狀態</option>
-                      <option value="enabled">已啟用</option>
-                      <option value="pending">待啟用</option>
-                      <option value="disabled">已停用</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <div className="divide-y divide-black/10">
-                {filteredCoachAccounts.map((account) => {
-                  const isLegacy = account.id.startsWith('legacy:')
-                  const statusLabel = account.status === 'enabled' ? '教練已啟用' : account.status === 'disabled' ? '已停用' : '待啟用'
-                  const statusClass = account.status === 'enabled' ? 'bg-emerald-50 text-emerald-700' : account.status === 'disabled' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'
-                  return (
-                    <article key={account.id} className="p-4 sm:p-5">
-                      <div className="grid gap-4 xl:grid-cols-[minmax(220px,1fr)_minmax(180px,1fr)_minmax(220px,1.1fr)_minmax(190px,auto)] xl:items-center">
-                        <div className="min-w-0">
-                          <div className="flex items-start justify-between gap-3 xl:block">
-                            <div className="min-w-0">
-                              <h3 className="truncate font-black text-apple-gray-900">{account.name}</h3>
-                              <p className="mt-1 truncate text-sm text-apple-gray-500">{account.email || '未提供信箱'}</p>
-                            </div>
-                            <span className={'shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ' + statusClass}>{statusLabel}</span>
-                          </div>
-                          <p className="mt-2 text-xs text-apple-gray-500">{account.registered === null ? '帳號狀態暫不可查' : account.registered ? (account.emailConfirmed ? '已註冊 · 信箱已驗證' : '已註冊 · 等待信箱驗證') : '尚未註冊，等待首次登入'}{account.role === 'admin' ? ' · 管理員權限保留' : ''}</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-3 rounded-xl bg-apple-gray-50 p-3 text-sm">
-                          <div><p className="text-xs font-bold text-apple-gray-400">綁定學員</p><p className="mt-1 font-black text-apple-gray-900">{account.boundStudentCount} 位</p></div>
-                          <div><p className="text-xs font-bold text-apple-gray-400">建立時間</p><p className="mt-1 text-xs font-semibold leading-5 text-apple-gray-700">{formatDate(account.createdAt, language)}</p></div>
-                          <div className="col-span-2"><p className="text-xs font-bold text-apple-gray-400">負責課程</p><p className="mt-1 break-words font-semibold leading-5 text-apple-gray-700">{account.courses || '暫無資料'}</p></div>
-                        </div>
-                        <label className="block min-w-0">
-                          <span className="mb-2 block text-xs font-bold text-apple-gray-500">公開教練身份</span>
-                          <select
-                            value={account.publicCoachKey}
-                            disabled={account.status !== 'enabled' || !account.profileId || isLegacy || updatingId === 'coach-profile-' + account.profileId}
-                            onChange={(event) => runAction('coach-profile-' + account.profileId, { action: 'link_coach_public_profile', userId: account.profileId, coachKey: event.target.value })}
-                            className="apple-input w-full min-w-0 py-2.5 text-sm disabled:opacity-50"
-                            aria-label={language === 'en' ? `Set the public coach profile for ${account.name}` : '設定 ' + account.name + ' 的公開教練身份'}
-                          >
-                            <option value="">尚未連結</option>
-                            {data.coachPublicProfiles.map((profile) => <option key={profile.coachKey} value={profile.coachKey}>{profile.displayName}{profile.ownerProfileId && profile.ownerProfileId !== account.profileId ? '（已連結其他帳號）' : ''}</option>)}
-                          </select>
-                        </label>
-                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-                          {account.role === 'admin' ? (
-                            <button type="button" disabled className="w-full rounded-xl border border-black/10 bg-apple-gray-100 px-4 py-2.5 text-sm font-bold text-apple-gray-500">保留管理員權限（不可停用）</button>
-                          ) : isLegacy ? (
-                            <p className="rounded-xl bg-apple-gray-50 px-4 py-2.5 text-center text-xs font-semibold leading-5 text-apple-gray-500">完成資料庫登記後可管理狀態</p>
-                          ) : account.status === 'disabled' ? (
-                            <button type="button" disabled={updatingId === account.id} onClick={() => runAction(account.id, { action: 'set_coach_account_status', allowlistId: account.id, enabled: true })} className="w-full rounded-xl bg-black px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">重新啟用</button>
-                          ) : (
-                            <button type="button" disabled={updatingId === account.id} onClick={() => void runAction(account.id, { action: 'set_coach_account_status', allowlistId: account.id, enabled: false })} className="w-full rounded-xl border border-red-200 px-4 py-2.5 text-sm font-bold text-red-700 disabled:cursor-not-allowed disabled:opacity-40">停用教練帳號</button>
-                          )}
-                          {account.status === 'pending' && account.registered && account.emailConfirmed && !isLegacy ? (
-                            <button type="button" disabled={updatingId === 'activate-' + account.id} onClick={() => runAction('activate-' + account.id, { action: 'set_coach_account_status', allowlistId: account.id, enabled: true })} className="w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800 disabled:cursor-not-allowed disabled:opacity-40">檢查並啟用</button>
-                          ) : null}
-                        </div>
-                      </div>
-                    </article>
-                  )
-                })}
-              </div>
-              {filteredCoachAccounts.length === 0 ? <div className="p-8 text-center text-sm font-semibold text-apple-gray-500">目前沒有符合條件的教練帳號。</div> : null}
-              </>}
-            </section>
+            <AdminCoachAccountsPanel
+              language={language}
+              data={data}
+              runAction={runAction}
+              updatingId={updatingId}
+              selectedCoachAccountKey={selectedCoachAccountKey}
+              setSelectedCoachAccountKey={setSelectedCoachAccountKey}
+              selectedCoachAccountEmail={selectedCoachAccountEmail}
+              setSelectedCoachAccountEmail={setSelectedCoachAccountEmail}
+              registerCoachAccount={registerCoachAccount}
+              availableCoachAccountProfiles={availableCoachAccountProfiles}
+              enabledCoachAccountCount={enabledCoachAccountCount}
+              pendingCoachAccountCount={pendingCoachAccountCount}
+              coachQuery={coachQuery}
+              setCoachQuery={setCoachQuery}
+              coachStatusFilter={coachStatusFilter}
+              setCoachStatusFilter={setCoachStatusFilter}
+              filteredCoachAccounts={filteredCoachAccounts}
+            />
           ) : null}
 
           {activeTab === 'products' && data && data.details !== 'pending' ? (
@@ -1062,84 +655,16 @@ export default function AdminDashboardClient() {
 	          ) : null}
 
           {activeTab === 'paymentAccounts' && data && data.details !== 'pending' ? (
-	            <section className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]"><div className="lg:col-span-2"><AdminPaymentDisplay /></div>
-	              <div className="apple-card p-5">
-	                <h2 className="text-xl font-black text-apple-gray-900">新增收款帳戶</h2>
-	                <p className="mt-1 text-sm leading-6 text-apple-gray-600">帳戶池供管理員整理銀行對帳通道；商城買家會在結帳頁看到目前的好運官方匯款資料，不會看到內部帳戶分配結果。</p>
-	                <div className="mt-5 grid gap-3">
-	                  {[
-	                    ['label', '通道名稱，例如 A 帳戶'],
-	                    ['accountName', '戶名'],
-	                    ['bankName', '銀行名稱'],
-	                    ['bankCode', '銀行代碼，可留空'],
-	                    ['accountNumber', '收款帳號'],
-	                    ['weight', '分配權重'],
-	                  ].map(([field, placeholder]) => (
-	                    <input
-	                      key={field}
-	                      value={accountForm[field as keyof typeof accountForm]}
-	                      onChange={(event) => setAccountForm((current) => ({ ...current, [field]: field === 'weight' ? event.target.value.replace(/\D/g, '') : event.target.value }))}
-	                      placeholder={placeholder}
-	                      inputMode={field === 'weight' ? 'numeric' : undefined}
-	                      className="apple-input"
-	                    />
-	                  ))}
-	                </div>
-	                <button
-	                  type="button"
-	                  onClick={createPaymentAccount}
-	                  disabled={updatingId === 'create-payment-account'}
-	                  className="apple-button-primary mt-4 w-full gap-2 disabled:cursor-not-allowed disabled:opacity-50"
-	                >
-	                  <Landmark className="h-4 w-4" />
-	                  新增帳戶
-	                </button>
-	              </div>
-
-	              <div className="apple-card overflow-hidden">
-	                <div className="border-b border-black/10 p-5">
-	                  <h2 className="text-xl font-black text-apple-gray-900">收款帳戶池</h2>
-	                  <p className="mt-1 text-sm text-apple-gray-600">供課程與商城匯款對帳使用；商城付款完成後仍採跑班自取。</p>
-	                </div>
-	                {data.paymentAccounts.length === 0 ? (
-	                  <div className="p-10 text-center text-sm font-semibold text-apple-gray-500">
-	                    還沒有收款帳戶。
-	                  </div>
-	                ) : (
-	                  <div className="divide-y divide-black/10">
-	                    {data.paymentAccounts.map((account) => (
-	                      <article key={account.id} className="p-5">
-	                        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-	                          <div>
-	                            <div className="mb-2 flex flex-wrap items-center gap-2">
-	                              <span className={`rounded-full px-3 py-1 text-xs font-bold ${account.active ? 'bg-emerald-50 text-emerald-700' : 'bg-apple-gray-100 text-apple-gray-500'}`}>
-	                                {account.active ? '啟用中' : '已停用'}
-	                              </span>
-	                              <span className="rounded-full bg-apple-gray-100 px-3 py-1 text-xs font-bold text-apple-gray-600">權重 {account.weight}</span>
-	                            </div>
-	                            <h3 className="text-lg font-black text-apple-gray-900">{account.label}</h3>
-	                            <p className="mt-2 text-sm leading-6 text-apple-gray-600">
-	                              {account.bank_name}{account.bank_code ? ` (${account.bank_code})` : ''} · {account.account_name}
-	                            </p>
-	                            <p className="mt-1 break-all text-sm font-bold text-apple-gray-900">{account.account_number}</p>
-	                            <p className="mt-1 text-xs text-apple-gray-500">最近分配：{formatDate(account.last_assigned_at, language)}</p>
-	                          </div>
-	                          <button
-	                            type="button"
-	                            disabled={updatingId === `account-${account.id}`}
-	                            onClick={() => runAction(`account-${account.id}`, { action: 'toggle_payment_account', accountId: account.id, active: !account.active })}
-	                            className="rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-bold text-apple-gray-800 transition hover:bg-apple-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
-	                          >
-	                            {account.active ? '停用' : '啟用'}
-	                          </button>
-	                        </div>
-	                      </article>
-	                    ))}
-	                  </div>
-	                )}
-	              </div>
-	            </section>
-	          ) : null}
+            <AdminPaymentAccountsPanel
+              language={language}
+              paymentAccounts={data.paymentAccounts}
+              accountForm={accountForm}
+              setAccountForm={setAccountForm}
+              createPaymentAccount={createPaymentAccount}
+              updatingId={updatingId}
+              runAction={runAction}
+            />
+          ) : null}
           </div>
 
         </div>

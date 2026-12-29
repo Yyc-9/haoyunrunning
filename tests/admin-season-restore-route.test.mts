@@ -5,20 +5,28 @@ import vm from 'node:vm'
 import test from 'node:test'
 const require=createRequire(import.meta.url)
 const ts=require('typescript')
-const source=readFileSync(new URL('../app/api/admin/route.ts',import.meta.url),'utf8')
 function harness(role:string|null,actor='real-admin',rpcError:unknown=null){
  const calls:Array<{name:string;args:Record<string,unknown>}>=[];let guards=0
- const route={} as {PATCH:(request:Request)=>Promise<Response>}
- vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{
-  exports:route,require(name:string){
-   if(name==='next/server')return {NextResponse:{json:Response.json}}
-   if(name==='@/lib/admin-auth')return {getAdminProfile:async()=>role==='admin'?{id:actor}:null}
-   if(name==='@/lib/supabase-server')return {getAuthedUser:async()=>role?{id:actor}:null,supabaseAdmin:{rpc:async(name:string,args:Record<string,unknown>)=>{calls.push({name,args});return {error:rpcError}}}}
-   if(name==='@/lib/season-write-guard')return {archivedSeasonResponse:async()=>{guards++;return Response.json({error:'archived'},{status:409})}}
-   // Other business branches are not invoked by these authorization/restore cases.
-   return {}
-  },
- })
+ const cache=new Map<string,unknown>()
+ const load=(file:string)=>{
+  if(cache.has(file))return cache.get(file)
+  const moduleExports={}
+  cache.set(file,moduleExports)
+  vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,{
+   exports:moduleExports,require(name:string){
+    if(name==='next/server')return {NextResponse:{json:Response.json}}
+    if(name==='@/lib/admin-auth')return {getAdminProfile:async()=>role==='admin'?{id:actor}:null}
+    if(name==='@/lib/supabase-server')return {getAuthedUser:async()=>role?{id:actor}:null,supabaseAdmin:{rpc:async(name:string,args:Record<string,unknown>)=>{calls.push({name,args});return {error:rpcError}}}}
+    if(name==='@/lib/season-write-guard')return {archivedSeasonResponse:async()=>{guards++;return Response.json({error:'archived'},{status:409})}}
+    if(name==='@/app/api/admin/admin-shared')return load('app/api/admin/admin-shared.ts')
+    if(name.startsWith('@/app/api/admin/'))return {getAdminOverview:async()=>Response.json({}),getAdminDashboard:async()=>Response.json({}),handleSeasonPatch:async()=>null,handleCoachPatch:async()=>null,handleOrderPatch:async()=>null,handleProductPatch:async()=>null,handleContentPatch:async()=>null,handlePaymentAccountPatch:async()=>null}
+    // Other business branches are not invoked by these authorization/restore cases.
+    return {}
+   },
+  })
+  return moduleExports
+ }
+ const route=load('app/api/admin/route.ts') as {PATCH:(request:Request)=>Promise<Response>}
  return {calls,guards:()=>guards,patch:(body:unknown)=>route.PATCH(new Request('https://example.invalid/api/admin',{method:'PATCH',body:JSON.stringify(body)}))}
 }
 const restore={action:'restore_course_season',seasonId:'11111111-1111-4111-8111-111111111111',reason:' Correct history '}

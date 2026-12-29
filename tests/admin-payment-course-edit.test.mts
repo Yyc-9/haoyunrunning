@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { reconcileCourseField } from '../lib/admin-course-edit-state.ts'
+import { readAdminApiSource } from './read-admin-api.mts'
 
 test('刷新或舊季度資料不能覆蓋同一課程未儲存的新名稱', () => {
   const old = { name: '第三季舊名稱' }
@@ -13,7 +14,7 @@ test('刷新或舊季度資料不能覆蓋同一課程未儲存的新名稱', ()
 })
 
 test('入帳接口只開放管理員，要求實收確認和備註並沿用原子名額檢查', () => {
-  const api = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+  const api = readAdminApiSource()
   assert.match(api, /export async function PATCH[\s\S]*?requireAdmin\(request\)/)
   assert.match(api, /body.confirmReceipt !== true \|\| !reviewNote/)
   assert.match(api, /rpc\('approve_course_enrollment'/)
@@ -27,7 +28,7 @@ test('入帳接口只開放管理員，要求實收確認和備註並沿用原�
 })
 
 test('課程名稱依季度顯示，保存後同步統計與報名列表', () => {
-  const api = readFileSync(new URL('../app/api/admin/route.ts', import.meta.url), 'utf8')
+  const api = readAdminApiSource()
   assert.match(api, /courseName: courseSeasons.find[\s\S]*?courseOverrides\[order.course_slug/)
   const dashboard = readFileSync(new URL('../app/admin/AdminDashboardClient.tsx', import.meta.url), 'utf8')
   assert.match(dashboard, /courseCapacity: current.courseCapacity.map/)

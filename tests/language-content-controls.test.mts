@@ -189,7 +189,7 @@ test('訓練日程內容資料會補齊常見問題與頁尾重點', async () =>
   assert.equal(fromRows.coursesPage.faqTitle, '報名前常見問題')
   assert.equal(fromRows.coursesPage.faqs.length, 5)
 
-  const admin = readFileSync(new URL('../components/admin/AdminContentManager.tsx', import.meta.url), 'utf8')
+  const admin = (await import('./read-admin-content-manager.mts')).readAdminContentManagerSource()
   const publicPage = readFileSync(new URL('../components/CoursesSection.tsx', import.meta.url), 'utf8')
 
   assert.match(admin, /coursesPage\.faqs/)
@@ -214,7 +214,7 @@ test('學員見證成長路徑有獨立且安全的主視覺', async () => {
   assert.match(fallback.testimonialPathHero, /^\/site-visuals\//)
   assert.equal(customized.testimonialPathHero, '/uploads/testimonial-path.webp')
 
-  const admin = readFileSync(new URL('../components/admin/AdminContentManager.tsx', import.meta.url), 'utf8')
+  const admin = (await import('./read-admin-content-manager.mts')).readAdminContentManagerSource()
   const publicPage = readFileSync(new URL('../app/testimonials/page.tsx', import.meta.url), 'utf8')
 
   assert.match(admin, /value=\{pageMedia\.testimonialPathHero\}/)
@@ -231,7 +231,7 @@ test('商店使用目前核准主視覺且關於我們只移除下方品牌故�
     shopHero: 'https://vmnbthmssiizbsvzeahz.supabase.co/storage/v1/object/public/site-media/pages/2026-07-24/a75fcf26-acc9-4d99-a993-6c81971301ee.webp',
   })
   const aboutPage = readFileSync(new URL('../app/about/page.tsx', import.meta.url), 'utf8')
-  const admin = readFileSync(new URL('../components/admin/AdminContentManager.tsx', import.meta.url), 'utf8')
+  const admin = (await import('./read-admin-content-manager.mts')).readAdminContentManagerSource()
 
   assert.equal(media.shopHero, '/site-visuals/hero-2026/shop-hero-02.jpg')
   assert.equal(replacedMedia.shopHero, '/site-visuals/hero-2026/shop-hero-02.jpg')
