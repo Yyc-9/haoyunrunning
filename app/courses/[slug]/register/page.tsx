@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { allCourses } from '@/lib/goodluck-data'
 import { getPublicCourseBySlug } from '@/lib/managed-courses-server'
 import CourseRegistrationClient from './CourseRegistrationClient'
+import { getPublicRegistrationSnapshot } from '@/lib/public-registration-server'
 import { coursePublicPath, coursePublicSlug, courseStorageSlug } from '@/lib/public-course-slugs'
 import { displayTaipeiSpelling } from '@/lib/taipei-display'
 
@@ -37,5 +38,14 @@ export default async function CourseRegistrationPage({ params, searchParams }: C
   const { slug } = await params
   const seasonCode = requestedSeason((await searchParams).season)
   if (coursePublicSlug(slug) !== slug) redirect(coursePublicPath(slug, '/register', seasonCode))
-  return <CourseRegistrationClient slug={courseStorageSlug(slug)} seasonCode={seasonCode} />
+  const storageSlug = courseStorageSlug(slug)
+  const snapshot = await getPublicRegistrationSnapshot(storageSlug, seasonCode)
+  return (
+    <CourseRegistrationClient
+      slug={storageSlug}
+      seasonCode={seasonCode}
+      initialAvailability={snapshot?.availability ?? null}
+      initialPricingOptions={snapshot?.pricingOptions ?? null}
+    />
+  )
 }

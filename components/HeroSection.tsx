@@ -21,7 +21,8 @@ export default function HeroSection({ initialImages }: HeroSectionProps) {
   // Keep server and client initial styles identical. Reduced-motion preferences
   // are only available in the browser, so branching `initial` on that value
   // causes a hydration mismatch for people who disable motion system-wide.
-  const entrance = { opacity: 0, y: 22 }
+  // Start visible so the first HTML paint is not an empty hero while JS loads.
+  const entrance = { opacity: 1, y: 22 }
   const entranceTransition = (duration: number, delay: number) =>
     prefersReducedMotion
       ? { duration: 0 }
@@ -82,7 +83,7 @@ export default function HeroSection({ initialImages }: HeroSectionProps) {
       </motion.div>
 
       <motion.aside
-        initial={{ opacity: 0, rotate: -2, y: 18 }}
+        initial={{ opacity: 1, rotate: -2, y: 18 }}
         animate={{ opacity: 1, rotate: 2, y: 0 }}
         transition={entranceTransition(0.62, 0.4)}
         className="home-hero-story-stamp"

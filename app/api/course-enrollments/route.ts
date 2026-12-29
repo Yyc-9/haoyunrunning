@@ -1,6 +1,7 @@
 import { registrationQuestionAnswer } from '@/lib/course-registration-question'
 import { SEAT_HOLDING_STATUSES, courseSeatAvailability } from '@/lib/course-capacity'
 import { NextRequest, NextResponse } from 'next/server'
+import { revalidateTag } from 'next/cache'
 import { COURSE_CAPACITY, courseEnrollmentPayload } from '@/lib/course-registration'
 import {
   invoiceDeliveryOptions,
@@ -69,9 +70,21 @@ async function loadPublishedRegistrationCoaches() {
   return registrationChannelCoachOptions(Object.values(coachPublicProfilesFromRows(data as CoachPublicProfileRow[])))
 }
 
+export const dynamic = 'force-dynamic'
+
+const privateNoStoreHeaders = {
+  'Cache-Control': 'private, no-store, max-age=0',
+  'CDN-Cache-Control': 'no-store',
+  'Vercel-CDN-Cache-Control': 'no-store',
+}
+
+function privateJson(body: unknown, status = 200) {
+  return NextResponse.json(body, { status, headers: privateNoStoreHeaders })
+}
+
 export async function GET(request: NextRequest) {
   if (!supabaseAdmin) {
-    return NextResponse.json({ error: 'Supabase 尚未設定。' }, { status: 500 })
+    return privateJson({ error: 'Supabase 尚未設定。' }, 500)
   }
 
   const { searchParams } = new URL(request.url)
@@ -79,7 +92,7 @@ export async function GET(request: NextRequest) {
   const seasonCode = cleanText(searchParams.get('season'), 20)
   const resolved = await resolveEnrollmentCourse(courseSlug, seasonCode)
   if (!resolved) {
-    return NextResponse.json({ error: seasonCode ? '找不到這個可插班的課程。' : '找不到這個課程。' }, { status: 404 })
+    return privateJson({ error: seasonCode ? '找不到這個可插班的課程。' : '找不到這個課程。' }, 404)
   }
   const { season: currentSeason } = resolved
 
@@ -104,7 +117,7 @@ export async function GET(request: NextRequest) {
   ])
 
   if (paidResult.error || pendingReviewResult.error || registeredResult.error) {
-    return NextResponse.json({ error: paidResult.error?.message || pendingReviewResult.error?.message || registeredResult.error?.message }, { status: 500 })
+    return privateJson({ error: paidResult.error?.message || pendingReviewResult.error?.message || registeredResult.error?.message }, 500)
   }
 
   const capacity = currentSeason.courseCapacities[courseSlug] ?? COURSE_CAPACITY
@@ -120,12 +133,12 @@ export async function GET(request: NextRequest) {
   try {
     pricingOptions = getCoursePricingOptions(currentSeason.courseBillingConfigs[courseSlug])
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : '課次設定讀取失敗。' }, { status: 400 })
+    return privateJson({ error: error instanceof Error ? error.message : '課次設定讀取失敗。' }, 400)
   }
 
   const user = await getAuthedUser(request.headers.get('authorization'))
   if (!user?.email) {
-    return NextResponse.json({ availability, pricingOptions, enrollment: null, legacyStudent: null })
+    return privateJson({ availability, pricingOptions, enrollment: null, legacyStudent: null })
   }
 
   const email = user.email.trim().toLowerCase()
@@ -144,10 +157,10 @@ export async function GET(request: NextRequest) {
   ])
 
   if (enrollmentResult.error || legacyResult.error) {
-    return NextResponse.json({ error: enrollmentResult.error?.message || legacyResult.error?.message }, { status: 500 })
+    return privateJson({ error: enrollmentResult.error?.message || legacyResult.error?.message }, 500)
   }
 
-  return NextResponse.json({
+  return privateJson({
     availability,
     pricingOptions,
     enrollment: enrollmentResult.data ? courseEnrollmentPayload(enrollmentResult.data) : null,
@@ -468,6 +481,7 @@ export async function POST(request: NextRequest) {
       await awardProfileBadge(enrolledProfile.id, 'first-course', `完成 ${data.preferred_course || '課程'} 報名`)
     }
 
+    revalidateTag('site-content')
     return NextResponse.json({ enrollment: courseEnrollmentPayload(data) }, { status: 201 })
   }
 

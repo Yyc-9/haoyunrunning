@@ -44,7 +44,17 @@ function formatEnrollmentDate(date: string, language: Language) {
   }).format(new Date(`${date}T12:00:00+08:00`))
 }
 
-export default function CourseRegistrationClient({ slug, seasonCode = '' }: { slug: string; seasonCode?: string }) {
+export default function CourseRegistrationClient({
+  slug,
+  seasonCode = '',
+  initialAvailability = null,
+  initialPricingOptions = null,
+}: {
+  slug: string
+  seasonCode?: string
+  initialAvailability?: CourseAvailability | null
+  initialPricingOptions?: CoursePricingOptions | null
+}) {
   const { language } = useLanguage()
   const { courses, lateJoinCourses, lateJoinSeason } = useSiteContent()
   const { user, isLoggedIn, isLoading: isAuthLoading } = useAuth()
@@ -55,11 +65,11 @@ export default function CourseRegistrationClient({ slug, seasonCode = '' }: { sl
     return courses.find((item) => item.slug === slug)
   }, [courses, lateJoinCourses, lateJoinSeason?.code, seasonCode, slug])
   const enrollmentSeason = course?.lateJoin ? course.seasonCode || seasonCode : ''
-  const [availability, setAvailability] = useState<CourseAvailability | null>(null)
-  const [pricingOptions, setPricingOptions] = useState<CoursePricingOptions | null>(null)
+  const [availability, setAvailability] = useState<CourseAvailability | null>(initialAvailability)
+  const [pricingOptions, setPricingOptions] = useState<CoursePricingOptions | null>(initialPricingOptions)
   const [enrollment, setEnrollment] = useState<MyCourseEnrollment | null>(null)
   const [legacyStudent, setLegacyStudent] = useState<LegacyStudentStatus>({ matched: false, name: '' })
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!initialPricingOptions)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')

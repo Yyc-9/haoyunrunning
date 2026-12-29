@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 test('商店桌面商品圖片與資訊區有各自的穩定排版', () => {
-  const page = readFileSync(new URL('../app/shop/page.tsx', import.meta.url), 'utf8')
+  const page = readFileSync(new URL('../app/shop/ShopCatalogClient.tsx', import.meta.url), 'utf8')
   const css = readFileSync(new URL('../app/shop/shop-catalog.css', import.meta.url), 'utf8')
 
   assert.match(page, /import '\.\/shop-catalog\.css'/)
@@ -20,7 +20,7 @@ test('商店桌面商品圖片與資訊區有各自的穩定排版', () => {
 })
 
 test('商店搜尋、分類與排序保留可辨識的操作名稱與狀態', () => {
-  const page = readFileSync(new URL('../app/shop/page.tsx', import.meta.url), 'utf8')
+  const page = readFileSync(new URL('../app/shop/ShopCatalogClient.tsx', import.meta.url), 'utf8')
   assert.match(page, /className="sr-only">搜尋商品/)
   assert.match(page, /role="group" aria-label="商品分類"/)
   assert.match(page, /aria-pressed=\{!category\}/)

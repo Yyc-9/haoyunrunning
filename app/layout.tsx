@@ -12,7 +12,7 @@ import { SiteContentProvider } from './site-content-provider'
 import { getPublicSiteContent } from '@/lib/public-site-content-server'
 import { supabaseProjectRef } from '@/lib/signed-in-view-cache'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 30
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://nurturerunningteam.com'),
