@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
+import { Barlow, Barlow_Condensed, Noto_Sans_TC } from 'next/font/google'
 import './globals.css'
 import './home-mobile-background.css'
+import './redesign.css'
 import NavigationWrapper from '@/components/NavigationWrapper'
 import Footer from '@/components/Footer'
 import { AuthProvider } from './providers'
@@ -11,6 +13,28 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import { SiteContentProvider } from './site-content-provider'
 import { getPublicSiteContent } from '@/lib/public-site-content-server'
 import { supabaseProjectRef } from '@/lib/signed-in-view-cache'
+
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-barlow',
+  display: 'swap',
+})
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-barlow-condensed',
+  display: 'swap',
+})
+
+const notoSansTC = Noto_Sans_TC({
+  subsets: ['latin'],
+  weight: ['400', '500', '700', '900'],
+  variable: '--font-noto-sans-tc',
+  display: 'swap',
+  preload: false,
+})
 
 export const dynamic = 'force-dynamic'
 
@@ -57,8 +81,8 @@ export default async function RootLayout({
   const projectRef = supabaseProjectRef()
   const knownSessionScript = `(function(){try{var ref=${JSON.stringify(projectRef)};if(!ref)return;var raw=localStorage.getItem("sb-"+ref+"-auth-token");var session=raw?JSON.parse(raw):null;var user=session&&(session.user||(session.currentSession&&session.currentSession.user));var userId=user&&user.id;if(!userId)return;var saved=JSON.parse(sessionStorage.getItem("hy-view:"+userId+":account")||"null");var savedUser=saved&&saved.value&&saved.value.user;var profile=saved&&saved.value&&saved.value.account&&saved.value.account.profile;var accountKnown=!!(savedUser&&savedUser.id===userId&&profile&&profile.id===userId&&(savedUser.role==="student"||savedUser.role==="coach"||savedUser.role==="admin"));if(accountKnown)document.documentElement.setAttribute("data-hy-known","1");if(accountKnown&&savedUser.role!=="admin")return;if(!sessionStorage.getItem("hy-view:"+userId+":admin-dashboard"))return;var ownerRaw=sessionStorage.getItem("hy-view:"+userId+":admin-owner");var owner=ownerRaw?JSON.parse(ownerRaw):null;var ownerOk=!!(owner&&owner.userId===userId&&owner.value===userId);var legacy=accountKnown&&savedUser.role==="admin";if(ownerOk||legacy)document.documentElement.setAttribute("data-hy-admin","1");}catch(e){}})()`
   return (
-    <html lang="zh-TW" className="scroll-smooth" suppressHydrationWarning>
-      <body className="min-h-screen bg-white text-black">
+    <html lang="zh-TW" className={`scroll-smooth ${barlow.variable} ${barlowCondensed.variable} ${notoSansTC.variable}`} suppressHydrationWarning>
+      <body className={`${notoSansTC.className} min-h-screen bg-[var(--color-background)] text-[var(--color-foreground)]`}>
         <script dangerouslySetInnerHTML={{ __html: knownSessionScript }} />
         <LanguageProvider>
           <SiteContentProvider

@@ -605,7 +605,7 @@ export default function AdminDashboardClient() {
 
   if (isLoading && !data) {
     return (
-      <div className="admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
+      <div className="admin-shell min-h-screen pt-24">
         <div data-hy-admin-wait="" className="container mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 lg:px-8">
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-apple-gray-500" />
           <p className="mt-4 font-semibold text-apple-gray-600">正在讀取管理員後台...</p>
@@ -616,7 +616,7 @@ export default function AdminDashboardClient() {
 
   if (error && !data) {
     return (
-      <div className="admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24">
+      <div className="admin-shell min-h-screen pt-24">
         <section className="container mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
           <div className="apple-card p-8">
             <AlertTriangle className="mx-auto h-10 w-10 text-amber-500" />
@@ -632,7 +632,7 @@ export default function AdminDashboardClient() {
   }
 
   return (
-    <div onChangeCapture={() => { editedDuringInitialRefresh.current = true }} className={`admin-shell min-h-screen bg-gradient-to-b from-white via-apple-gray-50 to-white pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
+    <div onChangeCapture={() => { editedDuringInitialRefresh.current = true }} className={`admin-shell min-h-screen pt-24 ${activeTab === 'products' ? 'admin-products-mode' : ''}`}>
       {data ? <AdminMobileDashboard data={data} listsReady={data.details !== 'pending'} feedbackSummary={feedbackSummary} runAction={runAction} updatingId={updatingId} actionMessage={message} actionError={error} onTransferred={async () => { await loadDashboard(true) }} /> : null}
       <section className="admin-desktop-shell px-4 py-10 sm:px-6 lg:px-8">
         <div className="admin-dashboard-grid container mx-auto max-w-[1600px]">
