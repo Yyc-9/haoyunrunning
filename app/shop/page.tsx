@@ -95,7 +95,7 @@ export default function ShopPage() {
           <label className="shop-search relative block max-w-xl">
             <span className="sr-only">搜尋商品</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-apple-gray-400" />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋商品" className="apple-input pl-10" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜尋商品" className="apple-input !pl-11" />
           </label>
           <div className="shop-categories flex gap-2 overflow-x-auto pb-1 md:pb-0" role="group" aria-label="商品分類">
             <button type="button" aria-pressed={!category} onClick={() => setCategory('')} className={`min-h-11 whitespace-nowrap rounded-md border px-3 py-2 text-sm font-bold transition ${!category ? 'border-orange-500 bg-orange-500 text-slate-900' : 'border-orange-200 bg-white text-apple-gray-700 hover:border-orange-400'}`}>全部</button>

@@ -296,7 +296,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                             value={formData.name}
                             onChange={handleChange}
                             placeholder={t.auth.namePlaceholder}
-                            className="apple-input pl-10"
+                            className="apple-input !pl-11"
                             required
                           />
                         </div>
@@ -316,7 +316,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                             value={formData.phone}
                             onChange={handleChange}
                             placeholder={t.auth.phonePlaceholder}
-                            className="apple-input pl-10"
+                            className="apple-input !pl-11"
                             required
                           />
                         </div>

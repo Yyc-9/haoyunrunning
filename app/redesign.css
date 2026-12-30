@@ -16,6 +16,7 @@
 
 html {
   background: var(--color-background);
+  scrollbar-gutter: auto;
 }
 
 body {
@@ -212,6 +213,10 @@ a, button, summary, [role='button'] {
   background: #F97316;
   border-color: #F97316;
   color: #0F172A;
+}
+
+.shop-page .shop-search .apple-input {
+  padding-left: 2.75rem;
 }
 
 .bg-white {
