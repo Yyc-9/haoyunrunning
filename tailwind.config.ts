@@ -8,10 +8,21 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-noto-sans-tc)', 'var(--font-barlow)', 'sans-serif'],
+        display: ['var(--font-barlow-condensed)', 'var(--font-noto-sans-tc)', 'sans-serif'],
+      },
       colors: {
+        brand: {
+          primary: '#F97316',
+          ink: '#0F172A',
+          accent: '#15803D',
+          surface: '#FFF7ED',
+          chrome: '#1F2937',
+        },
         apple: {
-          blue: '#007AFF',
-          orange: '#FF9500',
+          blue: '#C2410C',
+          orange: '#F97316',
           neon: {
             green: '#39FF14',
             orange: '#FF5E00',

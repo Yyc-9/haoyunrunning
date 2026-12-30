@@ -1,0 +1,287 @@
+/* Athletic redesign: Vibrant & Block-based, energy orange + pace green. */
+
+:root {
+  --color-primary: #F97316;
+  --color-on-primary: #0F172A;
+  --color-secondary: #FB923C;
+  --color-accent: #15803D;
+  --color-background: #FFF7ED;
+  --color-foreground: #0F172A;
+  --color-card: #FFFFFF;
+  --color-muted: #FFEDD5;
+  --color-chrome: #1F2937;
+  --block-gap: 48px;
+  --focus-ring: 0 0 0 3px #FFF7ED, 0 0 0 6px #C2410C;
+}
+
+html {
+  background: var(--color-background);
+  scrollbar-gutter: auto;
+}
+
+body {
+  background:
+    radial-gradient(circle at 8% 0%, rgb(249 115 22 / 10%), transparent 28rem),
+    radial-gradient(circle at 92% 12%, rgb(21 128 61 / 8%), transparent 26rem),
+    var(--color-background);
+  color: var(--color-foreground);
+}
+
+h1, h2, h3, .font-black, .font-bold {
+  letter-spacing: -0.02em;
+}
+
+a, button, summary, [role='button'] {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #C2410C;
+  outline-offset: 3px;
+}
+
+/* Navigation: block bar instead of glass pill */
+.site-navigation {
+  background: rgb(255 247 237 / 88%);
+  backdrop-filter: blur(16px);
+}
+
+.site-navigation > div > div {
+  border-radius: 1rem !important;
+  border-color: rgb(194 65 12 / 16%) !important;
+  background: rgb(255 255 255 / 94%) !important;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 10%) !important;
+}
+
+.site-nav-link {
+  font-family: var(--font-display);
+  font-size: 1.05rem !important;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+.site-navigation .apple-button-primary {
+  border-radius: 0.75rem;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.mobile-site-menu {
+  background: #FFF7ED !important;
+  border-color: #FED7AA !important;
+}
+
+.mobile-bottom-nav {
+  background: rgb(255 247 237 / 96%) !important;
+  border-top-color: #FED7AA !important;
+}
+
+.mobile-bottom-nav-item.is-active {
+  color: #C2410C !important;
+}
+
+.mobile-bottom-nav-item.is-active .mobile-bottom-nav-icon {
+  background: #FFEDD5 !important;
+}
+
+/* Home hero */
+.home-hero {
+  color: #FFF7ED;
+  background:
+    linear-gradient(115deg, rgb(15 23 42 / 88%) 0%, rgb(31 41 55 / 62%) 46%, rgb(249 115 22 / 18%) 100%),
+    url('/site-visuals/home-hero-track-photo-v1.jpg') center / cover no-repeat,
+    #1F2937;
+}
+
+.home-hero::before {
+  background-image:
+    linear-gradient(rgb(249 115 22 / 18%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(249 115 22 / 18%) 1px, transparent 1px);
+  opacity: 0.28;
+}
+
+.home-hero::after {
+  border-color: rgb(249 115 22 / 16%);
+}
+
+.home-hero-kinetic {
+  font-family: var(--font-display);
+  color: rgb(249 115 22 / 12%);
+}
+
+.home-hero-kinetic-together {
+  -webkit-text-stroke: 2px rgb(251 146 60 / 28%);
+}
+
+.home-hero-kicker::before {
+  background: #F97316;
+}
+
+.home-hero-copy h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.home-hero-copy h1 span:last-child {
+  color: #FDBA74;
+}
+
+.home-hero-course-link {
+  border-radius: 0.75rem;
+  border-color: #F97316;
+  background: #F97316;
+  color: #0F172A;
+}
+
+.home-hero-course-link:hover {
+  background: #FB923C;
+}
+
+.home-hero-course-link:active {
+  background: #EA580C;
+}
+
+.home-hero-course-link:focus-visible {
+  outline: 3px solid #FFF7ED;
+}
+
+.home-page #updates {
+  background: #FFEDD5;
+}
+
+.home-page #courses {
+  background: var(--color-background);
+}
+
+.home-course-preview-hero a {
+  border-radius: 0.75rem !important;
+  background: #F97316 !important;
+  color: #0F172A !important;
+}
+
+/* Public inner pages */
+.kinetic-page,
+.mobile-brand-page,
+.shop-page {
+  background-color: var(--color-background) !important;
+  background-image:
+    radial-gradient(circle at 12% 18%, rgb(249 115 22 / 12%), transparent 26rem),
+    radial-gradient(circle at 88% 38%, rgb(21 128 61 / 8%), transparent 30rem),
+    linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 46%, #FFF7ED 100%) !important;
+}
+
+@media (min-width: 1024px) {
+  .kinetic-page {
+    --kinetic-accent: #F97316;
+    --kinetic-accent-soft: rgb(249 115 22 / 18%);
+    --kinetic-flare: #15803D;
+    --kinetic-ink: #0F172A;
+  }
+}
+
+.kinetic-page .kinetic-hero h1,
+.mobile-brand-page h1,
+.shop-page h1 {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.kinetic-page .kinetic-card,
+.kinetic-page .apple-card,
+.apple-card {
+  border-radius: 1rem;
+  border-color: #FED7AA;
+  background: #fff;
+}
+
+.kinetic-page .apple-button-primary,
+.apple-button-primary {
+  border-radius: 0.75rem;
+  background: #F97316;
+  color: #0F172A;
+}
+
+.course-filter-pill[aria-pressed='true'],
+.apple-chip-active {
+  background: #F97316 !important;
+  border-color: #F97316 !important;
+  color: #0F172A !important;
+}
+
+.shop-page button[aria-pressed='true'] {
+  background: #F97316;
+  border-color: #F97316;
+  color: #0F172A;
+}
+
+.shop-page .shop-search .apple-input {
+  padding-left: 2.75rem;
+}
+
+.bg-white {
+  background-color: #fff;
+}
+
+.home-page,
+.kinetic-page,
+.mobile-brand-page {
+  color: var(--color-foreground);
+}
+
+/* Footer chrome */
+.site-footer {
+  background: #1F2937 !important;
+  border-top: 4px solid #F97316;
+}
+
+.site-footer h2,
+.site-footer-link-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+.site-footer-action {
+  border-radius: 0.75rem !important;
+  background: #F97316 !important;
+  border-color: #F97316 !important;
+  color: #0F172A !important;
+}
+
+.site-footer-action:hover {
+  background: #FB923C !important;
+  color: #0F172A !important;
+}
+
+/* Auth and signed-out admin */
+.admin-shell {
+  background:
+    radial-gradient(circle at 10% 0%, rgb(249 115 22 / 12%), transparent 24rem),
+    linear-gradient(180deg, #FFF7ED, #FFEDD5) !important;
+}
+
+.admin-shell .apple-card,
+.admin-shell h1 {
+  font-family: var(--font-display);
+}
+
+[aria-labelledby='auth-dialog-title'] {
+  border-radius: 1rem !important;
+  border: 1px solid #FED7AA;
+  background: #FFF7ED !important;
+}
+
+[aria-labelledby='auth-dialog-title'] h2 {
+  font-family: var(--font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

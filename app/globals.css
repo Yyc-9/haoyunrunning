@@ -17,12 +17,23 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
     --background: 0 0% 100%;
     --foreground: 0 0% 0%;
     --border: 0 0% 89.8%;
-    --site-mobile-ink: #111827;
-    --site-mobile-muted: #667085;
-    --site-mobile-surface: #f5f5f7;
-    --site-mobile-line: #e5e7eb;
-    --site-mobile-accent: #1464c4;
-    --site-mobile-accent-soft: #e9f2ff;
+    --site-mobile-ink: #0F172A;
+    --site-mobile-muted: #475569;
+    --site-mobile-surface: #FFF7ED;
+    --site-mobile-line: #FED7AA;
+    --site-mobile-accent: #C2410C;
+    --site-mobile-accent-soft: #FFEDD5;
+    --color-primary: #F97316;
+    --color-on-primary: #0F172A;
+    --color-secondary: #FB923C;
+    --color-accent: #15803D;
+    --color-background: #FFF7ED;
+    --color-foreground: #0F172A;
+    --color-card: #FFFFFF;
+    --color-muted: #FFEDD5;
+    --color-chrome: #1F2937;
+    --font-display: var(--font-barlow-condensed), var(--font-noto-sans-tc), sans-serif;
+    --font-body: var(--font-noto-sans-tc), var(--font-barlow), sans-serif;
   }
 
   * {
@@ -30,20 +41,20 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
   }
 
   body {
-    @apply bg-white text-black antialiased;
+    @apply antialiased;
+    background: var(--color-background);
+    color: var(--color-foreground);
     font-feature-settings: "ss01", "ss02", "cv01", "cv02", "cv03";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-family: var(--font-body);
   }
 
-  html[lang="zh-TW"] body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-  }
-
-  html[lang="zh-CN"] body {
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  html[lang="zh-TW"] body,
+  html[lang="zh-CN"] body,
+  html[lang="en"] body {
+    font-family: var(--font-body);
   }
 
   button, input, select, textarea {
@@ -92,31 +103,31 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
   }
 
   .apple-card {
-    @apply rounded-3xl border border-black/10 bg-white/90 shadow-sm backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-black/15 hover:shadow-lg;
+    @apply rounded-2xl border border-orange-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-orange-300 hover:shadow-lg;
   }
 
   .apple-button-primary {
-    @apply inline-flex items-center justify-center rounded-full bg-black px-8 py-3 font-semibold text-white shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-apple-gray-900 hover:shadow-lg active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex cursor-pointer items-center justify-center rounded-xl bg-brand-primary px-8 py-3 font-semibold text-brand-ink shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-orange-400 hover:shadow-lg active:translate-y-0 active:scale-[0.98];
   }
 
   .apple-button-secondary {
-    @apply inline-flex items-center justify-center rounded-full border border-black/10 bg-white px-8 py-3 font-semibold text-black shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-black/20 hover:bg-apple-gray-100 hover:shadow-md active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex cursor-pointer items-center justify-center rounded-xl border border-orange-200 bg-white px-8 py-3 font-semibold text-brand-ink shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-50 hover:shadow-md active:translate-y-0 active:scale-[0.98];
   }
 
   .apple-button-outline {
-    @apply inline-flex items-center justify-center rounded-full border border-black/10 bg-white/70 px-8 py-3 font-semibold text-black shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-black/20 hover:bg-white hover:shadow-md active:translate-y-0 active:scale-[0.98];
+    @apply inline-flex cursor-pointer items-center justify-center rounded-xl border border-orange-200 bg-white px-8 py-3 font-semibold text-brand-ink shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-orange-400 hover:bg-orange-50 hover:shadow-md active:translate-y-0 active:scale-[0.98];
   }
 
   .apple-input {
-    @apply w-full rounded-2xl border border-black/10 bg-white/85 px-4 py-3 text-base shadow-sm backdrop-blur-sm transition-all duration-200 placeholder:text-apple-gray-400 focus:border-black/25 focus:outline-none focus:ring-4 focus:ring-black/5;
+    @apply w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-base shadow-sm transition-all duration-200 placeholder:text-slate-400 focus:border-orange-400 focus:outline-none focus:ring-4 focus:ring-orange-200;
   }
 
   .apple-chip {
-    @apply rounded-full border border-black/10 bg-white/75 px-4 py-2 text-sm font-semibold text-apple-gray-800 shadow-sm backdrop-blur-md transition-all duration-200 hover:border-black/20 hover:bg-white;
+    @apply cursor-pointer rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition-all duration-200 hover:border-orange-400 hover:bg-orange-50;
   }
 
   .apple-chip-active {
-    @apply border-black bg-black text-white hover:bg-apple-gray-900;
+    @apply border-brand-primary bg-brand-primary text-brand-ink hover:bg-orange-400;
   }
 
   .apple-slider {

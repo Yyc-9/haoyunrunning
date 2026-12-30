@@ -78,10 +78,10 @@ export default function AchievementsPage() {
               {achievements.heroDescription}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#badge-series" className="inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-black text-black">
+              <a href="#badge-series" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-6 text-sm font-black text-slate-900">
                 認識全系列
               </a>
-              <a href="#how-to-apply" className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 px-6 text-sm font-black text-white">
+              <a href="#how-to-apply" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-orange-200 px-6 text-sm font-black text-white">
                 查看申請方式
               </a>
             </div>

@@ -215,7 +215,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
               <div className="border-b border-apple-gray-200 p-4 sm:p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-apple-blue to-apple-orange flex items-center justify-center">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500">
                       <User className="h-5 w-5 text-white" />
                     </div>
                     <div>
@@ -296,7 +296,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                             value={formData.name}
                             onChange={handleChange}
                             placeholder={t.auth.namePlaceholder}
-                            className="apple-input pl-10"
+                            className="apple-input !pl-11"
                             required
                           />
                         </div>
@@ -316,7 +316,7 @@ export default function AuthModal({ isOpen, onClose, mode = 'login' }: AuthModal
                             value={formData.phone}
                             onChange={handleChange}
                             placeholder={t.auth.phonePlaceholder}
-                            className="apple-input pl-10"
+                            className="apple-input !pl-11"
                             required
                           />
                         </div>

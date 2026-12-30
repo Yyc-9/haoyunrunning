@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <div className="home-page bg-white md:pt-24">
+    <div className="home-page md:pt-24">
       <HeroSection />
       <UpcomingActivitiesSection />
       <CoursesSection preview />

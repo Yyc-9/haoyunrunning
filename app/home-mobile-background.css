@@ -1,6 +1,6 @@
 /* Keep the portrait hero isolated from the legacy desktop background on phones. */
 @media (max-width: 767px) {
   section.home-hero {
-    background: #131117;
+    background: #1F2937;
   }
 }

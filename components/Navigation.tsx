@@ -448,7 +448,7 @@ export default function Navigation() {
                       setAuthMode('register')
                       setIsAuthModalOpen(true)
                     }}
-                    className="apple-button-primary text-sm px-6 py-2"
+                    className="apple-button-primary cursor-pointer text-sm px-6 py-2"
                   >
                     {t.common.joinNow}
                   </Link>

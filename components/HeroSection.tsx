@@ -51,7 +51,7 @@ export default function HeroSection() {
           <span>認識跑步，</span>
           <span>找回屬於自己的步調。</span>
         </h1>
-        <Link href="/courses" className="home-hero-course-link">
+        <Link href="/courses" className="home-hero-course-link cursor-pointer">
           查看本期課程
           <ArrowUpRight size={18} aria-hidden="true" />
         </Link>

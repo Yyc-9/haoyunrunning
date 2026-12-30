@@ -48,7 +48,7 @@ export default function Footer() {
   ]
 
   return (
-    <footer className="site-footer mt-auto border-t border-white/10 bg-black text-white">
+    <footer className="site-footer mt-auto border-t-4 border-orange-500 bg-slate-800 text-white">
       <div className="site-footer-inner container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="site-footer-grid">
           <div className="site-footer-brand">
