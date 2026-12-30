@@ -28,10 +28,13 @@ test('首屏使用當次資料，更新失敗不得覆蓋已發布內容', () =>
   for (const event of ['online', 'pageshow', 'visibilitychange']) assert.ok(provider.includes(`'${event}'`))
 })
 
-test('首頁相片與滑動軌跡只使用發布清單，不混入寫死舊相片', () => {
+test('首頁英雄區保留標題與課程入口，不再渲染拍立得拼貼與精神卡', () => {
   const hero = source('components/HeroSection.tsx')
+  const home = source('app/page.tsx')
   assert.doesNotMatch(hero, /storyImages|about-belief-speed|testimonial-together/)
-  assert.match(hero, /managedImages.slice\(0, 3\)/)
-  const server = source('lib/home-content-server.ts')
-  assert.doesNotMatch(server, /defaultHeroSlides|unstable_cache/)
+  assert.doesNotMatch(hero, /home-hero-photo|home-hero-story-stamp|NURTURE EVERY RUN|managedImages|initialImages/)
+  assert.match(hero, /認識跑步，/)
+  assert.match(hero, /找回屬於自己的步調。/)
+  assert.match(hero, /查看本期課程/)
+  assert.doesNotMatch(home, /getHomeHeroSlides|initialImages/)
 })

@@ -178,12 +178,6 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
 .home-hero {
   --hero-x: 76%;
   --hero-y: 42%;
-  --hero-one-x: 0px;
-  --hero-one-y: 0px;
-  --hero-two-x: 0px;
-  --hero-two-y: 0px;
-  --hero-three-x: 0px;
-  --hero-three-y: 0px;
   position: relative;
   isolation: isolate;
   height: min(920px, 100dvh);
@@ -317,42 +311,6 @@ html[data-hy-admin='1'] [data-hy-admin-wait] {
   color: transparent;
   -webkit-text-stroke: 2px rgb(226 218 235 / 13%);
   transform: rotate(-4deg);
-}
-
-.home-hero-photo {
-  position: absolute;
-  z-index: 3;
-  margin: 0;
-  overflow: hidden;
-  border: 7px solid rgb(255 255 255 / 96%);
-  background: #eef5f7;
-  box-shadow: 0 26px 70px rgb(0 38 56 / 32%);
-  pointer-events: none;
-  transition: transform 350ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.home-hero-photo-one {
-  top: 170px;
-  right: 23%;
-  width: 255px;
-  height: 330px;
-  transform: rotate(6deg) translate(var(--hero-one-x), var(--hero-one-y));
-}
-
-.home-hero-photo-two {
-  top: 125px;
-  right: 5%;
-  width: 230px;
-  height: 180px;
-  transform: rotate(-8deg) translate(var(--hero-two-x), var(--hero-two-y));
-}
-
-.home-hero-photo-three {
-  top: 405px;
-  right: 8%;
-  width: 285px;
-  height: 220px;
-  transform: rotate(8deg) translate(var(--hero-three-x), var(--hero-three-y));
 }
 
 .home-hero-trail-layer {
@@ -539,35 +497,6 @@ html[lang="en"] .home-hero-copy h1 {
   }
 }
 
-.home-hero-story-stamp {
-  position: absolute;
-  right: max(42px, calc((100vw - 1240px) / 2));
-  bottom: 70px;
-  z-index: 7;
-  width: 235px;
-  padding: 18px 19px;
-  border-radius: 3px 24px 24px;
-  background: #e3dce9;
-  box-shadow: 0 22px 58px rgb(2 34 49 / 20%);
-  color: #302837;
-}
-
-.home-hero-story-stamp small {
-  display: block;
-  margin-bottom: 10px;
-  font-size: 0.6875rem;
-  font-weight: 900;
-  letter-spacing: 0.1em;
-  opacity: 0.62;
-}
-
-.home-hero-story-stamp strong {
-  display: block;
-  font-size: 1.4375rem;
-  line-height: 1.18;
-  letter-spacing: -0.035em;
-}
-
 .home-course-dialog::backdrop {
   background: rgb(10 12 16 / 58%);
   backdrop-filter: blur(7px);
@@ -586,27 +515,11 @@ html[lang="en"] .home-hero-copy h1 {
     bottom: 56px;
     width: min(720px, 68vw);
   }
-
-  .home-hero-photo-one {
-    right: 17%;
-  }
-
-  .home-hero-photo-two {
-    right: 2%;
-  }
-
-  .home-hero-photo-three {
-    right: 4%;
-  }
-
-  .home-hero-story-stamp {
-    display: none;
-  }
 }
 
 /* The homepage offsets the hero by the fixed header (md:pt-24 = 6rem).
-   Size the hero to the space under that header so the headline and stamp
-   stay inside a typical laptop viewport instead of continuing past the fold. */
+   Size the hero to the space under that header so the headline
+   stays inside a typical laptop viewport instead of continuing past the fold. */
 @media (min-width: 768px) {
   .home-page .home-hero {
     height: min(920px, calc(100dvh - 6rem));
@@ -657,30 +570,8 @@ html[lang="en"] .home-hero-copy h1 {
     left: -6%;
   }
 
-  .home-hero-photo {
-    border-width: 5px;
-    box-shadow: 0 18px 40px rgb(0 38 56 / 28%);
-  }
-
-  .home-hero-photo-one {
-    top: 164px;
-    right: 7%;
-    width: 45vw;
-    height: 224px;
-  }
-
-  .home-hero-photo-two {
-    top: 132px;
-    right: auto;
-    left: 5%;
-    width: 36vw;
-    height: 124px;
-  }
-
-  .home-hero-photo-three,
   .home-hero-trail-layer,
-  .home-hero-pointer-instruction,
-  .home-hero-story-stamp {
+  .home-hero-pointer-instruction {
     display: none;
   }
 
@@ -712,7 +603,6 @@ html[lang="en"] .home-hero-copy h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero-photo,
   .home-hero-trail-item,
   .home-hero-pointer-instruction > span::after,
   .home-course-preview-image {
@@ -2181,10 +2071,6 @@ html[lang="en"] .home-hero-copy h1 {
     height: max(680px, 100svh);
     min-height: 680px;
     touch-action: pan-y;
-  }
-
-  .home-hero-photo {
-    display: none;
   }
 
   .home-hero-trail-layer {

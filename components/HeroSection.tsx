@@ -4,19 +4,12 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { useSiteContent } from '@/app/site-content-provider'
-
-type HeroSectionProps = {
-  initialImages: string[]
-}
 
 const ENTRANCE_EASE = [0.16, 1, 0.3, 1] as const
 const HERO_MOBILE_IMAGE = '/site-visuals/home-hero-mobile-v2.jpg'
 
-export default function HeroSection({ initialImages }: HeroSectionProps) {
+export default function HeroSection() {
   const prefersReducedMotion = useReducedMotion()
-  const { heroSlides: syncedImages, hasSyncedContent } = useSiteContent()
-  const managedImages = hasSyncedContent ? syncedImages : initialImages
 
   // Keep server and client initial styles identical. Reduced-motion preferences
   // are only available in the browser, so branching `initial` on that value
@@ -47,23 +40,6 @@ export default function HeroSection({ initialImages }: HeroSectionProps) {
         />
       </figure>
 
-      {managedImages.slice(0, 3).map((src, index) => <motion.figure
-        key={src}
-        initial={entrance}
-        animate={{ opacity: 1, y: 0 }}
-        transition={entranceTransition(0.65, 0.16 + index * 0.08)}
-        className={`home-hero-photo home-hero-photo-${['one', 'two', 'three'][index]}`}
-      >
-        <Image
-          src={src}
-          alt={`好運跑班訓練紀錄 ${index + 1}`}
-          fill
-          priority={index === 0}
-          sizes="(min-width: 1024px) 255px, 46vw"
-          className="object-cover"
-        />
-      </motion.figure>)}
-
       <motion.div
         initial={entrance}
         animate={{ opacity: 1, y: 0 }}
@@ -80,21 +56,6 @@ export default function HeroSection({ initialImages }: HeroSectionProps) {
           <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </motion.div>
-
-      <motion.aside
-        initial={{ opacity: 0, rotate: -2, y: 18 }}
-        animate={{ opacity: 1, rotate: 2, y: 0 }}
-        transition={entranceTransition(0.62, 0.4)}
-        className="home-hero-story-stamp"
-        aria-label="好運跑班精神"
-      >
-        <small>NURTURE EVERY RUN</small>
-        <strong>
-          一起帶領
-          <br />
-          每一次訓練
-        </strong>
-      </motion.aside>
     </section>
   )
 }

@@ -101,7 +101,7 @@ function heroHarness({ desktop = true, reduced = false, saveData = false } = {})
     'framer-motion': { motion: { figure: 'figure', div: 'div', aside: 'aside' }, useReducedMotion: () => reduced },
     '@/app/site-content-provider': { useSiteContent: () => ({ heroSlides: ['/one.jpg', '/one.jpg', '/two.jpg'], hasSyncedContent: true }) },
   }, { navigator: { connection: { saveData } }, window: { Image: FakeImage, matchMedia: () => ({ matches: desktop }) } })
-  Hero({ initialImages: [] })
+  Hero({})
   const cleanup = effects[0]?.()
   return { loaded, events, cleanup }
 }
