@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { contentSecurityPolicy } from './lib/content-security-policy'
 import { COURSE_SLUG_REDIRECTS } from './lib/public-course-slugs'
 
 const nextConfig: NextConfig = {
@@ -20,22 +21,8 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=(self)',
           },
           {
-            key: 'Content-Security-Policy-Report-Only',
-            value: [
-              "default-src 'self'",
-              "base-uri 'self'",
-              "object-src 'none'",
-              "frame-ancestors 'none'",
-              "form-action 'self'",
-              "img-src 'self' blob: data: https://*.supabase.co https://lh3.googleusercontent.com",
-              "media-src 'self' blob: https://*.supabase.co",
-              "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com",
-              "style-src 'self' 'unsafe-inline'",
-              "font-src 'self' data:",
-              "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://js.stripe.com",
-              'upgrade-insecure-requests',
-            ].join('; '),
+            key: 'Content-Security-Policy',
+            value: contentSecurityPolicy,
           },
         ],
       },

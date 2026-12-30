@@ -22,7 +22,7 @@ test('admin first paint uses the overview request and does not block on the full
   assert.match(adminClient, /if \(isLoading && !data\)/)
   assert.match(layout, /admin-owner/)
   assert.match(layout, /ownerOk\|\|legacy/)
-  assert.match(vercel, /app\/api\/account\/me\/route\.ts/)
+  assert.match(vercel, /app\/api\/\*\*\/\*\.ts/)
   assert.match(vercel, /"syd1"/)
 })
 

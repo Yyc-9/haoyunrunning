@@ -40,7 +40,7 @@ function environment() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const exports: Record<string, (...args: any[]) => any> = {}
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
-    vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, { exports, process, Uint8Array, require: (name: string) => name in mocks ? mocks[name] : require(name) })
+    vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, { exports, process, Uint8Array, URL, Request, Headers, Response, require: (name: string) => name in mocks ? mocks[name] : require(name) })
     return exports
   }
   mocks['@/lib/payment-display-server'] = load('lib/payment-display-server.ts')
@@ -74,12 +74,12 @@ test('published settings read back and reach shop JSON and legacy image clients;
   const body = await saved.json()
   const read = await env.admin.GET(new Request('https://example.com'))
   assert.deepEqual((await read.json()).config, body.config)
-  const json = await env.shop.GET({ nextUrl: new URL('https://example.com?format=json') })
+  const json = await env.shop.GET(new Request('https://example.com/api/shop/payment-info?format=json&flow=checkout', { headers: { authorization: 'Bearer fixture' } }))
   assert.equal((await json.json()).accountNumber, info.accountNumber)
   const course = await env.course.POST(new Request('https://example.com', { method: 'POST', body: JSON.stringify({ courseSlug: 'fixture', quoteToken: 'valid', format: 'json' }) }))
   assert.equal(course.status, 200)
   assert.equal((await course.json()).accountNumber, info.accountNumber)
-  const image = await env.shop.GET({ nextUrl: new URL('https://example.com') })
+  const image = await env.shop.GET(new Request('https://example.com/api/shop/payment-info?flow=checkout', { headers: { authorization: 'Bearer fixture' } }))
   assert.match(await image.text(), /000001234567/)
   assert.equal((await env.patch({ info, version: null, confirmed: true })).status, 409)
   assert.equal((await env.patch({ info, version: 'stale', confirmed: true })).status, 409)
@@ -90,5 +90,16 @@ test('payment read failures never fall back to outdated account instructions', a
   const env = environment()
   env.fail()
   assert.equal((await env.admin.GET(new Request('https://example.com'))).status, 503)
-  assert.equal((await env.shop.GET({ nextUrl: new URL('https://example.com?format=json') })).status, 500)
+  env.setRole('admin')
+  assert.equal((await env.shop.GET(new Request('https://example.com/api/shop/payment-info?format=json&flow=checkout', { headers: { authorization: 'Bearer fixture' } }))).status, 500)
+})
+
+test('shop payment info requires login and the checkout payment flow', async () => {
+  const env = environment()
+  env.setRole('none')
+  assert.equal((await env.shop.GET(new Request('https://example.com/api/shop/payment-info?format=json&flow=checkout'))).status, 401)
+  env.setRole('student')
+  assert.equal((await env.shop.GET(new Request('https://example.com/api/shop/payment-info?format=json', { headers: { authorization: 'Bearer fixture' } }))).status, 403)
+  const allowed = await env.shop.GET(new Request('https://example.com/api/shop/payment-info?format=json&flow=checkout', { headers: { authorization: 'Bearer fixture' } }))
+  assert.equal(allowed.status, 200)
 })

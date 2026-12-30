@@ -60,7 +60,7 @@ try {
   })
   await check('official payment preview and shop read the same unchanged account', async () => {
     const preview = await api('admin', '/api/admin/payment-info'); assert.equal(preview.status, 200, JSON.stringify(preview.data))
-    const shop = await (await fetch(base + '/api/shop/payment-info?format=json')).json()
+    const shop = await (await fetch(base + '/api/shop/payment-info?format=json&flow=checkout', { headers: { authorization: `Bearer ${clients.admin.session.access_token}` } })).json()
     assert.deepEqual(shop, preview.data.info)
     assert.equal((await api('admin', '/api/admin/payment-info', { info: { ...preview.data.config, bankCode: 'invalid' }, version: preview.data.version, confirmed: true })).status, 400)
   })
