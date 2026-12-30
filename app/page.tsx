@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import HeroSection from '@/components/HeroSection'
 import UpcomingActivitiesSection from '@/components/UpcomingActivitiesSection'
 import CoursesSection from '@/components/CoursesSection'
-import { getHomeHeroSlides } from '@/lib/home-content-server'
 
 export const metadata: Metadata = {
   title: '好運跑班｜認識跑步，找回屬於自己的步調',
@@ -10,12 +9,10 @@ export const metadata: Metadata = {
   alternates: { canonical: '/' },
 }
 
-export default async function Home() {
-  const initialHeroSlides = await getHomeHeroSlides()
-
+export default function Home() {
   return (
     <div className="home-page bg-white md:pt-24">
-      <HeroSection initialImages={initialHeroSlides} />
+      <HeroSection />
       <UpcomingActivitiesSection />
       <CoursesSection preview />
     </div>
