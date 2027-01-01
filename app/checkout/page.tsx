@@ -1,6 +1,7 @@
 'use client'
 
 import ShopPaymentInfo from '@/components/ShopPaymentInfo'
+import TransferNoteWarning from '@/components/TransferNoteWarning'
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -283,13 +284,14 @@ export default function CheckoutPage() {
                   </details>
                   <div className="mt-3 flex items-start gap-2 rounded-lg bg-white/75 px-3 py-2.5 text-xs font-semibold leading-5 text-apple-gray-600">
                     <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0" />
-                    網站只記錄轉出帳號後五碼，不會要求網銀密碼或完整付款帳號；匯款備註請保持空白。
+                    網站只記錄轉出帳號後五碼，不會要求網銀密碼或完整付款帳號。
                   </div>
                   <label className="mt-4 block">
                     <span className="mb-2 block text-sm font-black text-apple-gray-800">轉出帳號後五碼 *</span>
                     <input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={transferLastFive} onChange={(event) => { setTransferLastFive(event.target.value.replace(/\D/g, '').slice(0, 5)); setError('') }} className="apple-input min-h-12 bg-white text-lg tracking-[0.25em]" placeholder="12345" />
                     <span className="mt-2 block text-xs leading-5 text-apple-gray-500">財務會依後五碼與訂單金額核對入帳。</span>
                   </label>
+                  <TransferNoteWarning />
                 </section>
 
                 <label className="block sm:col-span-2">

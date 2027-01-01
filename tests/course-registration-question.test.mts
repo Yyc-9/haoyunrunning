@@ -56,6 +56,7 @@ function enrollmentEnvironment(config: typeof question | undefined = question) {
     const query = {
       select() { return query }, eq() { return query }, ilike() { return query }, in() { return query }, order() { return query }, limit() { return query },
       insert(row: typeof inserted[number]) { inserted.push(row); return query },
+      update() { return query },
       async maybeSingle() { return { data: table === 'legacy_students' ? { name: '測試學員' } : null, error: null } },
       async single() { return { data: { id: 'created' }, error: null } },
       then(resolve: (value: unknown) => void) { resolve({ count: 0, error: null }) },
@@ -83,7 +84,7 @@ function enrollmentEnvironment(config: typeof question | undefined = question) {
     exports, process, require: (name: string) => mocks[name] ?? (name.startsWith('@/') ? {} : require(name)),
   })
   return { inserted, submit: (answer: unknown, version: unknown) => exports.POST(new Request('https://example.invalid', { method: 'POST', body: JSON.stringify({
-    intent: 'direct_site_registration', courseSlug: 'mixed', registration: { studentName: '測試學員', emergencyContactName: '測試聯絡人', emergencyContactPhone: '0900000000', billingStartSessionDate: quote.billingStartSessionDate, quoteToken: 'fixture', transferLastFive: '12345', invoiceDelivery: '電子郵件', invoiceDetail: 'test@example.invalid', coachSubstituteConsent: true, rulesConsent: true, finalConsent: true, registrationAnswer: answer, registrationQuestionVersion: version },
+    intent: 'direct_site_registration', courseSlug: 'mixed', registration: { studentName: '測試學員', phone: '0911111111', emergencyContactName: '測試聯絡人', emergencyContactPhone: '0900000000', billingStartSessionDate: quote.billingStartSessionDate, quoteToken: 'fixture', transferLastFive: '12345', invoiceDelivery: '電子郵件', invoiceDetail: 'test@example.invalid', coachSubstituteConsent: true, rulesConsent: true, finalConsent: true, registrationAnswer: answer, registrationQuestionVersion: version },
   }) })) }
 }
 
