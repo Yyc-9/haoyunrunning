@@ -21,6 +21,7 @@ import { displayCourseLocation, displayCourseTime } from '@/lib/course-sort'
 import type { LegacyStudentStatus, MyCourseEnrollment } from '@/lib/course-registration'
 import type { CoursePricingOptions, CourseRegistrationQuote } from '@/lib/course-pricing'
 import ProtectedCoursePaymentInfo from '@/components/ProtectedCoursePaymentInfo'
+import TransferNoteWarning from '@/components/TransferNoteWarning'
 import {
   coursePolicyRules,
   normalizeRegistrationStudentName,
@@ -202,7 +203,11 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
         showError('請填寫學員姓名與緊急聯絡人資料。')
         return false
       }
-      if (form.studentType === 'new' && (!form.phone || !form.lineId || !form.recentChallenge || !form.recentGoal || !form.injuryHistory || !form.runningStatus)) {
+      if (!form.phone.trim()) {
+        showError('請填寫聯絡電話。')
+        return false
+      }
+      if (form.studentType === 'new' && (!form.lineId || !form.recentChallenge || !form.recentGoal || !form.injuryHistory || !form.runningStatus)) {
         showError('請完成所有新生必填資料。沒有成績或傷病時可填寫「無」。')
         return false
       }
@@ -301,6 +306,10 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
   }
 
   async function submitRegistration() {
+    if (!form.phone.trim()) {
+      showError('請填寫聯絡電話。')
+      return
+    }
     if (!validateStep(3)) return
     try { registrationQuestionAnswer(course.registrationQuestion, form.registrationAnswer, registrationQuestionVersion(course.registrationQuestion)) }
     catch (cause) { showError(cause instanceof Error ? cause.message : String(cause)); return }
@@ -500,12 +509,10 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
 
             <div className="mt-6 space-y-5">
               <label className="block"><FieldLabel>學員姓名</FieldLabel><input autoComplete="name" value={form.studentName} onChange={(event) => update('studentName', event.target.value)} className="apple-input min-h-12" /></label>
+              <label className="block"><FieldLabel>聯絡電話</FieldLabel><input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(event) => update('phone', event.target.value)} className="apple-input min-h-12" /></label>
 
               {form.studentType === 'new' ? (
-                <>
-                  <label className="block"><FieldLabel>手機電話</FieldLabel><input type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={(event) => update('phone', event.target.value)} className="apple-input min-h-12" /></label>
-                  <label className="block"><FieldLabel>LINE ID</FieldLabel><input autoCapitalize="none" value={form.lineId} onChange={(event) => update('lineId', event.target.value)} className="apple-input min-h-12" /><span className="mt-2 block text-xs leading-5 text-apple-gray-500">請留意陌生訊息，教練會將您加入 LINE 群組。</span></label>
-                </>
+                <label className="block"><FieldLabel>LINE ID</FieldLabel><input autoCapitalize="none" value={form.lineId} onChange={(event) => update('lineId', event.target.value)} className="apple-input min-h-12" /><span className="mt-2 block text-xs leading-5 text-apple-gray-500">請留意陌生訊息，教練會將您加入 LINE 群組。</span></label>
               ) : null}
 
               <label className="block"><FieldLabel>緊急聯絡人姓名</FieldLabel><input autoComplete="off" value={form.emergencyContactName} onChange={(event) => update('emergencyContactName', event.target.value)} className="apple-input min-h-12" /></label>
@@ -559,7 +566,8 @@ export default function DirectCourseRegistrationForm({ course, seasonCode = '', 
               ) : <PricingQuoteSummary quote={pricingQuote} />}
             </section>
 
-            <label className="mt-6 block"><FieldLabel>匯款後五碼</FieldLabel><input inputMode="numeric" maxLength={5} value={form.transferLastFive} onChange={(event) => update('transferLastFive', event.target.value.replace(/\D/g, '').slice(0, 5))} className="apple-input min-h-12 text-lg tracking-[0.25em]" placeholder="12345" /><span className="mt-2 block text-xs leading-5 text-apple-gray-500">匯款備註請保持空白，並保留轉帳截圖以利後續查詢。</span></label>
+            <label className="mt-6 block"><FieldLabel>匯款後五碼</FieldLabel><input inputMode="numeric" maxLength={5} value={form.transferLastFive} onChange={(event) => update('transferLastFive', event.target.value.replace(/\D/g, '').slice(0, 5))} className="apple-input min-h-12 text-lg tracking-[0.25em]" placeholder="12345" /></label>
+            <TransferNoteWarning />
 
             <div className="my-8 border-t border-black/10" />
             <div className="flex items-center gap-2"><ReceiptText className="h-5 w-5 text-apple-blue" /><h3 className="text-lg font-black">電子發票</h3></div>

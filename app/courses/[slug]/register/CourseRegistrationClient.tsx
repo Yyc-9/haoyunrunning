@@ -16,6 +16,7 @@ import { coursePublicAuthPath, coursePublicPath } from '@/lib/public-course-slug
 import { paymentOrderStatusDescriptions, paymentOrderStatusLabels } from '@/lib/payment'
 import { supabase } from '@/lib/supabase'
 import DirectCourseRegistrationForm from './DirectCourseRegistrationForm'
+import TransferNoteWarning from '@/components/TransferNoteWarning'
 import MobileContextHeader from '@/components/MobileContextHeader'
 
 type RegistrationPayload = {
@@ -281,6 +282,7 @@ export default function CourseRegistrationClient({ slug, seasonCode = '' }: { sl
                 <span className="mb-2 block text-xs font-bold text-apple-gray-500">匯款帳號後五碼</span>
                 <input inputMode="numeric" maxLength={5} value={transferLastFive} onChange={(event) => setTransferLastFive(event.target.value.replace(/\D/g, '').slice(0, 5))} className="apple-input" placeholder="例如 12345" />
               </label>
+              <TransferNoteWarning />
               <label className="mt-3 block">
                 <span className="mb-2 block text-xs font-bold text-apple-gray-500">備註（選填）</span>
                 <textarea value={notes} onChange={(event) => setNotes(event.target.value)} className="apple-input min-h-20 resize-y" placeholder="可填寫匯款時間；請勿輸入完整帳號或信用卡資料" />

@@ -275,12 +275,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '本班目前已額滿，暫時無法建立新的報名記錄。' }, { status: 409 })
   }
 
-  const { data: profile } = await supabaseAdmin
-    .from('profiles')
-    .select('phone')
-    .eq('id', user.id)
-    .maybeSingle()
-
   const formSubmittedAt = new Date().toISOString()
 
   if (intent === 'direct_site_registration') {
@@ -334,9 +328,12 @@ export async function POST(request: NextRequest) {
     if (!studentType || !studentName || !emergencyContactName || !emergencyContactPhone) {
       return NextResponse.json({ error: '請完成學員與緊急聯絡人資料。' }, { status: 400 })
     }
+    if (!phone) {
+      return NextResponse.json({ error: '請填寫聯絡電話。' }, { status: 400 })
+    }
     if (
       studentType === 'new' &&
-      (!phone || !lineId || !recentChallenge || !recentGoal || !injuryHistory || !runningStatus)
+      (!lineId || !recentChallenge || !recentGoal || !injuryHistory || !runningStatus)
     ) {
       return NextResponse.json({ error: '請完成所有新生必填資料。' }, { status: 400 })
     }
@@ -417,7 +414,7 @@ export async function POST(request: NextRequest) {
     const enrollmentRow = {
       source: 'course_payment',
       name: studentName,
-      phone: phone || cleanText(profile?.phone, 80),
+      phone,
       email,
       preferred_course: course.name,
       course_slug: course.slug,
@@ -462,6 +459,8 @@ export async function POST(request: NextRequest) {
     if (error || !data) {
       return NextResponse.json({ error: error?.message || '建立網站報名記錄失敗。' }, { status: 500 })
     }
+
+    await supabaseAdmin.from('profiles').update({ phone }).eq('id', user.id)
 
     const { data: enrolledProfile } = await supabaseAdmin.from('profiles').select('id').ilike('email', email).maybeSingle()
     if (enrolledProfile?.id) {
